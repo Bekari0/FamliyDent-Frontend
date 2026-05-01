@@ -1,9 +1,7 @@
 // Базовые контейнеры
-export const page = "min-h-screen bg-white";
+export const page = "min-h-screen bg-white pt-24 sm:pt-28 lg:pt-32";
 
-export const container = "container mx-auto px-4 sm:px-6 lg:px-8 pt-16 md:pt-20";
-
-// Хлебные крошки
+export const container = "container mx-auto px-4 sm:px-6 ";
 export const breadcrumbWrapper = "pt-8 pb-4";
 export const breadcrumb = "flex items-center gap-2 text-sm text-slate-500";
 export const breadcrumbLink = "hover:text-primary transition-colors flex items-center gap-1";
@@ -40,7 +38,6 @@ export const serviceText = "leading-relaxed";
 export const buttonFull = "w-full mt-6 rounded-xl bg-primary hover:bg-primary/90 h-11 sm:h-12";
 export const buttonWhite = "bg-white text-primary hover:bg-slate-100 rounded-full px-6 sm:px-8 text-base sm:text-lg w-full sm:w-auto h-11 sm:h-12";
 
-// CTA секция
 export const ctaSection = "py-16 sm:py-24";
 export const ctaInner = "relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-primary/90 to-accent/90 p-6 sm:p-8 md:p-12 text-center";
 export const ctaBlur1 = "absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl";
@@ -60,7 +57,6 @@ export const ctaPhoneText = "text-left";
 export const ctaPhoneLabel = "text-white/70 text-[10px] sm:text-xs font-bold uppercase tracking-widest";
 export const ctaPhoneNumber = "text-white text-base sm:text-lg md:text-xl font-bold";
 
-// Лоадер и ошибки
 export const loaderWrapper = "text-center py-20 sm:py-32";
 export const loader = "inline-block h-10 w-10 sm:h-12 sm:w-12 animate-spin rounded-full border-4 border-primary border-t-transparent";
 export const loaderText = "mt-4 text-slate-600 text-sm sm:text-base";
