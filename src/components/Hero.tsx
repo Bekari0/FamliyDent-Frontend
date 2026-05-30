@@ -1,132 +1,178 @@
+﻿import { useState, type FormEvent } from 'react';
 import { motion } from 'motion/react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Calendar, ShieldCheck, Star, Users, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useBooking } from '@/context/BookingContext';
+import { Calendar, MessageCircle, Star, ShieldCheck, Users, PhoneCall, X, Loader2 } from 'lucide-react';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import * as styles from './Hero.styles';
+
 
 export function Hero() {
+ const [urgentOpen, setUrgentOpen] = useState(false);
 
-  const { openBooking } = useBooking();
+ return (
+ <section className={styles.section}>
+ <div className="absolute top-0 right-0 w-[520px] h-[520px] bg-primary/5 rounded-full blur-[100px] -mr-64 -mt-64" />
 
-  return (
-    <section className="hero-section">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="flex-1 text-center lg:text-left z-10"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-            >
-              <Badge variant="secondary" className="hero-badge">
-                <Star className="w-3.5 h-3.5 mr-2 fill-primary" />
-                Стоматология №1 в Душанбе
-              </Badge>
-            </motion.div>
-            
-            <h1 className="hero-title">
-              Ваша улыбка — <br className="hidden sm:block" />
-              наша <span className="text-primary relative">
-                забота
-                <svg className="absolute -bottom-2 left-0 w-full h-3 text-primary/20" viewBox="0 0 100 10" preserveAspectRatio="none">
-                  <path d="M0 5 Q 25 0, 50 5 T 100 5" fill="none" stroke="currentColor" strokeWidth="4" />
-                </svg>
-              </span>
-            </h1>
-            
-            <p className="hero-description">
-              FamilyDent — это сочетание передовых технологий, опыта лучших врачей и искренней заботы о каждом пациенте. Мы создаем здоровые улыбки для всей семьи.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-5 mb-16">
-              <Button size="lg" className="hero-btn-primary group">
-                <Calendar className="w-5 h-5 mr-3" />
-                Записаться на прием
-                <ArrowRight className="w-5 h-5 ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-              </Button>
-              <Button size="lg" variant="outline" render={<Link to="/services" />} nativeButton={false} className="hero-btn-outline">
-                Наши услуги
-              </Button>
-            </div>
+ <div className={styles.container}>
+ <div className={styles.layout}>
+ <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} className={styles.content}>
+ <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15 }} className={styles.badge}>
+ <Star className="w-4 h-4 fill-primary" />
+ Стоматология №1 в Душанбе
+ </motion.div>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-10 lg:gap-12">
-              <div className="hero-feature-card group">
-                <div className="hero-feature-icon-wrapper group-hover:bg-accent group-hover:text-white">
-                  <ShieldCheck className="w-7 h-7 text-accent group-hover:text-white transition-colors" />
-                </div>
-                <div className="text-left">
-                  <div className="font-bold text-slate-900 text-lg">100% Гарантия</div>
-                  <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">на все виды работ</div>
-                </div>
-              </div>
-              <div className="hero-feature-card group">
-                <div className="hero-feature-icon-wrapper group-hover:bg-primary group-hover:text-white">
-                  <Users className="w-7 h-7 text-primary group-hover:text-white transition-colors" />
-                </div>
-                <div className="text-left">
-                  <div className="font-bold text-slate-900 text-lg">10,000+</div>
-                  <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">счастливых пациентов</div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+ <h1 className={styles.title}>
+ Заботимся о вашей <span className={styles.titleAccent}>улыбке</span> так, как о своей
+ </h1>
 
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9, rotate: 2 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            transition={{ duration: 1, delay: 0.2, ease: "easeOut" }}
-            className="flex-1 relative w-full max-w-[600px] lg:max-w-none"
-          >
-            <div className="hero-image-container">
-              <img 
-                src="/images/about/offerImage.jpg" 
-                alt="FamilyDent Clinic" 
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-1000"
-                referrerPolicy="no-referrer"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent" />
-            </div>
+ <p className={styles.desc}>
+ FamilyDent сочетает современные технологии, опыт врачей и внимательный подход. Запишитесь на прием онлайн или оставьте срочную заявку на консультацию.
+ </p>
 
-            <motion.div 
-              animate={{ y: [0, -20, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="hero-floating-card top-1/4 -left-8 lg:-left-16"
-            >
-              <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center text-white shadow-lg shadow-accent/20">
-                <Star className="w-6 h-6 fill-white" />
-              </div>
-              <div>
-                <div className="font-bold text-slate-900 text-base">Рейтинг 5.0</div>
-                <div className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">на основе 500+ отзывов</div>
-              </div>
-            </motion.div>
+ <div className={styles.btnGroup}>
+ <Link to="/book" className={styles.btnPrimary}>
+ <Calendar className="w-5 h-5" />
+ Записаться на прием
+ </Link>
+ <button onClick={() => setUrgentOpen(true)} className={styles.btnUrgent}>
+ <PhoneCall className="w-5 h-5 text-primary" />
+ Срочная консультация
+ </button>
+ </div>
 
-            <motion.div 
-              animate={{ y: [0, 20, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-              className="hero-floating-card bottom-1/4 -right-8 lg:-right-16"
-            >
-              <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
-                <Calendar className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="font-bold text-slate-900 text-base">Запись онлайн</div>
-                <div className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">24/7 через AI-чат</div>
-              </div>
-            </motion.div>
+ <div className={styles.features}>
+ <div className={styles.featureItem}>
+ <div className={styles.featureIcon}>
+ <ShieldCheck className="w-5 h-5" />
+ </div>
+ <div>
+ <span className={styles.featureTitle}>Гарантия</span>
+ <span className={styles.featureSubtitle}>на все виды работ</span>
+ </div>
+ </div>
+ <div className={styles.featureItem}>
+ <div className={styles.featureIcon}>
+ <Users className="w-5 h-5" />
+ </div>
+ <div>
+ <span className={styles.featureTitle}>10,000+</span>
+ <span className={styles.featureSubtitle}>довольных пациентов</span>
+ </div>
+ </div>
+ </div>
+ </motion.div>
 
-            {/* Background Blobs */}
-            <div className="absolute -top-20 -right-20 w-80 h-80 bg-accent/20 rounded-full blur-[100px] animate-pulse" />
-            <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-primary/20 rounded-full blur-[100px] animate-pulse [animation-delay:2s]" />
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
+ <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15 }} className="relative hidden md:block max-w-[590px] justify-self-center lg:justify-self-end">
+ <div className={styles.imageContainer}>
+ <img src="https://i.ibb.co/q3zdCD9c/offer-Image.jpg" alt="FamilyDent Clinic" className={styles.image} />
+ </div>
+ <motion.div
+ animate={{ y: [0, -8, 0] }}
+ transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+ className={`${styles.floatingCard} -top-4 -left-4`}
+ >
+ <div className="w-9 h-9 rounded-xl bg-amber-400 text-white flex items-center justify-center">
+ <Star className="w-4 h-4 fill-current" />
+ </div>
+ <div>
+ <div className="text-sm font-black text-slate-900 leading-none">Рейтинг 5.0</div>
+ <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mt-1">FamilyDent</div>
+ </div>
+ </motion.div>
+ <motion.div
+ animate={{ y: [0, 8, 0] }}
+ transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.55 }}
+ className={`${styles.floatingCard} -bottom-4 -right-4`}
+ >
+ <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center">
+ <MessageCircle className="w-4 h-4" />
+ </div>
+ <div>
+ <div className="text-sm font-black text-slate-900 leading-none">Онлайн чат 24/7</div>
+ <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mt-1">поможем быстро</div>
+ </div>
+ </motion.div>
+ </motion.div>
+ </div>
+ </div>
+
+ {urgentOpen && <UrgentRequestModal onClose={() => setUrgentOpen(false)} />}
+ </section>
+ );
 }
+
+function UrgentRequestModal({ onClose }: { onClose: () => void }) {
+ const [submitting, setSubmitting] = useState(false);
+ const [form, setForm] = useState({
+ name: '',
+ phone: '',
+ branch: '',
+ reason: '',
+ preferredTime: ''
+ });
+
+ const submit = async (event: FormEvent) => {
+ event.preventDefault();
+ if (!form.name.trim() || !form.phone.trim() || !form.reason.trim()) {
+ toast.error('Укажите имя, телефон и причину обращения');
+ return;
+ }
+
+ setSubmitting(true);
+ try {
+ await axios.post('/api/urgent-requests', form);
+ toast.success('Заявка отправлена. Мы свяжемся с вами в ближайшее время.');
+ onClose();
+ } catch (error: any) {
+ toast.error(error.response?.data?.error || 'Не удалось отправить заявку');
+ } finally {
+ setSubmitting(false);
+ }
+ };
+
+ return (
+ <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+ <button className="absolute inset-0 bg-slate-900/55 backdrop-blur-sm" onClick={onClose} aria-label="Закрыть" />
+ <form onSubmit={submit} className="relative w-full max-w-lg rounded-xl bg-white shadow-2xl border border-border p-6 space-y-4">
+ <div className="flex items-start justify-between gap-4">
+ <div>
+ <h2 className="text-2xl font-bold text-foreground">Срочная консультация</h2>
+ <p className="text-sm text-text-secondary mt-1">Оставьте контакты, оператор подберет ближайшее время без выбора врача.</p>
+ </div>
+ <button type="button" onClick={onClose} className="w-10 h-10 rounded-xl bg-secondary text-text-secondary hover:text-foreground flex items-center justify-center">
+ <X className="w-5 h-5" />
+ </button>
+ </div>
+
+ <div className="grid sm:grid-cols-2 gap-3">
+ <Input label="Имя" value={form.name} onChange={(value: string) => setForm({ ...form, name: value })} required />
+ <Input label="Телефон" value={form.phone} onChange={(value: string) => setForm({ ...form, phone: value })} required />
+ </div>
+ <Input label="Удобный филиал" value={form.branch} onChange={(value: string) => setForm({ ...form, branch: value })} placeholder="Например, Айни" />
+ <Input label="Желаемое время" value={form.preferredTime} onChange={(value: string) => setForm({ ...form, preferredTime: value })} placeholder="Сегодня после 15:00" />
+ <Input label="Что беспокоит" value={form.reason} onChange={(value: string) => setForm({ ...form, reason: value })} textarea required />
+
+ <Button disabled={submitting} type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold hover:bg-primary-hover">
+ {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Отправить заявку'}
+ </Button>
+ </form>
+ </div>
+ );
+}
+
+function Input({ label, value, onChange, textarea, required, placeholder = '' }: any) {
+ return (
+ <label className="block space-y-1">
+ <span className="text-sm font-semibold text-foreground">{label}</span>
+ {textarea ? (
+ <textarea required={required} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="w-full min-h-24 rounded-xl border border-border bg-white px-4 py-3 text-foreground outline-none focus:ring-2 focus:ring-primary/20 resize-none" />
+ ) : (
+ <input required={required} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="w-full h-11 rounded-xl border border-border bg-white px-4 text-foreground outline-none focus:ring-2 focus:ring-primary/20" />
+ )}
+ </label>
+ );
+}
+
+
