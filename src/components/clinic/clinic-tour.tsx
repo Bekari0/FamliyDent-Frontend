@@ -1,3 +1,4 @@
+import { MediaImage } from "../shared/media";
 import type { ClinicSpace } from "@/lib/data/types";
 import { Container, Heading, Text } from "@/ui-kit";
 import { Camera } from "lucide-react";
@@ -56,7 +57,7 @@ export function ClinicTour({
             className="group relative aspect-[4/3] min-w-0 overflow-hidden bg-ink"
             data-ui-scheme="inverse"
           >
-            <img
+            <MediaImage
               src={space.image}
               alt={`Интерьер Family Dent, филиал «${space.title}», фотография ${index + 1}`}
               width={900}

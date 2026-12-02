@@ -1,3 +1,4 @@
+import { MediaImage } from "../components/shared/media";
 import {
   Button,
   buttonClass,
@@ -15,6 +16,8 @@ import { getServices } from "../lib/data/services";
 import type { Service } from "../lib/data/types";
 import { ServiceTile } from "./ServicesPage";
 import "./service-detail-page.css";
+
+const MotionMediaImage = motion.create(MediaImage);
 
 interface ServiceDetailPageProps {
   onOpenBooking: () => void;
@@ -82,7 +85,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
         data-ui-scheme="inverse"
         aria-labelledby="service-title"
       >
-        <motion.img
+        <MotionMediaImage
           src={service.image}
           alt={`${service.title} в клинике Family Dent`}
           loading="eager"

@@ -1,3 +1,4 @@
+import { MediaImage } from "../components/shared/media";
 import {
   Button,
   Field,
@@ -35,6 +36,8 @@ import {
 import type { Service } from "../lib/data/types";
 import { submitTourismConsultation } from "../lib/tourism-consultation";
 import "./tourism-page.css";
+
+const MotionMediaImage = motion.create(MediaImage);
 
 const heroSlides = [
   {
@@ -442,7 +445,7 @@ export function TourismPage() {
         aria-labelledby="tourism-title"
       >
         <AnimatePresence initial={false} mode="sync">
-          <motion.img
+          <MotionMediaImage
             key={activeSlide.image}
             className="tourism-hero__slide"
             style={reduceMotion ? undefined : { scale: heroScale }}
@@ -511,7 +514,7 @@ export function TourismPage() {
 
           <div className="tourism-borderless__grid">
             <Reveal className="tourism-borderless__photo">
-              <img
+              <MediaImage
                 src="/images/clinic-exterior-poster.png"
                 width="1536"
                 height="882"
@@ -707,7 +710,7 @@ export function TourismPage() {
                 data-ui-scheme="inverse"
                 delay={index * 0.06}
               >
-                <img
+                <MediaImage
                   className="tourism-package__background"
                   src={item.image}
                   width="991"
@@ -917,7 +920,7 @@ export function TourismPage() {
         aria-label="FamilyDent и Таджикистан"
       >
         <div className="tourism-manifesto__panel">
-          <img
+          <MediaImage
             src="/images/family-dent-2-reception.jpg"
             width="4000"
             height="6000"
@@ -927,7 +930,7 @@ export function TourismPage() {
           <strong>FamilyDent</strong>
         </div>
         <div className="tourism-manifesto__panel">
-          <img
+          <MediaImage
             src="/images/tourism/fann-mountains.png"
             width="1024"
             height="1280"
@@ -963,7 +966,7 @@ export function TourismPage() {
               className={`tourism-place ${place.className}`}
               delay={Math.min(index * 0.04, 0.2)}
             >
-              <img
+              <MediaImage
                 src={place.image}
                 width="1200"
                 height="900"
@@ -980,7 +983,7 @@ export function TourismPage() {
       </section>
 
       <section className="tourism-cinematic" aria-label="Пейзаж Памира">
-        <img
+        <MediaImage
           src="/images/tourism/pamir-road.png"
           width="1536"
           height="1024"

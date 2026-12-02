@@ -59,8 +59,8 @@ export function createApp({
                   "https://fonts.googleapis.com",
                 ],
                 fontSrc: ["'self'", "https://fonts.gstatic.com"],
-                imgSrc: ["'self'", "data:", "https:"],
-                mediaSrc: ["'self'", "https:"],
+                imgSrc: ["'self'", "data:", ...(config.MEDIA_BASE_URL ? [config.MEDIA_BASE_URL, ...config.mediaLegacyOrigins, "https://images.pexels.com", "https://cdn.jsdelivr.net", "https://static.2gis.com"] : ["https:"])],
+                mediaSrc: ["'self'", ...(config.MEDIA_BASE_URL ? [config.MEDIA_BASE_URL, ...config.mediaLegacyOrigins] : ["https:"])],
                 frameSrc: ["https://yandex.ru", "https://www.instagram.com"],
                 connectSrc: ["'self'", ...config.origins],
                 objectSrc: ["'none'"],
@@ -163,10 +163,15 @@ export function createApp({
     const type = String(request.params.type);
     if (!isContentType(type))
       throw new HttpError(404, "CONTENT_NOT_FOUND", "Неизвестный тип контента");
-    const data = await readPublicContent(models, type);
+    const fallbacks = new Map<string, string>();
+    const data = await readPublicContent(models, type, {
+      baseUrl: config.MEDIA_BASE_URL,
+      legacyOrigins: config.mediaLegacyOrigins,
+      fallbacks,
+    });
     response
       .set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
-      .json({ data });
+      .json({ data, mediaFallbacks: Object.fromEntries(fallbacks) });
   });
   app.use("/api", applicationRoutes(connection, models, config, auth));
   app.use("/api/ai", aiRoutes(models, config, auth, fetcher));

@@ -1,3 +1,4 @@
+import { MediaImage } from "../shared/media";
 import { Dialog, Heading, Text } from "@/ui-kit";
 import { Calendar, GraduationCap, Stethoscope, X } from "lucide-react";
 import type { Doctor } from "../../lib/data/types";
@@ -11,7 +12,7 @@ interface DoctorProfileDialogProps {
 function ProfilePortrait({ doctor }: { doctor: Doctor }) {
   if (doctor.image) {
     return (
-      <img
+      <MediaImage
         src={doctor.image}
         alt={`Врач ${doctor.name}`}
         className="h-full w-full object-cover"

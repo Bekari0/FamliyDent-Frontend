@@ -4,6 +4,9 @@ services:
     build:
       context: ../..
       dockerfile: backend/Dockerfile
+      args:
+        VITE_MEDIA_BASE_URL: ${MEDIA_BASE_URL:-}
+        VITE_MEDIA_LEGACY_ORIGINS: ${MEDIA_LEGACY_ORIGINS:-}
     image: familydent-backend:${IMAGE_TAG:-local}
     env_file: ../.env
     environment:

@@ -1,3 +1,4 @@
+import { MediaVideo } from "../components/shared/media";
 import { Container, Reveal, RevealGroup, RevealHeading, Text } from "@/ui-kit";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -107,16 +108,16 @@ export function AboutPage() {
                 одном месте.
               </Reveal>
             </RevealGroup>
-            <video
+            <MediaVideo
+              src="/videos/about-family-dent.mp4"
               className="aspect-[9/16] w-full max-w-[min(18rem,36svh)] justify-self-center rounded-xl border border-rule bg-ink object-cover shadow-card tablet:justify-self-end"
               controls
               playsInline
               preload="metadata"
               data-ui-scheme="inverse"
             >
-              <source src="/videos/about-family-dent.mp4" type="video/mp4" />
               Ваш браузер не поддерживает воспроизведение видео.
-            </video>
+            </MediaVideo>
           </div>
         </section>
       </Container>
@@ -169,16 +170,16 @@ export function AboutPage() {
                 </Text>
               </article>
             </div>
-            <video
+            <MediaVideo
+              src="/videos/3d-tomography.mp4"
               className="aspect-[9/16] w-full max-w-[min(18rem,36svh)] justify-self-center rounded-xl border border-rule bg-ink object-cover shadow-card tablet:justify-self-end"
               controls
               playsInline
               preload="metadata"
               data-ui-scheme="inverse"
             >
-              <source src="/videos/3d-tomography.mp4" type="video/mp4" />
               Ваш браузер не поддерживает воспроизведение видео.
-            </video>
+            </MediaVideo>
           </div>
         </section>
 
