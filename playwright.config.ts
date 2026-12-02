@@ -1,7 +1,10 @@
+import os from "node:os";
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/browser",
+  outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR || path.join(os.tmpdir(), "familydent-playwright"),
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   forbidOnly: Boolean(process.env.CI),

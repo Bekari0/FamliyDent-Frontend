@@ -1,3 +1,4 @@
+import { MediaVideo, MediaImage } from "../shared/media";
 import {
   Container,
   Heading,
@@ -104,10 +105,10 @@ export function ClinicMetricsSection() {
     >
       {/* 1. FULL-SCREEN BACKGROUND VIDEO / POSTER WITH OVERLAY */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute inset-0 bg-[url('/images/clinic-exterior-poster.png')] bg-cover bg-center" />
+        <MediaImage src={VIDEO_POSTER} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
 
         {shouldLoadVideo && isVideoMounted && !videoError && (
-          <video
+          <MediaVideo
             ref={videoRef}
             autoPlay
             muted

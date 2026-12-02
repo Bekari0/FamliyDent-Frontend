@@ -1,3 +1,4 @@
+import { mediaFallbackPlugin } from "./scripts/media-fallback";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
@@ -7,8 +8,17 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(process.cwd(), "backend"), "PORT");
   const webEnv = loadEnv(mode, process.cwd(), "WEB_PORT");
   const apiPort = process.env.PORT || env.PORT || "8787";
+  // Only public MEDIA settings are read from the backend environment, never credentials.
+  const mediaEnv = loadEnv(mode, path.resolve(process.cwd(), "backend"), "MEDIA_");
+  const publicMediaEnv = loadEnv(mode, process.cwd(), "VITE_MEDIA_");
+  const mediaBase = process.env.VITE_MEDIA_BASE_URL || publicMediaEnv.VITE_MEDIA_BASE_URL || process.env.MEDIA_BASE_URL || mediaEnv.MEDIA_BASE_URL || "";
+  const legacyMedia = process.env.VITE_MEDIA_LEGACY_ORIGINS || publicMediaEnv.VITE_MEDIA_LEGACY_ORIGINS || process.env.MEDIA_LEGACY_ORIGINS || mediaEnv.MEDIA_LEGACY_ORIGINS || "";
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), mediaFallbackPlugin(process.env.MEDIA_FALLBACK_DIR || loadEnv(mode, process.cwd(), "MEDIA_FALLBACK_DIR").MEDIA_FALLBACK_DIR || "")],
+    define: {
+      "import.meta.env.VITE_MEDIA_BASE_URL": JSON.stringify(mediaBase),
+      "import.meta.env.VITE_MEDIA_LEGACY_ORIGINS": JSON.stringify(legacyMedia),
+    },
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "src"),

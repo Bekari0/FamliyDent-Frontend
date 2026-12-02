@@ -1,3 +1,4 @@
+import { MediaImage } from "../shared/media";
 import { Text } from "@/ui-kit";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
@@ -104,7 +105,7 @@ export function BeforeAfterSlider({
         data-ui-scheme="inverse"
       >
         {/* Underneath image: AFTER */}
-        <img
+        <MediaImage
           src={afterImage}
           alt="Результат после лечения"
           loading="lazy"
@@ -117,7 +118,7 @@ export function BeforeAfterSlider({
           className="absolute inset-y-0 left-0 overflow-hidden pointer-events-none"
           style={{ width: `${position}%` }}
         >
-          <img
+          <MediaImage
             src={beforeImage}
             alt="До лечения"
             loading="lazy"

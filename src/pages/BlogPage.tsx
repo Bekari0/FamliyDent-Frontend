@@ -1,3 +1,4 @@
+import { MediaImage } from "../components/shared/media";
 import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
 import { ArrowRight, Calendar, User } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -43,7 +44,7 @@ export function BlogPage() {
                 className="aspect-[16/9] w-full overflow-hidden bg-paper"
                 data-ui-scheme="default"
               >
-                <img
+                <MediaImage
                   src={post.image}
                   alt={post.title}
                   loading="lazy"

@@ -1,3 +1,4 @@
+import { MediaImage } from "./media";
 import { Heading, Reveal, Text } from "@/ui-kit";
 
 interface EditorialPageHeroProps {
@@ -24,7 +25,7 @@ export function EditorialPageHero({
     >
       {backgroundImage && (
         <>
-          <img
+          <MediaImage
             src={backgroundImage}
             alt=""
             className="absolute inset-0 size-full object-cover"

@@ -9,6 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      MEDIA_BASE_URL: https://media.familydent.test
+      PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/familydent-playwright
+      MEDIA_FALLBACK_DIR: ${{ runner.temp }}/familydent-test-fallback
       MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb
     steps:
       - uses: actions/checkout@v4
@@ -27,12 +30,19 @@ jobs:
       - run: npm run test:integration
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Ensure FFmpeg for synthetic browser fixtures
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - run: npm run test:media:fixtures
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: browser-failures
-          path: test-results/
+          path: ${{ runner.temp }}/familydent-playwright/
           retention-days: 7
       - run: npm audit --omit=dev --audit-level=high
   container:

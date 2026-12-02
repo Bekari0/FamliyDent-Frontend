@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isIP } from "node:net";
 import { ConfigurationError } from "../lib/errors.js";
 import { assertWebsiteDatabase, DEFAULT_DATABASE } from "../database/schema.js";
+import { mediaBaseUrl } from "../lib/media-policy.js";
 
 export const backendRoot = fileURLToPath(new URL("../../", import.meta.url));
 dotenv({ path: `${backendRoot}/.env`, quiet: true });
@@ -31,6 +32,8 @@ const settings = z.object({
     .default("info"),
   SERVE_FRONTEND: boolean.default(false),
   FRONTEND_DIST: z.string().default("../dist"),
+  MEDIA_BASE_URL: z.string().default("").transform(mediaBaseUrl),
+  MEDIA_LEGACY_ORIGINS: z.string().default(""),
   WORKER_ENABLED: boolean.default(true),
   BOT_ENABLED: boolean.default(false),
   BOT_API_URL: z.string().default(""),
@@ -142,7 +145,9 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
         "AI_MODEL is required when an AI provider is enabled",
       );
   }
-  return { ...value, origins };
+  const mediaLegacyOrigins = value.MEDIA_LEGACY_ORIGINS.split(",")
+    .map((origin) => origin.trim()).filter(Boolean).map(mediaBaseUrl);
+  return { ...value, origins, mediaLegacyOrigins };
 }
 
 export type AppConfig = ReturnType<typeof readConfig>;
