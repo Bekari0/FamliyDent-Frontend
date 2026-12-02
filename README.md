@@ -30,6 +30,18 @@ cp backend/.env.example backend/.env
 проверки схемы и инициализации контента. Отдельные процессы: `npm run dev:api` и
 `npm run dev:web`. `PORT` в backend/.env меняет API-порт; `WEB_PORT` — порт Vite.
 
+## Сборка на Netlify
+
+Проект использует npm и единый `package-lock.json`; Bun lockfiles не нужны.
+`netlify.toml` задаёт Node 24, npm 11.19.1, команду `npm run build` и publish
+каталог `dist`. Настройки файла заменяют build command из интерфейса Netlify.
+Не запускайте сборку через `bun run build`: npm workspace flags не являются
+синтаксисом Bun. Netlify публикует frontend; API разворачивается отдельно.
+
+`npm run typecheck` проверяет frontend и backend напрямую через их tsconfig.
+`npm run lint` вызывает эту проверку; `npm run build` затем собирает Vite и backend.
+Вызовов одноимённого корневого скрипта через workspace в этой цепочке нет.
+
 ## Проверки
 
 ```bash
