@@ -1,9 +1,10 @@
+import { normalizeApiBaseUrl } from "./api-url";
 import { registerMediaFallbacks } from "./media";
 
 const viteEnv = (
   import.meta as ImportMeta & { env?: { VITE_API_URL?: string; DEV?: boolean } }
 ).env;
-const apiBaseUrl = (viteEnv?.VITE_API_URL || "").replace(/\/$/, "");
+const apiBaseUrl = normalizeApiBaseUrl(viteEnv?.VITE_API_URL || "");
 
 export class ApiError extends Error {
   constructor(
