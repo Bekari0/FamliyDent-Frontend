@@ -24,6 +24,7 @@ jobs:
           path: .cache/mongodb
           key: mongodb-8.0.17-${{ runner.os }}-${{ runner.arch }}
       - run: npm ci --ignore-scripts
+      - run: npm run typecheck
       - run: npm run lint
       - run: npm run lint:browser
       - run: npm test
