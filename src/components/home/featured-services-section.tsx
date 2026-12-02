@@ -1,3 +1,4 @@
+import { MediaImage } from "../shared/media";
 import {
   Container,
   Heading,
@@ -165,7 +166,7 @@ export function FeaturedServicesSection({
                   <div>
                     {/* Image Preview */}
                     <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden mb-6 bg-paper-2 shadow-md relative">
-                      <img
+                      <MediaImage
                         src={activeService.image}
                         alt={`${activeService.title} в клинике Family Dent`}
                         loading="lazy"
@@ -291,7 +292,7 @@ export function FeaturedServicesSection({
                     data-ui-scheme="default"
                   >
                     <div className="aspect-[16/9] w-full rounded-xl overflow-hidden my-3 bg-paper-2">
-                      <img
+                      <MediaImage
                         src={service.image}
                         alt={`${service.title} в клинике Family Dent`}
                         loading="lazy"

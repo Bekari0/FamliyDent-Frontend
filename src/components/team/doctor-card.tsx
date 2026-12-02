@@ -1,3 +1,4 @@
+import { MediaImage } from "../shared/media";
 import { Heading, Reveal, Text } from "@/ui-kit";
 import { ArrowUpRight, Award } from "lucide-react";
 import type { Doctor } from "../../lib/data/types";
@@ -11,7 +12,7 @@ interface DoctorCardProps {
 function DoctorPortrait({ doctor }: { doctor: Doctor }) {
   if (doctor.image) {
     return (
-      <img
+      <MediaImage
         src={doctor.image}
         alt={`Врач ${doctor.name}`}
         loading="lazy"

@@ -1,6 +1,8 @@
 import type { Models } from "../../models/index.js";
 import { contentDefinitions, type ContentType } from "../../database/schema.js";
 import { isPublicMediaUrl } from "../../lib/media-url.js";
+import { resolveMediaSource } from "../../lib/media-policy.js";
+import { MEDIA_LOCAL_FALLBACKS } from "../../lib/media-manifest.js";
 
 function mediaPaths(value: unknown, paths = new Set<string>()): Set<string> {
   if (typeof value === "string" && /^\/(images|videos|icons)\//.test(value))
@@ -24,7 +26,11 @@ export function replaceMedia(
     );
   return value;
 }
-export async function readPublicContent(models: Models, type: ContentType) {
+export async function readPublicContent(
+  models: Models,
+  type: ContentType,
+  options: { baseUrl?: string; legacyOrigins?: readonly string[]; fallbacks?: Map<string, string> } = {},
+) {
   const definition = contentDefinitions[type];
   const projection = Object.fromEntries(
     ["id", ...Object.keys(definition.fields)].map((key) => [key, 1]),
@@ -46,12 +52,17 @@ export async function readPublicContent(models: Models, type: ContentType) {
     })
     .select("localPath cloudUrl")
     .lean();
+  const urls = new Map<string, string>();
+  for (const asset of assets) {
+    if (!isPublicMediaUrl(asset.cloudUrl)) continue;
+    // Unknown historic origins are not rebased onto a newly configured CDN.
+    const url = resolveMediaSource(asset.cloudUrl, options.baseUrl ?? "", {}, options.legacyOrigins ?? []);
+    if (options.baseUrl && ![new URL(options.baseUrl).origin, ...(options.legacyOrigins ?? [])].includes(new URL(asset.cloudUrl).origin)) continue;
+    urls.set(asset.localPath, url);
+    options.fallbacks?.set(url, MEDIA_LOCAL_FALLBACKS[asset.localPath] ?? asset.localPath);
+  }
   return replaceMedia(
     documents,
-    new Map(
-      assets
-        .filter((asset) => isPublicMediaUrl(asset.cloudUrl))
-        .map((asset) => [asset.localPath, asset.cloudUrl]),
-    ),
+    urls,
   );
 }

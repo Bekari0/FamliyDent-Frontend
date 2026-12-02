@@ -1,3 +1,4 @@
+import { MediaImage } from "../components/shared/media";
 import {
   Button,
   Heading,
@@ -13,6 +14,8 @@ import { Link } from "react-router-dom";
 import { getServices } from "../lib/data/services";
 import type { Service } from "../lib/data/types";
 import "./services-page.css";
+
+const MotionMediaImage = motion.create(MediaImage);
 
 interface ServicesPageProps {
   onOpenBooking: () => void;
@@ -38,7 +41,7 @@ export function ServiceTile({
         to={`/services/${service.slug}`}
         aria-label={`${number}. ${service.title}`}
       >
-        <img
+        <MediaImage
           src={service.image}
           alt={`${service.title} в клинике Family Dent`}
           loading="lazy"
@@ -82,7 +85,7 @@ export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
         data-ui-scheme="inverse"
         aria-labelledby="services-hero-title"
       >
-        <motion.img
+        <MotionMediaImage
           className="services-hero__image"
           src="/images/services/DSC08274.webp"
           alt="Цифровая диагностика в клинике Family Dent"

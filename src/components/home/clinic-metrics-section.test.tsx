@@ -12,6 +12,8 @@ test("renders the existing clinic video below one translucent overlay", () => {
   );
   assert.doesNotMatch(markup, /<section[^>]*class="[^"]*bg-\[#1A1A1A\][^"]*"/);
   assert.doesNotMatch(markup, /<video[^>]*>/);
+  assert.match(markup, /<img[^>]*class="absolute inset-0 h-full w-full object-cover object-center"[^>]*src="\/images\/clinic-exterior-poster.png"/);
+  assert.doesNotMatch(markup, /bg-\[url/);
   assert.match(
     markup,
     /<div class="absolute inset-0 bg-overlay\/30 pointer-events-none z-\[1\]"><\/div>/,

@@ -1,3 +1,5 @@
+import { registerMediaFallbacks } from "./media";
+
 const viteEnv = (
   import.meta as ImportMeta & { env?: { VITE_API_URL?: string; DEV?: boolean } }
 ).env;
@@ -54,11 +56,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function getContent<T>(type: string): Promise<T[]> {
-  const result = await request<{ data: T[] }>(
+  const result = await request<{ data: T[]; mediaFallbacks?: Record<string, string> }>(
     `/api/content/${encodeURIComponent(type)}`,
   );
   if (!Array.isArray(result.data))
     throw new ApiError("Некорректный ответ сервера", 502);
+  if (result.mediaFallbacks) registerMediaFallbacks(result.mediaFallbacks);
   return result.data;
 }
 

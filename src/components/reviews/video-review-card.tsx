@@ -1,3 +1,4 @@
+import { MediaVideo } from "../shared/media";
 import { Button, Heading, Reveal, Text } from "@/ui-kit";
 import { ExternalLink, Play, ShieldCheck } from "lucide-react";
 import type { PatientReview } from "../../lib/data/types";
@@ -47,7 +48,7 @@ export function VideoReviewCard({ review }: VideoReviewCardProps) {
             </Button>
           </div>
         ) : review.videoUrl ? (
-          <video
+          <MediaVideo
             src={review.videoUrl}
             poster={review.videoPoster}
             controls

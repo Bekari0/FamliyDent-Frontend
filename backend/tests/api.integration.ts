@@ -27,6 +27,8 @@ import { deliverNext } from "../src/modules/bot/worker.js";
 import { signBotBody } from "../src/modules/bot/signature.js";
 import { createApplicationRecord } from "../src/modules/applications/service.js";
 import { sha256 } from "../src/lib/crypto.js";
+import { applyMediaPlan, prepareMediaPlan, rollbackMediaPlan } from "../scripts/lib/media-migration.js";
+import { servicesData } from "../scripts/seeds/services.js";
 
 const origin = "http://localhost:3000";
 const booking = {
@@ -106,6 +108,75 @@ describe(
         cookie: response.headers["set-cookie"],
       };
     }
+
+    test("media dry-run, atomic apply and rollback preserve IDs and reject concurrent edits", async () => {
+      const db = connection.db!;
+      const now = new Date();
+      const original = { localPath: "/images/existing.jpg", cloudUrl: null, status: "pending_upload", createdAt: now, updatedAt: now, references: [] };
+      const inserted = await db.collection("media_assets").insertOne(original);
+      const probe = async (url: string) => ({ url, ok: true, status: 200, contentType: "image/webp", bytes: 42, sha256: "b".repeat(64), rangeSupported: false, checkedAt: new Date().toISOString() });
+      const plan = await prepareMediaPlan(db, { "/images/existing.jpg": "clinics/existing.webp", "/images/new.jpg": "clinics/new.webp" }, "https://cdn.example", probe);
+      assert.equal(plan.changes.length, 2);
+      assert.equal(await db.collection("media_assets").countDocuments(), 1, "dry-run never writes");
+      const appliedAt = new Date();
+      await applyMediaPlan(db, plan, config.MONGODB_DATABASE, plan.hash, appliedAt, probe);
+      assert.equal(await db.collection("media_assets").countDocuments(), 2);
+      const mapped = await db.collection("media_assets").findOne({ _id: inserted.insertedId });
+      assert.equal(mapped?.cloudUrl, "https://cdn.example/clinics/existing.webp");
+      const receipt = { planHash: plan.hash, database: config.MONGODB_DATABASE, appliedAt };
+      await db.collection("media_assets").updateOne({ _id: inserted.insertedId }, { $set: { cloudUrl: "https://cdn.example/editor.webp" } });
+      await assert.rejects(rollbackMediaPlan(db, plan, receipt, config.MONGODB_DATABASE, plan.hash), /post-migration/);
+      assert.equal(await db.collection("media_assets").countDocuments(), 2, "failed rollback is atomic");
+      await db.collection("media_assets").updateOne({ _id: inserted.insertedId }, { $set: { cloudUrl: "https://cdn.example/clinics/existing.webp" } });
+      await rollbackMediaPlan(db, plan, receipt, config.MONGODB_DATABASE, plan.hash);
+      assert.equal(await db.collection("media_assets").countDocuments(), 1);
+      const restored = await db.collection("media_assets").findOne({ _id: inserted.insertedId });
+      assert.deepEqual(restored, { _id: inserted.insertedId, ...original });
+      await db.collection("media_assets").updateOne({ _id: inserted.insertedId }, { $set: { updatedAt: new Date(now.getTime() + 10_000) } });
+      await assert.rejects(applyMediaPlan(db, plan, config.MONGODB_DATABASE, plan.hash, new Date(), probe), /changed since dry-run/);
+      assert.equal(await db.collection("media_assets").countDocuments(), 1);
+    });
+
+    for (const existingReady of [false, true]) {
+    test(`media relink splits shared diagnostics and restores ${existingReady ? "ready" : "pending"} mappings`, async () => {
+      const source = "/images/services/DSC08274.webp", destination = "/images/services/comprehensive-diagnostics.webp";
+      const service = await models.services.create({ ...servicesData.find(s => s.slug === "comprehensive-diagnostics")!, image: source, sortOrder: 1, publicationStatus: "published" });
+      const reference = { collection: "services", documentId: service.id, field: "image" };
+      const date = new Date();
+      await connection.db!.collection("media_assets").insertOne({ localPath: source, cloudUrl: existingReady ? "https://cdn.example/services/diagnostics.webp" : null, status: existingReady ? "ready" : "pending_upload", references: [reference], createdAt: date, updatedAt: date });
+      if (existingReady) await connection.db!.collection("media_assets").insertOne({ localPath: destination, cloudUrl: "https://cdn.example/services/complex.webp", status: "ready", references: [], createdAt: date, updatedAt: date });
+      const probe = async (url: string) => ({ url, ok: true, status: 200, contentType: "image/webp", bytes: 42, sha256: "c".repeat(64), rangeSupported: false, checkedAt: new Date().toISOString() });
+      const plan = await prepareMediaPlan(connection.db!, { [source]: "services/diagnostics.webp", [destination]: "services/complex.webp" }, "https://cdn.example", probe);
+      assert.equal(plan.contentChanges?.length, 1);
+      const appliedAt = new Date();
+      await applyMediaPlan(connection.db!, plan, config.MONGODB_DATABASE, plan.hash, appliedAt, probe);
+      const updated = await models.services.findById(service._id).lean();
+      assert.equal(updated!.image, destination); assert.equal(updated!.title, service.title); assert.equal(updated!.slug, service.slug);
+      assert.deepEqual((await connection.db!.collection("media_assets").findOne({ localPath: source }))!.references, []);
+      assert.deepEqual((await connection.db!.collection("media_assets").findOne({ localPath: destination }))!.references, [reference]);
+      assert.equal((await prepareMediaPlan(connection.db!, { [source]: "services/diagnostics.webp", [destination]: "services/complex.webp" }, "https://cdn.example", probe)).changes.length, 0, "completed mappings are idempotent");
+      const rebased = createApp({ connection, config: { ...config, MEDIA_BASE_URL: "https://next-cdn.example", mediaLegacyOrigins: ["https://cdn.example"] } }).app;
+      const response = await request(rebased).get("/api/content/services").expect(200);
+      assert.equal(response.body.data[0].image, "https://next-cdn.example/services/complex.webp");
+      assert.equal(response.body.mediaFallbacks["https://next-cdn.example/services/complex.webp"], source);
+      await rollbackMediaPlan(connection.db!, plan, { planHash: plan.hash, database: config.MONGODB_DATABASE, appliedAt }, config.MONGODB_DATABASE, plan.hash);
+      assert.equal((await models.services.findById(service._id).lean())!.image, source);
+      assert.deepEqual((await connection.db!.collection("media_assets").findOne({ localPath: source }))!.references, [reference]);
+      assert.equal(await connection.db!.collection("media_assets").countDocuments(), existingReady ? 2 : 1);
+    });
+    }
+
+    test("media rollback preserves an originally absent references field", async () => {
+      const db = connection.db!, now = new Date();
+      const original = { localPath: "/images/no-references.jpg", cloudUrl: null, status: "pending_upload", createdAt: now, updatedAt: now };
+      const inserted = await db.collection("media_assets").insertOne(original);
+      const probe = async (url: string) => ({ url, ok: true, status: 200, contentType: "image/webp", bytes: 42, sha256: "d".repeat(64), rangeSupported: false, checkedAt: now.toISOString() });
+      const plan = await prepareMediaPlan(db, { [original.localPath]: "clinics/no-references.webp" }, "https://cdn.example", probe);
+      const appliedAt = new Date();
+      await applyMediaPlan(db, plan, config.MONGODB_DATABASE, plan.hash, appliedAt, probe);
+      await rollbackMediaPlan(db, plan, { planHash: plan.hash, database: config.MONGODB_DATABASE, appliedAt }, config.MONGODB_DATABASE, plan.hash);
+      assert.deepEqual(await db.collection("media_assets").findOne({ _id: inserted.insertedId }), { _id: inserted.insertedId, ...original });
+    });
 
     test("registration, session, CSRF, roles and logout enforce their boundaries", async () => {
       const { app, agent, csrf } = await login();

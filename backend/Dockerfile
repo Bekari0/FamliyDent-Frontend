@@ -7,6 +7,9 @@ COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
 COPY public ./public
 COPY backend ./backend
+ARG VITE_MEDIA_BASE_URL=""
+ARG VITE_MEDIA_LEGACY_ORIGINS=""
+ENV VITE_MEDIA_BASE_URL=$VITE_MEDIA_BASE_URL VITE_MEDIA_LEGACY_ORIGINS=$VITE_MEDIA_LEGACY_ORIGINS
 RUN npm run build
 
 FROM node:24-bookworm-slim AS dependencies
