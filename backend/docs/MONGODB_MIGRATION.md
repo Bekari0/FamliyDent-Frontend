@@ -23,7 +23,7 @@ replica-set URI from Atlas with TLS, `authSource=admin`, and the replica-set nam
 
 ## Migrate the existing website
 
-Run:
+Only after explicit approval of the database target and backup plan, run:
 
 ```bash
 npm run db:migrate
@@ -54,7 +54,7 @@ readiness without performing schema changes with application credentials.
 
 ## Initialize a fresh environment
 
-For a new empty `familydent_web_*` database, provision users with equivalent roles
+After explicit approval, for a new empty `familydent_web_*` database, provision users with equivalent roles
 for that exact database and run:
 
 ```bash
@@ -72,5 +72,7 @@ approve it before using a newly seeded environment publicly.
 
 Upload referenced local media, then register each uploaded HTTPS URL with
 `npm run media:set-url -- "/images/path.webp" "https://cdn.example/path.webp"`.
-Only ready media URLs are substituted in public responses. Keep referenced local
-files until their fallbacks are deliberately retired.
+Only ready media URLs are substituted in public responses. URL changes require
+explicit approval. The FML-006 external fallback contract and deployment status
+are in [MEDIA](../../docs/MEDIA.md); backup policy is in
+[OPERATIONS](../../docs/OPERATIONS.md).

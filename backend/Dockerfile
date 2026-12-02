@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/package.json
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY tsconfig.json vite.config.ts index.html ./
+COPY scripts ./scripts
 COPY src ./src
 COPY public ./public
 COPY backend ./backend

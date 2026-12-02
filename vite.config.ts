@@ -1,3 +1,4 @@
+import { mediaFallbackPlugin } from "./scripts/media-fallback";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
@@ -13,7 +14,7 @@ export default defineConfig(({ mode }) => {
   const mediaBase = process.env.VITE_MEDIA_BASE_URL || publicMediaEnv.VITE_MEDIA_BASE_URL || process.env.MEDIA_BASE_URL || mediaEnv.MEDIA_BASE_URL || "";
   const legacyMedia = process.env.VITE_MEDIA_LEGACY_ORIGINS || publicMediaEnv.VITE_MEDIA_LEGACY_ORIGINS || process.env.MEDIA_LEGACY_ORIGINS || mediaEnv.MEDIA_LEGACY_ORIGINS || "";
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), mediaFallbackPlugin(process.env.MEDIA_FALLBACK_DIR || loadEnv(mode, process.cwd(), "MEDIA_FALLBACK_DIR").MEDIA_FALLBACK_DIR || "")],
     define: {
       "import.meta.env.VITE_MEDIA_BASE_URL": JSON.stringify(mediaBase),
       "import.meta.env.VITE_MEDIA_LEGACY_ORIGINS": JSON.stringify(legacyMedia),

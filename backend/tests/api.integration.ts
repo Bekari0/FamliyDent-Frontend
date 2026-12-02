@@ -158,7 +158,7 @@ describe(
       const rebased = createApp({ connection, config: { ...config, MEDIA_BASE_URL: "https://next-cdn.example", mediaLegacyOrigins: ["https://cdn.example"] } }).app;
       const response = await request(rebased).get("/api/content/services").expect(200);
       assert.equal(response.body.data[0].image, "https://next-cdn.example/services/complex.webp");
-      assert.equal(response.body.mediaFallbacks["https://next-cdn.example/services/complex.webp"], source);
+      assert.equal(response.body.mediaFallbacks["https://next-cdn.example/services/complex.webp"], "/fallback/services/complex.webp");
       await rollbackMediaPlan(connection.db!, plan, { planHash: plan.hash, database: config.MONGODB_DATABASE, appliedAt }, config.MONGODB_DATABASE, plan.hash);
       assert.equal((await models.services.findById(service._id).lean())!.image, source);
       assert.deepEqual((await connection.db!.collection("media_assets").findOne({ localPath: source }))!.references, [reference]);

@@ -1,3 +1,4 @@
+import { MediaImage } from "../shared/media";
 import { Heading, Text } from "@/ui-kit";
 import { ArrowRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -123,7 +124,7 @@ export function PatientReviewsSection() {
                 className="type-caption flex min-h-11 items-center gap-2 rounded-sm px-1 text-ink transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 aria-label={`Отзывы Family Dent на ${platform.name}`}
               >
-                <img
+                <MediaImage
                   src={platform.icon}
                   alt=""
                   width="24"

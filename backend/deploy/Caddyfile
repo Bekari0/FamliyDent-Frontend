@@ -1,4 +1,19 @@
 {$SITE_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy backend:8787
+	redir /fallback /fallback/ 308
+	handle_path /fallback/* {
+		root * /media-fallback
+		header X-Content-Type-Options nosniff
+		header Cache-Control "public, max-age=3600"
+		@media path_regexp media ^/(clinics|doctors|results|services|tourism|posters)/[A-Za-z0-9_-]+\.webp$|^/videos/[A-Za-z0-9_-]+\.mp4$
+		handle @media {
+			file_server
+		}
+		handle {
+			respond 404
+		}
+	}
+	handle {
+		reverse_proxy backend:8787
+	}
 }

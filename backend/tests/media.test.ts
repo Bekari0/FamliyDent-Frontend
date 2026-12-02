@@ -10,7 +10,7 @@ const mappings = { "/images/clinic.jpg": "clinics/clinic.webp" };
 test("CDN replacement rebases known hosts only and preserves exact object keys", () => {
   assert.equal(resolveMediaSource("/images/clinic.jpg", cdn, mappings, [old]), `${cdn}/clinics/clinic.webp`);
   assert.equal(resolveMediaSource(`${old}/clinics/clinic.webp`, cdn, mappings, [old]), `${cdn}/clinics/clinic.webp`);
-  assert.equal(localMediaFallback(`${old}/clinics/clinic.webp`, cdn, mappings, [old]), "/images/clinic.jpg");
+  assert.equal(localMediaFallback(`${old}/clinics/clinic.webp`, cdn, mappings, [old]), undefined);
   for (const source of ["/images/unknown.jpg", "https://external.example/photo.jpg", `${old}/photo.jpg?token=private`])
     assert.equal(resolveMediaSource(source, cdn, mappings, [old]), source);
   assert.equal(resolveMediaSource("/images/clinic.jpg", "", mappings, [old]), "/images/clinic.jpg");
@@ -58,4 +58,12 @@ test("approved migration plans survive BSON backup and reject tampering and clin
   assert.throws(() => validatePlan(restored, "FamilyDent", plan.hash));
   restored.changes[0].cloudUrl = `${cdn}/wrong.webp`;
   assert.throws(() => validatePlan(restored, "familydent_web_test", plan.hash));
+});
+
+test("known origins and exact R2 identities use VPS fallbacks without guessing extensions", () => {
+  const manifest = { "/images/results/anterior-after.jpg": "results/anterior-after.jpg" };
+  assert.equal(localMediaFallback("/images/results/anterior-after.jpg", cdn, manifest, [old]), "/fallback/results/anterior-after.webp");
+  assert.equal(localMediaFallback(`${old}/results/anterior-after.jpg`, cdn, manifest, [old]), "/fallback/results/anterior-after.webp");
+  assert.equal(localMediaFallback("https://untrusted.example/results/anterior-after.jpg", cdn, manifest, [old]), undefined);
+  assert.equal(resolveMediaSource("/images/results/anterior-after.jpg", "", manifest, []), "/fallback/results/anterior-after.webp");
 });

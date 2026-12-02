@@ -1,13 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ImgHTMLAttributes, type VideoHTMLAttributes } from "react";
-import { isSafeLocalMediaPath, localFallback, mediaUrl } from "../../lib/media";
+import { localFallback, mediaUrl, videoPosterFallback } from "../../lib/media";
 
-export const NEUTRAL_MEDIA_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Cpath fill='%23e8e8e8' d='M0 0h16v9H0z'/%3E%3C/svg%3E";
+import { NEUTRAL_MEDIA_IMAGE } from "../../../backend/src/lib/media-policy";
+export { NEUTRAL_MEDIA_IMAGE } from "../../../backend/src/lib/media-policy";
 
 // Source identity resets the failure chain; ordinary renders never reset playback.
 export function mediaCandidates(source: string, image: boolean): string[] {
   const resolved = mediaUrl(source);
-  const original = resolved !== source && (/^https:\/\//.test(source) || isSafeLocalMediaPath(source)) ? source : undefined;
-  return [...new Set([resolved, localFallback(source), original, image ? NEUTRAL_MEDIA_IMAGE : undefined]
+  return [...new Set([resolved, localFallback(source), image ? NEUTRAL_MEDIA_IMAGE : undefined]
     .filter((value): value is string => Boolean(value)))];
 }
 
@@ -39,7 +39,7 @@ export const MediaImage = forwardRef<HTMLImageElement, ImgHTMLAttributes<HTMLIma
 export const MediaVideo = forwardRef<HTMLVideoElement, VideoHTMLAttributes<HTMLVideoElement>>(
   function MediaVideo({ src, poster, onError, onLoadedMetadata, onLoadStart, onPlay, onPlaying, onPause, onEnded, onTimeUpdate, onStalled, onWaiting, controls, ...props }, ref) {
     const video = useMediaCandidate(src, false);
-    const preview = useMediaCandidate(poster, true);
+    const preview = useMediaCandidate(poster ?? (src ? videoPosterFallback(src) : undefined), true);
     const elementRef = useRef<HTMLVideoElement>(null);
     useImperativeHandle(ref, () => elementRef.current!);
     const playback = useRef<{ time: number; playing: boolean } | null>(null);

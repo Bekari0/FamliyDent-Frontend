@@ -2,7 +2,10 @@ import { MEDIA_MANIFEST } from "../../backend/src/lib/media-manifest";
 import {
   localMediaFallback,
   resolveMediaSource,
+  mediaObjectKey,
 } from "../../backend/src/lib/media-policy";
+
+import { FALLBACK_PUBLIC_PATHS, MEDIA_VIDEO_POSTERS } from "../../backend/src/lib/media-fallback-manifest";
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string> }).env;
 const base = (env?.VITE_MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -12,17 +15,14 @@ const legacyOrigins = (env?.VITE_MEDIA_LEGACY_ORIGINS || "")
   .filter(Boolean);
 const registered = new Map<string, string>();
 
-// API fallback metadata is untrusted: only original public photo/video paths qualify.
+// API metadata may select only audited public fallback assets.
 export function isSafeLocalMediaPath(value: string): boolean {
-  if (!/^\/(images|videos)\//.test(value) || /[\\?#\s\u0000-\u001f]/.test(value))
-    return false;
-  try {
-    return decodeURIComponent(value) === value
-      && !value.slice(1).split("/").some((part) => !part || part === "." || part === "..")
-      && /\.(?:webp|avif|png|jpe?g|gif|mp4|webm|mov)$/i.test(value);
-  } catch {
-    return false;
-  }
+  return FALLBACK_PUBLIC_PATHS.has(value);
+}
+
+export function videoPosterFallback(source: string): string | undefined {
+  const key = mediaObjectKey(source, base, MEDIA_MANIFEST, legacyOrigins);
+  return key ? MEDIA_VIDEO_POSTERS[key] : undefined;
 }
 
 export function registerMediaFallbacks(record: Readonly<Record<string, string>>): void {
@@ -40,8 +40,8 @@ export function mediaUrl(source: string): string {
 }
 
 export function localFallback(source: string): string | undefined {
-  const fallback = registered.get(source)
-    ?? registered.get(mediaUrl(source))
-    ?? localMediaFallback(source, base, MEDIA_MANIFEST, legacyOrigins);
+  const fallback = localMediaFallback(source, base, MEDIA_MANIFEST, legacyOrigins)
+    ?? registered.get(source)
+    ?? registered.get(mediaUrl(source));
   return fallback && isSafeLocalMediaPath(fallback) ? fallback : undefined;
 }

@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { homedir } from "node:os";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { BSON, MongoClient } from "mongodb";
 import { config } from "../src/config/env.js";
@@ -9,7 +10,7 @@ import { assertWebsiteDatabase } from "../src/database/schema.js";
 const args = process.argv.slice(2);
 const option = (flag: string) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
 const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
-const output = path.resolve(option("--output") ?? `backups/media/FML-004/website-${Date.now()}`);
+const output = path.resolve(option("--output") ?? path.join(homedir(), "FamilyDent-Backups", "database", `website-${Date.now()}`));
 
 async function verify(prefix: string) {
   const [encrypted, key, metadataText] = await Promise.all([

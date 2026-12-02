@@ -1,4 +1,4 @@
-import type { TeamMember, TeamCategory } from "../../src/types/content.js";
+import type { TeamMember } from "../../src/types/content.js";
 import { getDoctors } from "./doctors.js";
 import { getContentOrFallback } from "./local.js";
 
@@ -110,9 +110,4 @@ export async function getTeamMembers(): Promise<TeamMember[]> {
   }));
 
   return getContentOrFallback("team", [...doctorMembers, ...staffData]);
-}
-
-export async function getTeamMembersByCategory(category: TeamCategory): Promise<TeamMember[]> {
-  const all = await getTeamMembers();
-  return all.filter((member) => member.category === category);
 }
