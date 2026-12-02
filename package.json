@@ -7,13 +7,13 @@
     "dev": "npm run dev:stack --workspace @familydent/backend",
     "dev:api": "npm run dev --workspace @familydent/backend",
     "dev:all": "npm run dev",
-    "build": "npm run lint && npm run build:web && npm run build --workspace @familydent/backend",
+    "build": "npm run lint && npm run build:web && npm run build:backend",
     "start": "npm run start --workspace @familydent/backend",
     "media:set-url": "npm run media:set-url --workspace @familydent/backend --",
     "media:inventory": "npm run media:inventory --workspace @familydent/backend --",
     "preview": "vite preview",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\"",
-    "lint": "tsc --noEmit && npm run lint --workspace @familydent/backend",
+    "lint": "npm run typecheck",
     "test": "tsx --test 'src/**/*.test.ts' 'src/**/*.test.tsx' && npm test --workspace @familydent/backend",
     "db:setup": "npm run db:setup --workspace @familydent/backend",
     "db:migrate": "npm run db:migrate --workspace @familydent/backend",
@@ -29,7 +29,9 @@
     "test:media:live": "tsx tests/browser/verify-live-media.ts",
     "lint:browser": "tsc --noEmit -p tests/browser/tsconfig.json",
     "test:media:fixtures": "tsx scripts/prepare-test-fallback.ts",
-    "media:verify-fallback": "tsx scripts/verify-fallback.ts"
+    "media:verify-fallback": "tsx scripts/verify-fallback.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p backend/tsconfig.json",
+    "build:backend": "tsc -p backend/tsconfig.build.json"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
@@ -53,5 +55,10 @@
   },
   "workspaces": [
     "backend"
-  ]
+  ],
+  "packageManager": "npm@11.19.1",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  }
 }
