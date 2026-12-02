@@ -96,7 +96,3 @@ export const MEDIA_MANIFEST: Readonly<Record<string, string>> = {
   "/videos/about-family-dent.mp4": "videos/about-family-dent.mp4",
   "/videos/familydent.mp4": "videos/familydent.mp4"
 };
-
-export const MEDIA_LOCAL_FALLBACKS: Readonly<Record<string, string>> = {
-  "/images/services/comprehensive-diagnostics.webp": "/images/services/DSC08274.webp",
-};

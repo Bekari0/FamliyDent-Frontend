@@ -6,10 +6,10 @@ import { MediaImage, MediaVideo, mediaCandidates, NEUTRAL_MEDIA_IMAGE } from "./
 
 test("cloud failures have a finite, deduplicated local and neutral fallback chain", () => {
   const cloud = "https://media.example.test/clinic.webp";
-  registerMediaFallbacks({ [cloud]: "/images/clinic.jpg" });
-  assert.deepEqual(mediaCandidates(cloud, true), [cloud, "/images/clinic.jpg", NEUTRAL_MEDIA_IMAGE]);
+  registerMediaFallbacks({ [cloud]: "/fallback/clinics/ayni-1.webp" });
+  assert.deepEqual(mediaCandidates(cloud, true), [cloud, "/fallback/clinics/ayni-1.webp", NEUTRAL_MEDIA_IMAGE]);
   assert.deepEqual(mediaCandidates("/images/clinic.jpg", true), ["/images/clinic.jpg", NEUTRAL_MEDIA_IMAGE]);
-  assert.deepEqual(mediaCandidates(cloud, false), [cloud, "/images/clinic.jpg"]);
+  assert.deepEqual(mediaCandidates(cloud, false), [cloud, "/fallback/clinics/ayni-1.webp"]);
 });
 
 test("image and video wrappers preserve native geometry and loading contracts", () => {
@@ -22,4 +22,11 @@ test("image and video wrappers preserve native geometry and loading contracts", 
   assert.match(video, /poster="\/images\/clinic.jpg"/);
   assert.match(video, /src="\/videos\/clinic.mp4"/);
   assert.match(video, /class="existing-layout"/);
+});
+
+ test("mapped media never retries retired originals, and corrupted photos use neutral output", () => {
+  const paths = mediaCandidates("/images/doctors/nurov-dilshod.webp", true);
+  assert.ok(paths.includes("/fallback/doctors/nurov-dilshod.webp"));
+  assert.ok(!paths.includes("/images/doctors/nurov-dilshod.webp"));
+  assert.deepEqual(mediaCandidates("/images/clinic_about.jpg", true), [NEUTRAL_MEDIA_IMAGE]);
 });

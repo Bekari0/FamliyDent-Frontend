@@ -1,8 +1,8 @@
 import type { Models } from "../../models/index.js";
 import { contentDefinitions, type ContentType } from "../../database/schema.js";
 import { isPublicMediaUrl } from "../../lib/media-url.js";
-import { resolveMediaSource } from "../../lib/media-policy.js";
-import { MEDIA_LOCAL_FALLBACKS } from "../../lib/media-manifest.js";
+import { resolveMediaSource, localMediaFallback } from "../../lib/media-policy.js";
+import { MEDIA_MANIFEST } from "../../lib/media-manifest.js";
 
 function mediaPaths(value: unknown, paths = new Set<string>()): Set<string> {
   if (typeof value === "string" && /^\/(images|videos|icons)\//.test(value))
@@ -59,7 +59,8 @@ export async function readPublicContent(
     const url = resolveMediaSource(asset.cloudUrl, options.baseUrl ?? "", {}, options.legacyOrigins ?? []);
     if (options.baseUrl && ![new URL(options.baseUrl).origin, ...(options.legacyOrigins ?? [])].includes(new URL(asset.cloudUrl).origin)) continue;
     urls.set(asset.localPath, url);
-    options.fallbacks?.set(url, MEDIA_LOCAL_FALLBACKS[asset.localPath] ?? asset.localPath);
+    const fallback = localMediaFallback(asset.localPath, options.baseUrl ?? "", MEDIA_MANIFEST, options.legacyOrigins ?? []);
+    if (fallback) options.fallbacks?.set(url, fallback);
   }
   return replaceMedia(
     documents,

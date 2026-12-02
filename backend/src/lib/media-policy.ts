@@ -1,4 +1,6 @@
-import { MEDIA_LOCAL_FALLBACKS } from "./media-manifest.js";
+import { MEDIA_FALLBACK_PATHS } from "./media-fallback-manifest.js";
+
+export const NEUTRAL_MEDIA_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Cpath fill='%23e8e8e8' d='M0 0h16v9H0z'/%3E%3C/svg%3E";
 
 export type MediaManifest = Readonly<Record<string, string>>;
 
@@ -36,9 +38,10 @@ export function resolveMediaSource(
   manifest: MediaManifest,
   legacyOrigins: readonly string[],
 ): string {
-  if (!base) return MEDIA_LOCAL_FALLBACKS[source] ?? source;
+  if (source === "/images/clinic_about.jpg") return NEUTRAL_MEDIA_IMAGE;
+  if (!base) return localMediaFallback(source, base, manifest, legacyOrigins) ?? source;
   const normalizedBase = mediaBaseUrl(base);
-  const key = manifest[source];
+  const key = Object.hasOwn(manifest, source) ? manifest[source] : undefined;
   if (key) return objectUrl(normalizedBase, key);
   try {
     const url = new URL(source);
@@ -49,18 +52,28 @@ export function resolveMediaSource(
   return source;
 }
 
+export function mediaObjectKey(
+  source: string,
+  base: string,
+  manifest: MediaManifest,
+  legacyOrigins: readonly string[],
+): string | undefined {
+  if (Object.hasOwn(manifest, source)) return manifest[source];
+  try {
+    const url = new URL(source);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+        ![base, ...legacyOrigins].filter(Boolean).map(mediaBaseUrl).includes(url.origin)) return undefined;
+    const key = decodeURIComponent(url.pathname.slice(1));
+    return safeObjectKey(key) && Object.hasOwn(MEDIA_FALLBACK_PATHS, key) ? key : undefined;
+  } catch { return undefined; }
+}
+
 export function localMediaFallback(
   source: string,
   base: string,
   manifest: MediaManifest,
   legacyOrigins: readonly string[],
 ): string | undefined {
-  if (isLocalMediaPath(source)) return MEDIA_LOCAL_FALLBACKS[source] ?? source;
-  for (const [local, key] of Object.entries(manifest)) {
-    if (!isLocalMediaPath(local)) continue;
-    for (const origin of [base, ...legacyOrigins].filter(Boolean)) {
-      if (source === objectUrl(origin, key)) return MEDIA_LOCAL_FALLBACKS[local] ?? local;
-    }
-  }
-  return undefined;
+  const key = mediaObjectKey(source, base, manifest, legacyOrigins);
+  return key ? MEDIA_FALLBACK_PATHS[key] : undefined;
 }

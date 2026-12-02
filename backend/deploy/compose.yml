@@ -39,6 +39,12 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      - type: bind
+        source: ${MEDIA_FALLBACK_DIR:-/srv/familydent/media-fallback}
+        target: /media-fallback
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     depends_on:

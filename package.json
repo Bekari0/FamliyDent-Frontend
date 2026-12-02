@@ -27,7 +27,9 @@
     "admin:create": "npm run admin:create --workspace @familydent/backend",
     "test:browser": "playwright test",
     "test:media:live": "tsx tests/browser/verify-live-media.ts",
-    "lint:browser": "tsc --noEmit -p tests/browser/tsconfig.json"
+    "lint:browser": "tsc --noEmit -p tests/browser/tsconfig.json",
+    "test:media:fixtures": "tsx scripts/prepare-test-fallback.ts",
+    "media:verify-fallback": "tsx scripts/verify-fallback.ts"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
