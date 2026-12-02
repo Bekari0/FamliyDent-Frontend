@@ -37,6 +37,11 @@ cp backend/.env.example backend/.env
 каталог `dist`. Настройки файла заменяют build command из интерфейса Netlify.
 Не запускайте сборку через `bun run build`: npm workspace flags не являются
 синтаксисом Bun. Netlify публикует frontend; API разворачивается отдельно.
+В Netlify задайте `VITE_API_URL=https://your-api.code.run` (без `/api`) и
+`VITE_MEDIA_BASE_URL` — HTTPS origin R2/CDN. Hostname API без схемы нормализуется
+в HTTPS; недопустимые адреса останавливают сборку. В `APP_ORIGINS` backend должен
+быть точный origin frontend; CORS credentials и проверки Origin сохраняются.
+SPA redirect в `netlify.toml` позволяет открывать и обновлять вложенные маршруты.
 
 `npm run typecheck` проверяет frontend и backend напрямую через их tsconfig.
 `npm run lint` вызывает эту проверку; `npm run build` затем собирает Vite и backend.
