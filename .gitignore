@@ -44,3 +44,42 @@ Thumbs.db
 # Browser test artifacts
 /test-results/
 /playwright-report/
+
+# External media bundles and one-off machine reports
+/familydent-media-fallback/
+/media-fallback/
+/fallback/
+/artifacts/
+/reports/
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.trace
+*.har
+*.report.json
+**/*audit-results*.json
+**/*verification-results*.json
+**/traces/
+**/screenshots/
+
+# Machine authentication files
+.ssh/
+.netrc
+.pypirc
+id_rsa
+id_ecdsa
+id_ed25519
+**/credentials*.json
+**/service-account*.json
+
+# Historical one-off reports: keep outside Git
+/docs/FML-004-browser-verification.json
+/docs/FML-004-database-verification.json
+/docs/FML-004-local-media-retention.json
+/docs/FML-004-media-mapping.csv
+/docs/FML-004-media-verification.json
+/docs/FML-004-migration-result.json
+/docs/FML-004-real-api-verification.json
+/docs/FML-004-unmapped-media-verification.json

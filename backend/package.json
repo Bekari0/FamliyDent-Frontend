@@ -21,6 +21,7 @@
     "db:smoke": "tsx scripts/smoke.ts",
     "content:seed": "tsx scripts/seed-content.ts",
     "media:set-url": "tsx scripts/set-media-url.ts",
+    "media:inventory": "tsx scripts/media-inventory.ts",
     "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { MediaImage } from "../components/shared/media";
 import { Reveal, RevealHeading, Text } from "@/ui-kit";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -79,7 +80,7 @@ export function BlogPostPage() {
         </Link>
 
         <Reveal className="aspect-[16/9] w-full rounded-3xl overflow-hidden mb-8 border border-rule shadow-card">
-          <img
+          <MediaImage
             src={post.image}
             alt={post.title}
             loading="lazy"

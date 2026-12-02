@@ -57,6 +57,11 @@ MongoDB использует 18 коллекций контента и 12 слу
 
 ## Команды из корня
 
+Команды изменения БД (`db:setup`, `db:migrate`, `content:seed`, `media:set-url`,
+`admin:create`) выполняются только после отдельного согласования цели.
+`db:smoke` не создаёт заявки, но может обновлять служебные лимиты API.
+
+
 | Команда                                                                  | Назначение                                                    |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | `npm run dev`                                                            | API, ожидание readiness, затем Vite                           |
@@ -101,3 +106,8 @@ system prompt или инструменты. В контекст добавля�
 
 Подключение бота: [BOT_CONTRACT.md](docs/BOT_CONTRACT.md).
 Публикация: [PRODUCTION.md](docs/PRODUCTION.md).
+
+Общие документы: [архитектура](../docs/ARCHITECTURE.md),
+[R2 и fallback](../docs/MEDIA.md), [безопасность и backups](../docs/OPERATIONS.md),
+[проверки](docs/VERIFICATION.md), [roadmap](../docs/ROADMAP.md).
+VPS fallback deployment ожидается; проблемы зависимостей могут оставаться.

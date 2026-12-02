@@ -5,6 +5,10 @@
 [`backend/`](backend/README.md). Клиническая система `FamilyDent` остаётся отдельной;
 сайт использует самостоятельную базу `familydent_web`.
 
+Статус FML-006: документация приведена к текущей структуре. Развёртывание fallback
+на VPS ещё не завершено; проблемы зависимостей могут оставаться. Готовность
+production этим документом не подтверждается.
+
 ## Запуск
 
 Node.js 22.12+ или 24 LTS, npm и MongoDB replica set / Atlas.
@@ -17,7 +21,8 @@ cp backend/.env.example backend/.env
 
 Заполните `backend/.env`: URI пользователя приложения с доступом только к базе
 сайта и случайный `SESSION_SECRET`. Не заменяйте уже настроенные локальные файлы.
-Для нового окружения выполните [подготовку базы](backend/docs/MONGODB_MIGRATION.md).
+Для нового окружения после отдельного согласования операций с БД выполните
+[подготовку базы](backend/docs/MONGODB_MIGRATION.md).
 После инициализации: `npm run dev`.
 
 Фронтенд: `http://localhost:3000`. API: `http://localhost:8787`. Vite проксирует
@@ -33,17 +38,19 @@ npm test
 npm run test:integration
 npm run build
 npx playwright install --with-deps chromium
-npm run test:browser
+MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:browser
 ```
 
 Интеграционные тесты поднимают временный MongoDB replica set; при первом запуске
 загружается бинарник MongoDB. Рабочая база сайта не используется.
-`npm run db:verify` проверяет настроенную базу; `npm run db:smoke` проверяет API
-и все 18 типов публичного контента без создания тестовых заявок.
+`npm run db:verify` проверяет настроенную базу; после согласования цели
+`npm run db:smoke` проверяет API
+и все 18 типов публичного контента без создания тестовых заявок. HTTP-запросы
+могут обновлять служебные счётчики лимитов; это не строго read-only проверка БД.
 
 Полный прогон: `npm run check`. Браузерные тесты используют `dist`, публичные
 тестовые данные и отдельный порт 4173, не обращаются к рабочей БД.
-Результаты аудита размеров, типографики, доступности и API: [FML-002](docs/PROJECT_AUDIT_FML-002.md).
+Актуальные границы проверки: [проверки](backend/docs/VERIFICATION.md).
 
 ## UI-kit
 
@@ -53,6 +60,12 @@ npm run test:browser
 [`tokens.css`](src/ui-kit/tokens.css).
 
 ## Документация
+
+- [Архитектура и границы системы](docs/ARCHITECTURE.md).
+- [R2 и внешний fallback](docs/MEDIA.md).
+- [Безопасность и эксплуатация](docs/OPERATIONS.md).
+- [План оставшихся работ](docs/ROADMAP.md).
+- [Правила работы в репозитории](AGENTS.md).
 
 - [Архитектура и команды backend](backend/README.md).
 - [API, авторизация и административные операции](backend/docs/API.md).

@@ -1,5 +1,15 @@
 # Запуск на проде
 
+Runbook описывает согласуемые действия, а не уже завершённую публикацию.
+VPS fallback deployment ожидается. Перед публикацией закрыть замечания npm audit.
+Изменения БД и инфраструктуры требуют отдельного явного разрешения.
+Медиа-контракт FML-006: [MEDIA](../../docs/MEDIA.md), пошаговая инструкция:
+[FML-005](../../docs/FML-005-FALLBACK-DEPLOYMENT.md). Перед выпуском Caddy должен
+обслуживать `/fallback/` из RO mount
+`/srv/familydent/media-fallback:/media-fallback:ro`; это отдельный внешний
+комплект, не содержимое образа. Факт настройки проверить на VPS.
+
+
 ## Подготовка
 
 Нужны домен с DNS на сервер, открытые 80/443, Docker Engine + Compose v2 и MongoDB
@@ -73,7 +83,8 @@ SMOKE_BASE_URL=https://ваш-домен npm run db:smoke
 и воркер с ожиданием текущей задачи; после аварии аренда задачи истекает и доставка
 восстанавливается.
 
-Без Docker: `npm run build`, затем
+Без Docker: настроить такую же раздачу `/fallback/` внешним HTTPS-прокси;
+backend сам fallback-папку не раздаёт. Затем `npm run build` и
 `NODE_ENV=production SERVE_FRONTEND=true npm start` за HTTPS-прокси.
 Нужны Node 22.12+ и production-зависимости workspace; FRONTEND_DIST=../dist
 считается относительно backend/. Прямой HTTP не подходит для production cookie.
@@ -100,8 +111,8 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 
 ## Обновление, бэкапы и откат
 
-1. Снимите защищённый бэкап familydent*web и проверьте восстановление в отдельную
-   familydent_web_restore*\* базу. Используйте Atlas backups при доступном тарифе
+1. Снимите защищённый бэкап `familydent_web` и проверьте восстановление в отдельную
+   `familydent_web_restore_*` базу. Используйте Atlas backups при доступном тарифе
    или MongoDB Database Tools с отдельными правами резервирования. Экспорты не
    кладите в Git, public/ или образ.
 2. Выполните npm ci, lint, test, test:integration, build и
@@ -121,3 +132,6 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 
 Подготовка не создаёт DNS, TLS-сертификат, сервер и реальный bot/AI endpoint.
 Для фактической публикации нужны указанные параметры инфраструктуры.
+
+Постоянные backups и архивы хранить вне репозитория и `/tmp`:
+[политика хранения и восстановления](../../docs/OPERATIONS.md).

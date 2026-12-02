@@ -1,3 +1,4 @@
+import { MediaImage } from "./media";
 import { Text } from "@/ui-kit";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageCircle, X } from "lucide-react";
@@ -99,7 +100,7 @@ export function SocialContactLauncher() {
                   className="flex size-10 shrink-0 items-center justify-center rounded-full bg-paper"
                   data-ui-scheme="default"
                 >
-                  <img
+                  <MediaImage
                     src={channel.icon}
                     alt=""
                     width={22}
