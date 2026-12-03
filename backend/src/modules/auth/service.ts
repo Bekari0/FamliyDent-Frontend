@@ -9,7 +9,7 @@ export type AuthIdentity = {
   userId: string;
   name: string;
   email: string;
-  role: "customer" | "staff" | "admin";
+  role: "staff" | "admin";
   csrfToken: string;
 };
 
@@ -61,6 +61,7 @@ export function authService(models: Models, config: AppConfig) {
       const user = await models.users.findById(session.userId).lean();
       if (
         user &&
+        (user.role === "staff" || user.role === "admin") &&
         user.status !== "disabled" &&
         (session.version ?? 0) === (user.sessionVersion ?? 0)
       ) {
@@ -68,7 +69,7 @@ export function authService(models: Models, config: AppConfig) {
           userId: String(user._id),
           name: user.name,
           email: user.email,
-          role: user.role ?? "customer",
+          role: user.role,
           csrfToken: csrfToken(token),
         } satisfies AuthIdentity;
       }

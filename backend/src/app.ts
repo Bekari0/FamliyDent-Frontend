@@ -14,7 +14,6 @@ import { authService } from "./modules/auth/service.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { applicationRoutes } from "./modules/applications/routes.js";
 import { botRoutes } from "./modules/bot/routes.js";
-import { aiRoutes } from "./modules/ai/routes.js";
 import { adminRoutes } from "./modules/admin/routes.js";
 import { isContentType } from "./database/schema.js";
 import { readPublicContent } from "./modules/content/service.js";
@@ -26,12 +25,10 @@ import { HttpError, mongoCode, isDatabaseUnavailable } from "./lib/errors.js";
 export function createApp({
   config,
   connection,
-  fetcher = fetch,
   logger = createLogger(config.LOG_LEVEL),
 }: {
   config: AppConfig;
   connection: Connection;
-  fetcher?: typeof fetch;
   logger?: Logger;
 }) {
   const app = express();
@@ -143,7 +140,6 @@ export function createApp({
     botRoutes(connection, models, config),
   );
   app.use(express.json({ limit: "64kb", strict: true }));
-  app.use(cookieParser());
   app.use("/api", (request, _response, next) => {
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       const origin = request.get("Origin");
@@ -166,8 +162,8 @@ export function createApp({
     }
     next();
   });
-  app.use("/api", auth.optional, auth.csrf);
-  app.use("/api/auth", authRoutes(models, config, auth));
+  const operatorCookies = cookieParser();
+  app.use("/api/auth", operatorCookies, auth.optional, auth.csrf, authRoutes(models, config, auth));
   app.get("/api/content/:type", async (request, response) => {
     const type = String(request.params.type);
     if (!isContentType(type))
@@ -179,12 +175,11 @@ export function createApp({
       fallbacks,
     });
     response
-      .set("Cache-Control", response.hasHeader("Set-Cookie") ? "no-store" : "public, max-age=30, stale-while-revalidate=60")
+      .set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
       .json({ data, mediaFallbacks: Object.fromEntries(fallbacks) });
   });
-  app.use("/api", applicationRoutes(connection, models, config, auth));
-  app.use("/api/ai", aiRoutes(models, config, auth, fetcher));
-  app.use("/api/admin", adminRoutes(connection, models, auth));
+  app.use("/api", applicationRoutes(connection, models, config));
+  app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth));
   app.use("/api", (_request, _response) => {
     throw new HttpError(404, "NOT_FOUND", "API endpoint не найден");
   });
@@ -320,5 +315,5 @@ export function createApp({
         });
     },
   );
-  return { app, models, auth };
+  return { app, models };
 }

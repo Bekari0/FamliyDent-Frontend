@@ -87,7 +87,7 @@ MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:brow
 
 Полный прогон: `npm run check`. Браузерные тесты используют `dist`, публичные
 тестовые данные и отдельный порт 4173. Fullstack-сценарии поднимают собственный
-временный MongoDB replica set и API за локальным proxy; worker, bot и AI отключены.
+временный MongoDB replica set и API за локальным proxy; worker и bot отключены.
 Рабочая БД не используется. Для этих тестов собирайте с пустым `VITE_API_URL`
 и `NETLIFY=false`. Проверяются Chromium, Firefox, WebKit и мобильный WebKit.
 Актуальные границы проверки: [проверки](backend/docs/VERIFICATION.md).
@@ -114,7 +114,7 @@ MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:brow
 - [Результаты проверки и её границы](backend/docs/VERIFICATION.md).
 - [Схема MongoDB](backend/docs/MONGODB_SCHEMA.md) и [миграция](backend/docs/MONGODB_MIGRATION.md).
 
-Бот и нейросеть отключены до внесения параметров реальных сервисов. Заявки при этом
+Бот отключён до настройки HTTP-приёмника. Заявки при этом
 сохраняются в MongoDB с задачей доставки; после включения бота очередь обрабатывается
 автоматически. Подтверждение записи поступает от существующего бота.
 

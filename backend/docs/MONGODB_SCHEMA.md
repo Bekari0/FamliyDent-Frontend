@@ -64,4 +64,6 @@ outside the website database and application account's access scope.
 
 Users have a server-assigned role, active/disabled status, password hash version and session revocation version. Sessions carry that version; changing a password or logout-all invalidates older generations, including an in-flight login. Missing legacy versions mean zero.
 
-Booking userId/createdAt indexes support account-scoped queries. An application and its outbox event are created in one transaction; MongoDB Atlas or a replica set is required. Runtime uses primary reads and majority writes.
+New public applications are anonymous. Existing `userId` fields and indexes,
+legacy user/session records and the retired `ai_usage` collection remain in the
+schema for compatibility. Any removal requires a separate data retention and migration decision. An application and its outbox event are created in one transaction; MongoDB Atlas or a replica set is required. Runtime uses primary reads and majority writes.

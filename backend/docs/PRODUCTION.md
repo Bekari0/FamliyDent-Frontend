@@ -30,7 +30,7 @@ chmod 600 backend/.env backend/deploy/.env
 - backend/deploy/.env: реальный SITE_DOMAIN и версию IMAGE_TAG.
 - backend/.env: MongoDB URI, MONGODB_DATABASE, случайный SESSION_SECRET,
   APP_ORIGINS=https://ваш-домен, NODE_ENV=production.
-- Бот и AI остаются отключены до готовности реальных endpoint и секретов.
+- Бот остаётся отключён до готовности HTTP-приёмника и секретов.
 
 Переменные перечислены в [шаблоне](../.env.example). Генерация секрета:
 `openssl rand -hex 48`; используйте отдельный результат для каждого назначения.
@@ -96,14 +96,10 @@ backend сам fallback-папку не раздаёт. Затем `npm run buil
 автоматически: предварительно проверьте очередь и готовность оператора.
 Telegram webhook существующего бота не меняется.
 
-AI настраивается по [backend README](../README.md). Приватный HTTP требует
-INTEGRATIONS_ALLOW_HTTP=true; AI-сервер не должен быть публичным. URL контролирует
-оператор, клиентские адреса не принимаются.
-
 JSON-логи содержат request ID, путь, статус, время и безопасный код ошибки.
 Не включайте запись тел, cookie и Authorization в стороннем прокси. Следите за
-readiness, 5xx/429, числом и возрастом pending/dead-задач, местом в MongoDB,
-сертификатами и лимитами AI.
+readiness, 5xx/429, числом и возрастом pending/dead-задач, местом в MongoDB
+и сроками сертификатов.
 
 Отдельный воркер: та же сборка, `node backend/dist/worker.js`; у API
 WORKER_ENABLED=false. Экземпляры используют общую MongoDB-очередь. Дедупликация
@@ -130,7 +126,7 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 сайта в согласованное окно. Ротацию планируйте при отключённом приёме заявок,
 чтобы повтор со старым ключом не создал новую заявку.
 
-Подготовка не создаёт DNS, TLS-сертификат, сервер и реальный bot/AI endpoint.
+Подготовка не создаёт DNS, TLS-сертификат, сервер и реальный HTTP-приёмник бота.
 Для фактической публикации нужны указанные параметры инфраструктуры.
 
 Постоянные backups и архивы хранить вне репозитория и `/tmp`:
@@ -141,16 +137,15 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 Frontend на Netlify получает `VITE_API_URL` (HTTPS origin Northflank без `/api`)
 и публичные media origins только на этапе сборки. При `NETLIFY=true` этот origin
 используется для proxy rewrite в `dist/_redirects`; браузер обращается к `/api`
-на origin Netlify. Правила `/api/*` и `/api` с `200!` предшествуют SPA rewrite
-из `netlify.toml`. Вход дополнительно проверяет `/me` до сообщения об успехе.
+на origin Netlify. Правила `/api/*` и `/api` с `200!` предшествуют маршрутам SPA. Публичные формы отправляются без сессии.
 MongoDB URI, SESSION_SECRET,
-bot/AI credentials задаются исключительно runtime-секретами Northflank; их нельзя
+секреты бота задаются исключительно runtime-секретами Northflank; их нельзя
 передавать в VITE-переменные или Docker build args. `_headers` генерируется Vite
 из публичных API/CDN origins и применяется Netlify; Helmet на API не защищает HTML
 на другом хосте. После смены API/CDN origins пересобрать frontend и проверить CSP.
 
 `APP_ORIGINS` содержит точный frontend origin, без wildcard и автоматического
-доверия всем preview deployments. По умолчанию session cookies `SameSite=Lax`.
+доверия всем preview deployments. По умолчанию операторские session cookies `SameSite=Lax`.
 Same-origin proxy позволяет оставить `SESSION_SAME_SITE=lax`: host-only cookie
 без Domain получает браузер от Netlify, с `__Host-`, Secure и HttpOnly.
 Переход на VPS сохраняет `/api`: `NETLIFY=false`, пустой `VITE_API_URL`, Caddy
@@ -162,7 +157,7 @@ Same-origin proxy позволяет оставить `SESSION_SAME_SITE=lax`: h
 Изменение реальных runtime settings и доменов — отдельная операция.
 
 После согласованной публикации проверить Request URL на origin Netlify,
-`Set-Cookie` без Domain, восстановление `/me` после reload, CSRF, logout и отсутствие
+`Set-Cookie` без Domain, `/me` для сотрудников, CSRF, logout и отсутствие
 кеширования auth/ошибок. Netlify proxy имеет timeout 26 секунд: потерянный ответ
 заявки повторять с теми же данными и ключом идемпотентности; timeout не доказывает
 отсутствие записи. Клиент хранит ключи неопределённых отправок только в памяти

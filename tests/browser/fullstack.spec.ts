@@ -1,36 +1,17 @@
-import { randomUUID } from "node:crypto";
 import { test, expect, openPage } from "./fixtures";
 
-test.beforeEach(async ({ context, page }, testInfo) => {
+test.beforeEach(async ({ context }, testInfo) => {
   // Distinct fixture clients behind the explicitly trusted loopback test proxy.
   const index = ["chromium", "firefox", "webkit", "mobile"].indexOf(testInfo.project.name);
   await context.setExtraHTTPHeaders({ "X-Forwarded-For": `192.0.2.${index + 1}` });
-  await page.unroute("**/api/auth/me");
 });
 
-test("same-origin session survives reload; protected APIs, lost booking response, tourism and logout", async ({ page, context }) => {
-  await openPage(page, "/services");
-  const credentials = { name: "Isolated browser fixture", email: `${randomUUID()}@example.test`, password: "isolated test password 008" };
-  const api = async (path: string, method = "GET", body?: object, csrf?: string) =>
-    page.evaluate(async ({ path, method, body, csrf }) => {
-      const response = await fetch(path, { method, credentials: "include", headers: {
-        ...(body ? { "Content-Type": "application/json" } : {}),
-        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
-      }, body: body ? JSON.stringify(body) : undefined });
-      return { status: response.status, data: await response.json() };
-    }, { path, method, body, csrf });
-  expect((await api("/api/bookings/mine")).status).toBe(401);
-  const registered = await api("/api/auth/register", "POST", credentials);
-  expect(registered.status).toBe(201);
-  const cookies = await context.cookies();
-  const cookie = cookies.find(cookie => cookie.name === "fd_session")!;
-  expect(cookie.httpOnly).toBe(true);
-  expect(cookie.sameSite).toBe("Lax");
-  expect(await page.evaluate(() => document.cookie)).not.toContain("fd_session");
-  await page.reload();
-  expect((await api("/api/auth/me")).data.user.id).toBe(registered.data.user.id);
-  expect((await api("/api/admin/applications")).status).toBe(403);
-  expect((await api("/api/auth/logout", "POST", {})).status).toBe(403);
+test("same-origin public forms retry a lost receipt without consulting an account", async ({ page }) => {
+  const authRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/api/auth/")) authRequests.push(request.url());
+  });
+  const patient = { name: "Isolated browser fixture", email: "patient@example.test" };
 
   // Forward the first mutation to the real isolated API, then lose only its response.
   const keys: string[] = [];
@@ -46,7 +27,7 @@ test("same-origin session survives reload; protected APIs, lost booking response
   // Existing homepage form is available on desktop and mobile without changing navigation.
   await openPage(page, "/");
   const form = page.locator("#booking form");
-  await form.getByLabel("Ваше имя", { exact: false }).fill(credentials.name);
+  await form.getByLabel("Ваше имя", { exact: false }).fill(patient.name);
   await form.getByLabel(/телефона/i).fill("+992000000008");
   await form.getByRole("button", { name: /Записаться/ }).click();
   await expect(form.getByText("Не удалось отправить заявку.", { exact: false })).toBeVisible();
@@ -57,27 +38,18 @@ test("same-origin session survives reload; protected APIs, lost booking response
   expect(keys[0]).toBeTruthy();
   expect(keys[0]).toBe(keys[1]);
   expect(receipts[0]).toBe(receipts[1]);
-  const mine = await api("/api/bookings/mine");
-  expect(mine.data.data).toHaveLength(1);
 
   await openPage(page, "/tourism");
   const tourism = page.locator("form.tourism-form").first();
-  await tourism.locator('[name="name"]').fill(credentials.name);
-  await tourism.locator('[name="email"]').fill(credentials.email);
+  await tourism.locator('[name="name"]').fill(patient.name);
+  await tourism.locator('[name="email"]').fill(patient.email);
   await tourism.locator('[name="phone"]').fill("+992000000008");
   await tourism.locator('[name="country"]').fill("Fixture country");
   await tourism.locator('[name="service"]').selectOption({ index: 1 });
   await tourism.getByRole("button", { name: /Отправить запрос/ }).click();
   await expect(tourism.getByRole("status")).toContainText("Запрос принят.");
 
-  const csrf = (await api("/api/auth/me")).data.csrfToken;
-  expect((await api("/api/auth/logout", "POST", {}, csrf)).status).toBe(200);
-  expect((await api("/api/bookings/mine")).status).toBe(401);
-  const signedIn = await api("/api/auth/login", "POST", { email: credentials.email, password: credentials.password });
-  expect(signedIn.status).toBe(200);
-  expect((await api("/api/auth/me")).data.user.id).toBe(registered.data.user.id);
-  expect((await api("/api/auth/logout-all", "POST", {}, signedIn.data.csrfToken)).status).toBe(200);
-  expect((await api("/api/auth/me")).data.user).toBeNull();
+  expect(authRequests).toEqual([]);
 });
 
 test("unavailable API and HTML responses cannot report a successful booking", async ({ page }) => {

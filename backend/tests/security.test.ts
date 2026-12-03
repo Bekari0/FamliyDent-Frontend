@@ -5,7 +5,6 @@ import {
   signBotBody,
   verifyBotSignature,
 } from "../src/modules/bot/signature.js";
-import { completeChat } from "../src/modules/ai/adapters.js";
 import { boundedJson } from "../src/lib/http-client.js";
 import { isDatabaseUnavailable } from "../src/lib/errors.js";
 import { isPublicMediaUrl } from "../src/lib/media-url.js";
@@ -108,45 +107,6 @@ test("bot signature authenticates exact bytes and rejects expired or forged mess
     ),
   );
   assert.throws(() => verifyBotSignature(secret, undefined, signature, body));
-});
-
-test("both AI adapters send bounded non-streaming requests to the configured provider", async () => {
-  for (const provider of ["openai-compatible", "ollama"] as const) {
-    const config = readConfig({
-      ...env,
-      AI_PROVIDER: provider,
-      AI_BASE_URL: "https://ai.example/v1",
-      AI_MODEL: "our-model",
-    });
-    const fake: typeof fetch = async (url, init) => {
-      assert.equal(
-        String(url),
-        `https://ai.example/v1/${provider === "ollama" ? "api/chat" : "chat/completions"}`,
-      );
-      const body = JSON.parse(String(init?.body));
-      assert.equal(body.stream, false);
-      assert.equal(body.model, "our-model");
-      assert.equal(init?.redirect, "error");
-      return Response.json(
-        provider === "ollama"
-          ? { message: { content: "Ответ" } }
-          : { choices: [{ message: { content: "Ответ" } }] },
-      );
-    };
-    assert.equal(
-      await completeChat(config, [{ role: "user", content: "Привет" }], fake),
-      "Ответ",
-    );
-    await assert.rejects(
-      completeChat(
-        config,
-        [],
-        async () => new Response("upstream-secret", { status: 500 }),
-      ),
-      (error: Error) => !error.message.includes("upstream-secret"),
-    );
-  }
-  await assert.rejects(completeChat(readConfig(env), []), /не подключён/);
 });
 
 test("public media URLs cannot disclose embedded credentials", () => {

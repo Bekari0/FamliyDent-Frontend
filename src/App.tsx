@@ -13,7 +13,6 @@ import { CookieConsentProvider } from "./components/shared/cookie-consent";
 import { SocialContactLauncher } from "./components/shared/social-contact-launcher";
 import { RouteHead } from "./components/shared/page-head";
 
-const AuthDialog = lazy(() => import("./components/auth/auth-dialog").then(m => ({ default: m.AuthDialog })));
 const BookingModal = lazy(() => import("./components/booking/booking-modal").then(m => ({ default: m.BookingModal })));
 
 const HomePage = lazy(() =>
@@ -90,10 +89,8 @@ export default function App() {
   const [selectedDoctor, setSelectedDoctor] = useState<string | undefined>(
     undefined,
   );
-  const [authOpen, setAuthOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<string>();
   const [bookingRequested, setBookingRequested] = useState(false);
-  const [authRequested, setAuthRequested] = useState(false);
 
   const handleOpenBooking = (doctorName?: string, serviceName?: string) => {
     setSelectedDoctor(doctorName);
@@ -116,10 +113,6 @@ export default function App() {
           </a>
           <SiteHeader
             onOpenBooking={() => handleOpenBooking()}
-            onOpenAuth={() => {
-              setAuthRequested(true);
-              setAuthOpen(true);
-            }}
           />
 
           <main
@@ -205,7 +198,6 @@ export default function App() {
               preselectedDoctor={selectedDoctor}
               preselectedService={selectedService}
             />}
-            {authRequested && <AuthDialog isOpen={authOpen} onClose={() => setAuthOpen(false)} />}
           </Suspense>
         </div>
       </CookieConsentProvider>
