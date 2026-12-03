@@ -56,7 +56,7 @@ export async function createApplicationRecord(
         [
           {
             _id: resourceId,
-            ...data,
+            ...applicationData,
             status: "new",
             source: kind === "booking" ? "website" : "website-tourism",
           },

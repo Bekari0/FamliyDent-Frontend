@@ -37,7 +37,7 @@ export function applicationRoutes(
         connection,
         models,
         kind,
-        { ...data, requestIp: request.ip },
+        data,
         config.SESSION_SECRET,
         key,
       );

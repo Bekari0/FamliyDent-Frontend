@@ -321,8 +321,10 @@ export function BookingSection() {
                     variant="caption"
                     className="text-muted text-center mt-3 px-2"
                   >
-                    Нажимая кнопку, вы соглашаетесь на обработку персональных
-                    данных. Мы свяжемся с вами для подтверждения записи.
+                    Мы свяжемся с вами для подтверждения записи.{" "}
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                      Политика конфиденциальности
+                    </a>
                   </Text>
                 </div>
               </form>
