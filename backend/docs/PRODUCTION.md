@@ -135,3 +135,53 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 
 Постоянные backups и архивы хранить вне репозитория и `/tmp`:
 [политика хранения и восстановления](../../docs/OPERATIONS.md).
+
+## Netlify + Northflank
+
+Frontend на Netlify получает `VITE_API_URL` (HTTPS origin Northflank без `/api`)
+и публичные media origins только на этапе сборки. MongoDB URI, SESSION_SECRET,
+bot/AI credentials задаются исключительно runtime-секретами Northflank; их нельзя
+передавать в VITE-переменные или Docker build args. `_headers` генерируется Vite
+из публичных API/CDN origins и применяется Netlify; Helmet на API не защищает HTML
+на другом хосте. После смены API/CDN origins пересобрать frontend и проверить CSP.
+
+`APP_ORIGINS` содержит точный frontend origin, без wildcard и автоматического
+доверия всем preview deployments. По умолчанию session cookies `SameSite=Lax`.
+Для надёжных сессий нужны frontend/API под общим site. При временной cross-site
+схеме доступен явный `SESSION_SAME_SITE=none` только с production HTTPS: остаются
+`__Host-`, Secure, HttpOnly, точный Origin и session-bound CSRF. Ограничения браузера
+на сторонние cookies всё равно действуют; эта настройка не гарантирует работу
+входа во всех браузерах и не должна включаться для обычного same-site deployment.
+Изменение реальных runtime settings и доменов — отдельная операция.
+
+Northflank завершает TLS на ingress. `TRUST_PROXY` задавать только для проверенных
+адресов/CIDR непосредственных доверенных прокси, не `true`, hop count или `/0`.
+`X-Forwarded-For` может содержать клиентские значения, поэтому нельзя доверять всей
+цепочке. `X-Envoy-External-Address` заменяется Northflank на public ingress, но не
+считается доверенным для прямого internal/VPC-доступа. Фактические ingress ranges,
+доступность прямых service ports и правильное разделение лимитов между клиентами
+проверить в своей конфигурации платформы. Не угадывать IP-диапазоны.
+
+Liveness: `/api/health/live`; readiness: `/api/health/ready`. Readiness объединяет
+одновременные MongoDB ping, кеширует ответ на 1 секунду и ограничивает ping 1,5 с.
+Northflank probes должны учитывать время старта и graceful shutdown до 30 с.
+При отдельном worker у API `WORKER_ENABLED=false`; signing/session secrets должны
+быть согласованы между репликами. Не запускать дополнительные workers для аудита.
+
+В Atlas подтвердить отдельный runtime-user с правами только на `familydent_web`,
+без прав на клиническую БД; migration credentials хранить отдельно. Встроенный
+`readWrite` включает часть DDL: для строгого запрета изменения схемы требуется
+custom runtime role с нужными CRUD-действиями, а не только `autoIndex=false`. Проверить
+IP access list, TLS, backups и восстановление в изолированную restore-базу.
+Код выбирает только `familydent_web`/`familydent_web_*` и не создаёт индексы автоматически,
+но не может доказать фактические роли и network rules в Atlas без доступа к ним.
+
+Относительный `/fallback/` на Netlify сам по себе не обращается к VPS: ранее
+подготовленный Caddy/volume необходимо отдельно разместить и маршрутизировать.
+До этого отказ R2 завершается нейтральным состоянием; тяжёлые оригиналы в Git не возвращать.
+Для отката сохранить предыдущие Netlify deploy и Northflank image/revision;
+БД ради отката headers или зависимостей не восстанавливать.
+
+Источники: [Northflank ingress и headers](https://northflank.com/docs/v1/application/network/networking-on-northflank),
+[Express behind proxies](https://expressjs.com/guide/behind-proxies/),
+[MDN third-party cookies](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies).

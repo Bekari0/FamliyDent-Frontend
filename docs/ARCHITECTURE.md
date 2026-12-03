@@ -6,7 +6,9 @@ API — отдельный npm workspace `backend`, Express 5, TypeScript, Mongo
 [backend README](../backend/README.md).
 
 Браузер обращается к `/api` на одном origin: локально через Vite proxy,
-в production через Caddy к backend, который также обслуживает собранный frontend.
+при same-origin deployment через Caddy к backend. Текущее публичное размещение:
+Netlify frontend и Northflank API, соединённые HTTPS/CORS; MongoDB доступна только
+backend. Backend также может обслуживать собранный frontend за Caddy.
 Runtime backend запускается из `backend/dist`, frontend собирается в `dist`.
 MongoDB требует Atlas или replica set для транзакций заявки и outbox.
 База сайта `familydent_web` отделена от клинической `FamilyDent`.

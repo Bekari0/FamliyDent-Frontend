@@ -15,15 +15,18 @@ export class ApiError extends Error {
   }
 }
 
-async function sessionToken(): Promise<string | null> {
+type SessionContext = { csrfToken: string | null; subject: string };
+async function sessionContext(): Promise<SessionContext> {
   const response = await fetch(`${apiBaseUrl}/api/auth/me`, {
     credentials: "include",
     cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok)
     throw new ApiError("Не удалось проверить сессию", response.status);
-  const session = (await response.json()) as { csrfToken: string | null };
-  return session.csrfToken;
+  const session = (await response.json()) as { csrfToken?: string | null; user?: { id?: string } | null };
+  return { csrfToken: session.csrfToken ?? null, subject: session.user?.id ?? "anonymous" };
 }
 
 function idempotencyKey(): string {
@@ -35,24 +38,32 @@ function idempotencyKey(): string {
   );
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, currentSession?: SessionContext): Promise<T> {
   const mutation =
     init?.method && !["GET", "HEAD", "OPTIONS"].includes(init.method);
-  const token = mutation ? await sessionToken() : null;
+  const session = mutation ? currentSession ?? await sessionContext() : undefined;
+  const token = session?.csrfToken;
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...init,
     credentials: "include",
+    redirect: "error",
+    signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
     headers: {
       ...(mutation ? { "Content-Type": "application/json" } : {}),
       ...(token ? { "X-CSRF-Token": token } : {}),
       ...init?.headers,
     },
   });
-  const payload = (await response.json().catch(() => ({}))) as {
-    error?: string;
-  };
+  let payload: { error?: string; ok?: boolean };
+  try { payload = await response.json(); }
+  catch {
+    if (response.ok) throw new ApiError("Некорректный ответ сервера", 502);
+    payload = {};
+  }
   if (!response.ok)
-    throw new ApiError(payload.error || "Ошибка запроса", response.status);
+    throw new ApiError(payload?.error || "Ошибка запроса", response.status);
+  if (!payload || typeof payload !== "object" || (mutation && payload.ok !== true))
+    throw new ApiError("Некорректный ответ сервера", 502);
   return payload as T;
 }
 
@@ -77,6 +88,36 @@ export async function loadContent<T>(type: string): Promise<T[]> {
   }
 }
 
+// Keep only hashed identities in memory; no patient payloads or tokens in storage.
+// A lost response must not turn a retry into a second application/outbox event.
+const uncertainSubmissions = new Map<string, { key: string; subject: string }>();
+async function hashIdentity(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+async function submitApplication(path: string, payload: object): Promise<void> {
+  const canonical = JSON.stringify(Object.fromEntries(Object.entries(payload).sort(([a], [b]) => a.localeCompare(b))));
+  const identity = await hashIdentity(`${path}:${canonical}`);
+  const session = await sessionContext();
+  const subject = await hashIdentity(session.subject);
+  let pending = uncertainSubmissions.get(identity);
+  if (pending && pending.subject !== subject)
+    throw new ApiError("Аккаунт изменился. Проверьте статус предыдущей заявки; для новой отправки обновите страницу", 409);
+  if (!pending) {
+    if (uncertainSubmissions.size >= 50) uncertainSubmissions.delete(uncertainSubmissions.keys().next().value!);
+    pending = { key: idempotencyKey(), subject };
+    uncertainSubmissions.set(identity, pending);
+  }
+  const result = await request<{ id?: unknown }>(path, {
+    method: "POST",
+    headers: { "Idempotency-Key": pending.key },
+    body: JSON.stringify(payload),
+  }, session);
+  if (typeof result.id !== "string" || !result.id)
+    throw new ApiError("Некорректный ответ сервера", 502);
+  if (uncertainSubmissions.get(identity) === pending) uncertainSubmissions.delete(identity);
+}
+
 export async function createBooking(payload: {
   name: string;
   phone: string;
@@ -84,21 +125,13 @@ export async function createBooking(payload: {
   service?: string;
   preferredDate?: string;
 }): Promise<void> {
-  await request("/api/bookings", {
-    method: "POST",
-    headers: { "Idempotency-Key": idempotencyKey() },
-    body: JSON.stringify(payload),
-  });
+  await submitApplication("/api/bookings", payload);
 }
 
 export async function createTourismConsultation(
   payload: Record<string, string | undefined>,
 ): Promise<void> {
-  await request("/api/tourism-consultations", {
-    method: "POST",
-    headers: { "Idempotency-Key": idempotencyKey() },
-    body: JSON.stringify(payload),
-  });
+  await submitApplication("/api/tourism-consultations", payload);
 }
 
 export async function authenticate(payload: {
@@ -108,9 +141,11 @@ export async function authenticate(payload: {
   name?: string;
 }): Promise<void> {
   const { mode, ...credentials } = payload;
-  await request(`/api/auth/${mode}`, {
+  const result = await request<{ user?: { id?: unknown } }>(`/api/auth/${mode}`, {
     method: "POST",
     credentials: "include",
     body: JSON.stringify(credentials),
   });
+  if (typeof result.user?.id !== "string" || !result.user.id)
+    throw new ApiError("Некорректный ответ сервера", 502);
 }

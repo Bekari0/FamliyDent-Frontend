@@ -83,3 +83,9 @@ id_ed25519
 /docs/FML-004-migration-result.json
 /docs/FML-004-real-api-verification.json
 /docs/FML-004-unmapped-media-verification.json
+
+# Encrypted snapshots and compressed database exports
+*.aes
+*.bson.gz
+*.dump.gz
+.netlify/

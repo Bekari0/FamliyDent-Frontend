@@ -7,6 +7,7 @@ import {
 } from "../src/modules/bot/signature.js";
 import { completeChat } from "../src/modules/ai/adapters.js";
 import { boundedJson } from "../src/lib/http-client.js";
+import { isDatabaseUnavailable } from "../src/lib/errors.js";
 import { isPublicMediaUrl } from "../src/lib/media-url.js";
 
 const env = {
@@ -41,6 +42,9 @@ test("proxy trust accepts only valid IPs and CIDRs", () => {
     "untrusted.example",
     "false",
     "127.0.0.1/",
+    "0.0.0.0/0",
+    "::/0",
+    "192.0.2.1/0",
   ]) {
     assert.throws(
       () => readConfig({ ...env, TRUST_PROXY: proxy }),
@@ -164,4 +168,23 @@ test("upstream responses cannot allocate an unbounded JSON payload", async () =>
   await assert.rejects(
     boundedJson(new Response('"' + "a".repeat(100) + '"'), 16),
   );
+});
+
+test("cross-site cookies are opt-in and require production HTTPS", () => {
+  assert.equal(readConfig(env).SESSION_SAME_SITE, "lax");
+  assert.throws(() => readConfig({ ...env, SESSION_SAME_SITE: "none" }), /SESSION_SAME_SITE/);
+  assert.equal(readConfig({ ...env, NODE_ENV: "production", APP_ORIGINS: "https://frontend.example", SESSION_SAME_SITE: "none" }).SESSION_SAME_SITE, "none");
+});
+
+test("production cannot explicitly disable MongoDB transport verification", () => {
+  const production = { ...env, NODE_ENV: "production", APP_ORIGINS: "https://frontend.example" };
+  for (const option of ["tls=false", "ssl=false", "tlsInsecure=true", "tlsAllowInvalidCertificates=true", "tlsAllowInvalidHostnames=true"])
+    assert.throws(() => readConfig({ ...production, MONGODB_URI: `mongodb+srv://example.invalid/?${option}` }), /TLS/);
+  assert.doesNotThrow(() => readConfig({ ...production, MONGODB_URI: "mongodb+srv://example.invalid/?retryWrites=true" }));
+});
+
+test("database transport errors are classified without exposing raw driver messages", () => {
+  const error = new Error("private connection details"); error.name = "MongoServerSelectionError";
+  assert.equal(isDatabaseUnavailable(error), true);
+  assert.equal(isDatabaseUnavailable(new Error("unrelated")), false);
 });

@@ -133,3 +133,10 @@ test("desktop reviews remain scrollable and keyboard reachable without duplicate
   const content = await loadSeedContent();
   await expect(region.locator("article")).toHaveCount(content.reviews.length);
 });
+
+test("API outage shows the unavailable notice without restoring seed data", async ({ page }) => {
+  await page.route("**/api/content/**", route => route.abort());
+  await openPage(page, "/doctors");
+  await expect(page.getByText("Часть данных временно недоступна.", { exact: false })).toBeVisible();
+  await expect(page.locator('main img[src*="/doctors/"]')).toHaveCount(0);
+});

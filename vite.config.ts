@@ -1,4 +1,5 @@
 import { normalizeApiBaseUrl } from "./src/lib/api-url";
+import { frontendSecurityPlugin } from "./scripts/frontend-security";
 import { mediaFallbackPlugin } from "./scripts/media-fallback";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -19,7 +20,7 @@ export default defineConfig(({ mode }) => {
   const mediaBase = process.env.VITE_MEDIA_BASE_URL || publicMediaEnv.VITE_MEDIA_BASE_URL || process.env.MEDIA_BASE_URL || mediaEnv.MEDIA_BASE_URL || "";
   const legacyMedia = process.env.VITE_MEDIA_LEGACY_ORIGINS || publicMediaEnv.VITE_MEDIA_LEGACY_ORIGINS || process.env.MEDIA_LEGACY_ORIGINS || mediaEnv.MEDIA_LEGACY_ORIGINS || "";
   return {
-    plugins: [react(), tailwindcss(), mediaFallbackPlugin(process.env.MEDIA_FALLBACK_DIR || loadEnv(mode, process.cwd(), "MEDIA_FALLBACK_DIR").MEDIA_FALLBACK_DIR || "")],
+    plugins: [frontendSecurityPlugin({ apiBase, mediaBase, legacyMedia }), react(), tailwindcss(), mediaFallbackPlugin(process.env.MEDIA_FALLBACK_DIR || loadEnv(mode, process.cwd(), "MEDIA_FALLBACK_DIR").MEDIA_FALLBACK_DIR || "")],
     define: {
       "import.meta.env.VITE_API_URL": JSON.stringify(apiBase),
       "import.meta.env.VITE_MEDIA_BASE_URL": JSON.stringify(mediaBase),
