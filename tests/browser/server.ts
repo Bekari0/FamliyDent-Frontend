@@ -21,11 +21,10 @@ const config = readConfig({
   LOG_LEVEL: "silent",
   BOT_ENABLED: "false",
   WORKER_ENABLED: "false",
-  AI_PROVIDER: "disabled",
 });
 const connection = await connectDatabase(config);
 await setupDatabase(connection.db!);
-const app = createApp({ config, connection, fetcher: async () => { throw new Error("External integrations forbidden in browser tests"); } }).app;
+const app = createApp({ config, connection }).app;
 const api = app.listen(0, "127.0.0.1");
 await once(api, "listening");
 const address = api.address();

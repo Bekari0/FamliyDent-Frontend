@@ -4,9 +4,12 @@ import type { Models } from "../../models/index.js";
 import type { AppConfig } from "../../config/env.js";
 import type { AuthService, AuthIdentity } from "./service.js";
 import { hashPassword, verifyPassword } from "./password.js";
-import { HttpError, mongoCode } from "../../lib/errors.js";
+import { HttpError } from "../../lib/errors.js";
 import { persistentLimiter } from "../../middleware/rate-limit.js";
-import { loginInput, registerInput } from "../../lib/form-input.js";
+const loginInput = z.object({
+  email: z.string().trim().email().max(200).toLowerCase(),
+  password: z.string().min(1).max(200),
+}).strict();
 
 export function authRoutes(
   models: Models,
@@ -21,44 +24,6 @@ export function authRoutes(
     15,
     15 * 60_000,
   );
-  router.post("/register", limit, async (request, response) => {
-    const input = registerInput.parse(request.body);
-    const password = await hashPassword(input.password);
-    let user;
-    try {
-      user = await models.users.create({
-        name: input.name,
-        email: input.email,
-        ...password,
-        role: "customer",
-        status: "active",
-      });
-    } catch (error) {
-      if (mongoCode(error) === 11000)
-        throw new HttpError(
-          409,
-          "EMAIL_EXISTS",
-          "Пользователь с таким email уже существует",
-        );
-      throw error;
-    }
-    const csrfToken = await auth.createSession(
-      user._id,
-      response,
-      request.cookies?.[auth.cookieName],
-      user.sessionVersion ?? 0,
-    );
-    response.status(201).json({
-      ok: true,
-      user: {
-        id: String(user._id),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      csrfToken,
-    });
-  });
   router.post("/login", limit, async (request, response) => {
     const input = loginInput.parse(request.body);
     const user = await models.users
@@ -71,7 +36,8 @@ export function authRoutes(
       user?.passwordHash ?? "0".repeat(128),
       user?.passwordVersion ?? 1,
     );
-    if (!user || !valid || user.status === "disabled")
+    if (!user || !valid || user.status === "disabled" ||
+        (user.role !== "staff" && user.role !== "admin"))
       throw new HttpError(
         401,
         "INVALID_CREDENTIALS",
@@ -86,7 +52,7 @@ export function authRoutes(
     const csrfToken = await auth.createSession(
       user._id,
       response,
-      request.cookies?.[auth.cookieName],
+      response.locals.auth ? request.cookies?.[auth.cookieName] : undefined,
       user.sessionVersion ?? 0,
     );
     response.json({
@@ -95,12 +61,12 @@ export function authRoutes(
         id: String(user._id),
         name: user.name,
         email: user.email,
-        role: user.role ?? "customer",
+        role: user.role,
       },
       csrfToken,
     });
   });
-  router.get("/me", (request, response) => {
+  router.get("/me", (_request, response) => {
     const identity = response.locals.auth as AuthIdentity | undefined;
     response.set("Cache-Control", "no-store");
     response.json(
@@ -117,7 +83,7 @@ export function authRoutes(
         : { user: null, csrfToken: null },
     );
   });
-  router.post("/logout", async (request, response) => {
+  router.post("/logout", auth.requireUser, async (request, response) => {
     await auth.logout(request, response);
     response.json({ ok: true });
   });

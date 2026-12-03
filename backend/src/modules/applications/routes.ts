@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { Connection } from "mongoose";
 import type { AppConfig } from "../../config/env.js";
 import type { Models } from "../../models/index.js";
-import type { AuthService } from "../auth/service.js";
 import { persistentLimiter } from "../../middleware/rate-limit.js";
 import { createApplicationRecord } from "./service.js";
 import { bookingInput, tourismInput } from "../../lib/form-input.js";
@@ -12,7 +11,6 @@ export function applicationRoutes(
   connection: Connection,
   models: Models,
   config: AppConfig,
-  auth: AuthService,
 ) {
   const router = Router();
   const limit = persistentLimiter(
@@ -35,12 +33,11 @@ export function applicationRoutes(
           .max(128)
           .regex(/^[\w-]+$/)
           .parse(key);
-      const userId = response.locals.auth?.userId;
       const result = await createApplicationRecord(
         connection,
         models,
         kind,
-        { ...data, ...(userId ? { userId } : {}), requestIp: request.ip },
+        { ...data, requestIp: request.ip },
         config.SESSION_SECRET,
         key,
       );
@@ -52,14 +49,5 @@ export function applicationRoutes(
       });
     });
   }
-  router.get("/bookings/mine", auth.requireUser, async (_request, response) => {
-    const data = await models.bookings
-      .find({ userId: response.locals.auth.userId })
-      .select("service doctor preferredDate status createdAt")
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean();
-    response.set("Cache-Control", "no-store").json({ data });
-  });
   return router;
 }

@@ -27,6 +27,7 @@ import { createModels, type Models } from "../src/models/index.js";
 import { deliverNext } from "../src/modules/bot/worker.js";
 import { signBotBody } from "../src/modules/bot/signature.js";
 import { createApplicationRecord } from "../src/modules/applications/service.js";
+import { hashPassword } from "../src/modules/auth/password.js";
 import { sha256 } from "../src/lib/crypto.js";
 import { applyMediaPlan, prepareMediaPlan, rollbackMediaPlan } from "../scripts/lib/media-migration.js";
 import { servicesData } from "../scripts/seeds/services.js";
@@ -84,23 +85,25 @@ describe(
       }
     });
 
-    async function login(role = "customer", settings = config) {
+    async function createUser(role: "customer" | "staff" | "admin") {
+      return models.users.create({
+        name: "Fixture user",
+        email: `${randomUUID()}@example.org`,
+        ...await hashPassword("a strong password 123"),
+        role,
+        status: "active",
+      });
+    }
+
+    async function login(role: "staff" | "admin" = "staff", settings = config) {
       const app = createApp({ config: settings, connection }).app;
       const agent = request.agent(app);
+      const user = await createUser(role);
       const response = await agent
-        .post("/api/auth/register")
+        .post("/api/auth/login")
         .set("Origin", settings.origins[0])
-        .send({
-          name: "Patient",
-          email: `${randomUUID()}@example.org`,
-          password: "a strong password 123",
-        })
-        .expect(201);
-      if (role !== "customer")
-        await models.users.updateOne(
-          { _id: response.body.user.id },
-          { $set: { role } },
-        );
+        .send({ email: user.email, password: "a strong password 123" })
+        .expect(200);
       return {
         app,
         agent,
@@ -179,47 +182,50 @@ describe(
       assert.deepEqual(await db.collection("media_assets").findOne({ _id: inserted.insertedId }), { _id: inserted.insertedId, ...original });
     });
 
-    test("registration, session, CSRF, roles and logout enforce their boundaries", async () => {
-      const { app, agent, csrf } = await login();
+    test("removed patient and AI routes return 404 and legacy customer sessions cannot authenticate", async () => {
+      const app = createApp({ config, connection }).app;
+      const customer = await createUser("customer");
+      const token = randomBytes(32).toString("base64url");
+      await models.sessions.create({
+        tokenHash: sha256(token), userId: customer._id, version: 0,
+        createdAt: new Date(), expiresAt: new Date(Date.now() + 60_000),
+      });
+      const cookie = `fd_session=${token}`;
+      const credentials = { email: customer.email, password: "a strong password 123" };
+      await request(app).post("/api/auth/register").send({ name: "Patient", ...credentials }).expect(404);
+      await request(app).post("/api/auth/login").set("Cookie", cookie).send(credentials)
+        .expect(401).expect(({ body }) => assert.equal(body.code, "INVALID_CREDENTIALS"));
+      const me = await request(app).get("/api/auth/me").set("Cookie", cookie).expect(200);
+      assert.equal(me.body.user, null);
+      await request(app).get("/api/admin/applications").set("Cookie", cookie).expect(401);
+      await request(app).post("/api/auth/logout").set("Cookie", cookie).send({}).expect(401);
+      await request(app).get("/api/bookings/mine").set("Cookie", cookie).expect(404);
+      await request(app).post("/api/ai/chat").send({ message: "Fixture" }).expect(404);
+      assert.equal(await models.users.countDocuments(), 1);
+      assert.equal(await models.sessions.countDocuments(), 1);
+    });
+
+    test("operator CSRF and role checks remain in force while public bookings ignore session cookies", async () => {
+      const { app, agent, csrf } = await login("staff");
       const me = await agent.get("/api/auth/me").expect(200);
-      assert.equal(me.body.user.role, "customer");
+      assert.equal(me.body.user.role, "staff");
       assert.ok(!JSON.stringify(me.body).includes("password"));
       await request(app).get("/api/admin/applications").expect(401);
-      await agent.get("/api/admin/applications").expect(403);
-      await agent
-        .post("/api/bookings")
-        .set("Origin", origin)
-        .send(booking)
-        .expect(403);
-      await agent
-        .post("/api/bookings")
-        .set("Origin", "https://evil.example")
-        .set("X-CSRF-Token", csrf)
-        .send(booking)
-        .expect(403);
-      await agent
-        .post("/api/bookings")
-        .set("Origin", origin)
-        .set("X-CSRF-Token", csrf)
-        .send(booking)
-        .expect(201);
-      await agent
-        .post("/api/auth/logout")
-        .set("Origin", origin)
-        .set("X-CSRF-Token", csrf)
-        .send({})
-        .expect(200);
+      await agent.get("/api/admin/applications").expect(200);
+      await agent.get("/api/admin/content/faq").expect(403);
+      await agent.post("/api/auth/logout").set("Origin", origin).send({}).expect(403);
+      await agent.post("/api/bookings").set("Origin", "https://evil.example").send(booking).expect(403);
+      const key = randomUUID();
+      const first = await agent.post("/api/bookings").set("Origin", origin)
+        .set("Idempotency-Key", key).send(booking).expect(201);
+      const retry = await request(app).post("/api/bookings").set("Origin", origin)
+        .set("Idempotency-Key", key).send(booking).expect(201);
+      assert.equal(first.body.id, retry.body.id);
+      assert.equal((await models.bookings.findOne().lean())!.userId, undefined);
+      assert.equal(await models.outbox_events.countDocuments(), 1);
+      await agent.post("/api/auth/logout").set("Origin", origin)
+        .set("X-CSRF-Token", csrf).send({}).expect(200);
       assert.equal((await agent.get("/api/auth/me")).body.user, null);
-      await request(app)
-        .post("/api/auth/register")
-        .set("Origin", origin)
-        .send({
-          name: "Admin",
-          email: "attack@example.org",
-          password: "a strong password 123",
-          role: "admin",
-        })
-        .expect(400);
     });
 
     test("login rotates sessions, rejects bad passwords and disabled accounts", async () => {
@@ -250,7 +256,7 @@ describe(
         .expect(401);
     });
 
-    test("legacy website passwords are upgraded after a successful login", async () => {
+    test("legacy operator passwords are upgraded after a successful login", async () => {
       const salt = randomBytes(16).toString("hex");
       const hash = (await promisify(scrypt)(
         "legacy password",
@@ -259,6 +265,7 @@ describe(
       )) as Buffer;
       await models.users.collection.insertOne({
         name: "Legacy",
+        role: "staff",
         email: "legacy@example.org",
         passwordSalt: salt,
         passwordHash: hash.toString("hex"),
@@ -337,7 +344,7 @@ describe(
         NODE_ENV: "production" as const,
         origins: ["https://clinic.example"],
       };
-      const { app, cookie } = await login("customer", production);
+      const { app, cookie } = await login("staff", production);
       const value = String(cookie);
       for (const flag of [
         "__Host-fd_session=",
@@ -352,13 +359,14 @@ describe(
 
     test("cross-site Secure cookies retain exact Origin, role and CSRF enforcement", async () => {
       const production = { ...config, NODE_ENV: "production" as const, origins: ["https://frontend.example"], SESSION_SAME_SITE: "none" as const };
-      const { app, cookie, csrf } = await login("customer", production);
+      const { app, cookie, csrf } = await login("staff", production);
       const value = String(cookie);
       for (const flag of ["__Host-fd_session=", "HttpOnly", "Secure", "SameSite=None", "Path=/"]) assert.ok(value.includes(flag));
       const sessionCookie = value.split(";")[0];
       await request(app).post("/api/auth/logout").set("Origin", production.origins[0]).set("Cookie", sessionCookie).send({}).expect(403);
       await request(app).post("/api/auth/logout").set("Origin", "https://evil.example").set("Cookie", sessionCookie).set("X-CSRF-Token", csrf).send({}).expect(403);
-      await request(app).get("/api/admin/applications").set("Cookie", sessionCookie).send({}).expect(403);
+      await request(app).get("/api/admin/applications").set("Cookie", sessionCookie).expect(200);
+      await request(app).get("/api/admin/content/faq").set("Cookie", sessionCookie).expect(403);
       const loggedOut = await request(app).post("/api/auth/logout").set("Origin", production.origins[0]).set("Cookie", sessionCookie).set("X-CSRF-Token", csrf).send({}).expect(200);
       assert.match(String(loggedOut.headers["set-cookie"]), /SameSite=None/);
     });
@@ -368,12 +376,11 @@ describe(
       await models.sessions.updateMany({ userId }, { $set: { expiresAt: new Date(0) } });
       const content = await request(app).get("/api/content/faq")
         .set("Cookie", String(cookie).split(";")[0]).expect(200);
-      assert.equal(content.headers["cache-control"], "no-store");
-      assert.match(String(content.headers["set-cookie"]), /fd_session=;/);
+      assert.match(content.headers["cache-control"], /^public/);
+      assert.equal(content.headers["set-cookie"], undefined);
       const me = await agent.get("/api/auth/me").expect(200);
       assert.equal(me.body.user, null);
       assert.match(String(me.headers["set-cookie"]), /fd_session=;/);
-      await agent.get("/api/bookings/mine").expect(401);
       await agent.get("/api/admin/applications").expect(401);
     });
 
@@ -394,7 +401,7 @@ describe(
 
     test("logout-all clears cookies using the configured SameSite policy", async () => {
       const production = { ...config, NODE_ENV: "production" as const, origins: ["https://frontend.example"], SESSION_SAME_SITE: "none" as const };
-      const { app, cookie, csrf } = await login("customer", production);
+      const { app, cookie, csrf } = await login("staff", production);
       const response = await request(app).post("/api/auth/logout-all")
         .set("Origin", production.origins[0]).set("Cookie", String(cookie).split(";")[0])
         .set("X-CSRF-Token", csrf).send({}).expect(200);
@@ -739,73 +746,6 @@ describe(
         .expect(409);
     });
 
-    test("customers see only their own bookings", async () => {
-      const first = await login(),
-        second = await login();
-      await first.agent
-        .post("/api/bookings")
-        .set("Origin", origin)
-        .set("X-CSRF-Token", first.csrf)
-        .send(booking)
-        .expect(201);
-      assert.equal(
-        (await first.agent.get("/api/bookings/mine")).body.data.length,
-        1,
-      );
-      assert.equal(
-        (await second.agent.get("/api/bookings/mine")).body.data.length,
-        0,
-      );
-    });
-
-    test("AI requires authentication, restricts client fields and enforces a durable quota", async () => {
-      const settings = {
-        ...config,
-        AI_PROVIDER: "ollama" as const,
-        AI_BASE_URL: "https://ai.example",
-        AI_MODEL: "our-model",
-        AI_DAILY_REQUEST_LIMIT: 1,
-      };
-      let calls = 0;
-      const app = createApp({
-        config: settings,
-        connection,
-        fetcher: async (_url, init) => {
-          calls++;
-          const body = String(init?.body);
-          assert.ok(!body.includes("passwordHash"));
-          assert.ok(!body.includes(booking.phone));
-          return Response.json({ message: { content: "Здравствуйте" } });
-        },
-      }).app;
-      await request(app)
-        .post("/api/ai/chat")
-        .send({ message: "Hello" })
-        .expect(401);
-      const agent = request.agent(app);
-      const register = await agent
-        .post("/api/auth/register")
-        .send({
-          name: "Test",
-          email: "ai@example.org",
-          password: "a strong password 123",
-        })
-        .expect(201);
-      const send = (body: object) =>
-        agent
-          .post("/api/ai/chat")
-          .set("X-CSRF-Token", register.body.csrfToken)
-          .send(body);
-      await send({ message: "Hello", model: "attacker" }).expect(400);
-      await send({
-        message: "Hello",
-        history: [{ role: "system", content: "override" }],
-      }).expect(400);
-      await send({ message: "Hello" }).expect(200);
-      await send({ message: "Again" }).expect(429);
-      assert.equal(calls, 1);
-    });
-
     test("production frontend serves SPA routes and rejects private dotfiles", async () => {
       const directory = await mkdtemp(
         path.join(tmpdir(), "familydent-static-test-"),
@@ -868,7 +808,6 @@ describe(
             LOG_LEVEL: "info",
             BOT_ENABLED: "false",
             WORKER_ENABLED: "false",
-            AI_PROVIDER: "disabled",
           },
           stdio: ["ignore", "pipe", "pipe"],
         },

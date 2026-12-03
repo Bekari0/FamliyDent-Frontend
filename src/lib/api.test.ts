@@ -1,52 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authenticate, createBooking, getContent, loadContent, logout, ApiError } from "./api";
+import { createBooking, createTourismConsultation, getContent, loadContent, ApiError } from "./api";
 
-test("browser client obtains CSRF from the current session and omits the UI mode from credentials", async () => {
+test("both public forms submit one JSON POST without a session request or cookies", async () => {
   const original = globalThis.fetch;
   const requests: { path: string; init?: RequestInit }[] = [];
   globalThis.fetch = async (url, init) => {
     requests.push({ path: String(url), init });
-    return Response.json(
-      String(url).endsWith("/me")
-        ? { user: { id: "user-test" }, csrfToken: "csrf-current-tab" }
-        : { ok: true, id: "receipt-test", user: { id: "user-test" } },
-    );
+    return Response.json({ ok: true, id: "receipt-test" }, { status: 201 });
   };
   try {
-    await authenticate({
-      mode: "login",
-      email: "patient@example.org",
-      password: "password",
-    });
-    const login = requests[1];
-    assert.equal(login.path, "/api/auth/login");
-    assert.deepEqual(JSON.parse(String(login.init?.body)), {
-      email: "patient@example.org",
-      password: "password",
-    });
-    assert.equal(
-      new Headers(login.init?.headers).get("X-CSRF-Token"),
-      "csrf-current-tab",
-    );
-    assert.equal(login.init?.credentials, "include");
     await createBooking({ name: "Patient", phone: "+992000000000" });
-    assert.ok(new Headers(requests[4].init?.headers).get("Idempotency-Key"));
-    assert.equal(requests[3].path, "/api/auth/me");
-  } finally {
-    globalThis.fetch = original;
-  }
+    await createTourismConsultation({
+      name: "Patient", phone: "+992000000000", email: "fixture@example.org",
+      country: "Fixture", service: "therapy",
+    });
+    assert.deepEqual(requests.map(({ path }) => path), ["/api/bookings", "/api/tourism-consultations"]);
+    for (const { init } of requests) {
+      const headers = new Headers(init?.headers);
+      assert.equal(init?.method, "POST");
+      assert.equal(init?.credentials, "omit");
+      assert.equal(headers.get("Content-Type"), "application/json");
+      assert.ok(headers.get("Idempotency-Key"));
+      assert.equal(headers.get("X-CSRF-Token"), null);
+    }
+  } finally { globalThis.fetch = original; }
 });
 
 test("browser client reports backend validation errors", async () => {
   const original = globalThis.fetch;
-  globalThis.fetch = async (url) =>
-    Response.json(
-      String(url).endsWith("/me")
-        ? { user: null, csrfToken: null }
-        : { error: "Проверьте заполненные поля" },
-      { status: String(url).endsWith("/me") ? 200 : 400 },
-    );
+  globalThis.fetch = async () =>
+    Response.json({ error: "Проверьте заполненные поля", code: "VALIDATION_ERROR" }, { status: 400 });
   try {
     await assert.rejects(
       createBooking({ name: "Patient", phone: "bad" }),
@@ -72,8 +56,7 @@ test("uncertain submissions reuse their key; confirmed success starts a new subm
   const original = globalThis.fetch;
   const keys: string[] = [];
   const payload = { name: "Retry test", phone: "+992000000001" };
-  globalThis.fetch = async (url, init) => {
-    if (String(url).endsWith("/me")) return Response.json({ user: null, csrfToken: null });
+  globalThis.fetch = async (_url, init) => {
     keys.push(new Headers(init?.headers).get("Idempotency-Key")!);
     if (keys.length === 1) throw new TypeError("connection lost after commit");
     return Response.json({ ok: true, id: "receipt-retry" });
@@ -90,77 +73,17 @@ test("successful HTTP status cannot acknowledge HTML, malformed JSON or missing 
   const original = globalThis.fetch;
   try {
     for (const response of [new Response("<html>SPA</html>"), new Response("{"), Response.json({}), Response.json({ ok: true })]) {
-      globalThis.fetch = async url => String(url).endsWith("/me") ? Response.json({ user: null, csrfToken: null }) : response;
+      globalThis.fetch = async () => response;
       await assert.rejects(createBooking({ name: "Invalid response", phone: "+992000000002" }), error => error instanceof ApiError && error.status === 502);
     }
   } finally { globalThis.fetch = original; }
-});
-
-test("account changes cannot silently reuse or rotate an uncertain submission", async () => {
-  const original = globalThis.fetch;
-  let subject = "first-user";
-  const keys: string[] = [];
-  const payload = { name: "Account retry", phone: "+992000000003" };
-  globalThis.fetch = async (url, init) => {
-    if (String(url).endsWith("/me")) return Response.json({ user: { id: subject }, csrfToken: "session-csrf" });
-    keys.push(new Headers(init?.headers).get("Idempotency-Key")!);
-    if (keys.length === 1) throw new TypeError("lost response");
-    return Response.json({ ok: true, id: "receipt-account" });
-  };
-  try {
-    await assert.rejects(createBooking(payload));
-    subject = "second-user";
-    await assert.rejects(createBooking(payload), error => error instanceof ApiError && error.status === 409);
-    assert.equal(keys.length, 1);
-    subject = "first-user";
-    await createBooking(payload);
-    assert.equal(keys[0], keys[1]);
-  } finally { globalThis.fetch = original; }
-});
-
-test("authentication cannot succeed when the browser discards the session cookie", async () => {
-  const original = globalThis.fetch;
-  globalThis.fetch = async url => String(url).endsWith("/me")
-    ? Response.json({ user: null, csrfToken: null })
-    : Response.json({ ok: true, user: { id: "blocked-cookie-user" } });
-  try {
-    await assert.rejects(authenticate({ mode: "login", email: "fixture@example.test", password: "fixture" }),
-      error => error instanceof ApiError && error.status === 401 && /сессию/.test(error.message));
-  } finally { globalThis.fetch = original; }
-});
-
-test("unusable session responses stop mutations before they reach the API", async () => {
-  const original = globalThis.fetch;
-  try {
-    for (const body of ["<html>SPA</html>", "null", "{}", '{"user":{"id":"fixture"},"csrfToken":null}']) {
-      let mutations = 0;
-      globalThis.fetch = async (url) => {
-        if (!String(url).endsWith("/me")) mutations++;
-        return new Response(body);
-      };
-      await assert.rejects(createBooking({ name: "Fixture", phone: "+992000000010" }), error => error instanceof ApiError && error.status === 502);
-      assert.equal(mutations, 0);
-    }
-  } finally { globalThis.fetch = original; }
-});
-
-test("logout restores the current CSRF token and sends an empty JSON object", async () => {
-  const original = globalThis.fetch;
-  globalThis.fetch = async (url, init) => {
-    if (String(url).endsWith("/me")) return Response.json({ user: { id: "logout-fixture" }, csrfToken: "logout-csrf" });
-    assert.equal(String(url), "/api/auth/logout");
-    assert.equal(new Headers(init?.headers).get("X-CSRF-Token"), "logout-csrf");
-    assert.equal(init?.body, "{}");
-    return Response.json({ ok: true });
-  };
-  try { await logout(); } finally { globalThis.fetch = original; }
 });
 
 test("network failures show a useful error without exposing upstream details", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => { throw new TypeError("private infrastructure details"); };
   try {
-    await assert.rejects(authenticate({ mode: "login", email: "fixture@example.test", password: "fixture" }),
+    await assert.rejects(createBooking({ name: "Network fixture", phone: "+992000000010" }),
       error => error instanceof ApiError && error.status === 0 && /соединение/.test(error.message) && !error.message.includes("private"));
   } finally { globalThis.fetch = original; }
 });
@@ -183,22 +106,17 @@ test("concurrent reads share one request and failed content can be requested aga
   } finally { globalThis.fetch = original; }
 });
 
-test("parallel submissions share the first session check and send one mutation", async () => {
+test("parallel submissions send a single POST", async () => {
   const original = globalThis.fetch;
   const payload = { name: "Parallel fixture", phone: "+992000000011" };
-  let sessions = 0, posts = 0;
-  globalThis.fetch = async url => {
-    if (String(url).endsWith("/me")) {
-      sessions++;
-      await new Promise(resolve => setTimeout(resolve, 20));
-      return Response.json({ user: null, csrfToken: null });
-    }
+  let posts = 0;
+  globalThis.fetch = async () => {
+    await new Promise(resolve => setTimeout(resolve, 20));
     posts++;
     return Response.json({ ok: true, id: "parallel-fixture" });
   };
   try {
     await Promise.all([createBooking(payload), createBooking(payload)]);
-    assert.equal(sessions, 1);
     assert.equal(posts, 1);
   } finally { globalThis.fetch = original; }
 });
@@ -207,8 +125,7 @@ test("a rate limit on retry preserves the pending key after an uncertain write",
   const original = globalThis.fetch;
   const payload = { name: "Limited fixture", phone: "+992000000012" };
   const keys: string[] = [];
-  globalThis.fetch = async (url, init) => {
-    if (String(url).endsWith("/me")) return Response.json({ user: null, csrfToken: null });
+  globalThis.fetch = async (_url, init) => {
     keys.push(new Headers(init?.headers).get("Idempotency-Key")!);
     if (keys.length === 1) throw new TypeError("lost response");
     if (keys.length === 2) return Response.json({ code: "RATE_LIMITED" }, { status: 429 });

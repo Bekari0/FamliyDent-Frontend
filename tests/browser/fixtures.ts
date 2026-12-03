@@ -19,9 +19,6 @@ export const test = base.extend({
       const type = new URL(route.request().url()).pathname.split("/").pop()!;
       await route.fulfill({ json: { data: content[type] ?? [] } });
     });
-    await page.route("**/api/auth/me", (route) =>
-      route.fulfill({ json: { user: null, csrfToken: null } }),
-    );
     await use(page);
     expect(errors, "browser JavaScript errors").toEqual([]);
   },

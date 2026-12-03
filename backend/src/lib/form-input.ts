@@ -30,14 +30,3 @@ export const tourismInput = z.strictObject({
   service: text(120, "Выберите направление."),
   message: z.optional(z.string().check(z.trim(), maxLength(2000))),
 });
-
-const accountEmail = z.string().check(z.trim(), emailFormat, maxLength(200), z.toLowerCase());
-export const loginInput = z.strictObject({
-  email: accountEmail,
-  password: z.string().check(z.minLength(1, "Укажите пароль."), maxLength(200)),
-});
-export const registerInput = z.strictObject({
-  name,
-  email: accountEmail,
-  password: z.string().check(z.minLength(12, "Минимум 12 символов."), maxLength(200)),
-});

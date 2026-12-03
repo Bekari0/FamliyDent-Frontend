@@ -43,15 +43,6 @@ const settings = z.object({
   BOT_WEBHOOK_SECRET: z.string().default(""),
   BOT_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(10_000),
   BOT_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(8),
-  AI_PROVIDER: z
-    .enum(["disabled", "openai-compatible", "ollama"])
-    .default("disabled"),
-  AI_BASE_URL: z.string().default(""),
-  AI_API_KEY: z.string().default(""),
-  AI_MODEL: z.string().max(200).default(""),
-  AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(20_000),
-  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(32).max(2048).default(512),
-  AI_DAILY_REQUEST_LIMIT: z.coerce.number().int().min(1).max(1000).default(30),
   INTEGRATIONS_ALLOW_HTTP: boolean.default(false),
 });
 
@@ -148,13 +139,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     if (value.BOT_SIGNING_SECRET === value.BOT_WEBHOOK_SECRET)
       throw new ConfigurationError(
         "Use different secrets for outgoing bot requests and incoming webhooks",
-      );
-  }
-  if (value.AI_PROVIDER !== "disabled") {
-    integrationUrl(value.AI_BASE_URL, value.INTEGRATIONS_ALLOW_HTTP);
-    if (!value.AI_MODEL)
-      throw new ConfigurationError(
-        "AI_MODEL is required when an AI provider is enabled",
       );
   }
   const mediaLegacyOrigins = value.MEDIA_LEGACY_ORIGINS.split(",")

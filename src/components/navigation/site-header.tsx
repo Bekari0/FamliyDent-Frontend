@@ -8,7 +8,6 @@ import { NavDropdown, type NavDropdownItem } from "./nav-dropdown";
 
 interface SiteHeaderProps {
   onOpenBooking: () => void;
-  onOpenAuth: () => void;
 }
 
 const MORE_ITEMS: NavDropdownItem[] = [
