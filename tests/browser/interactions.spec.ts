@@ -140,3 +140,38 @@ test("API outage shows the unavailable notice without restoring seed data", asyn
   await expect(page.getByText("Часть данных временно недоступна.", { exact: false })).toBeVisible();
   await expect(page.locator('main img[src*="/doctors/"]')).toHaveCount(0);
 });
+
+test("booking preserves contact details and resets context for each opener", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const fixtures = await loadSeedContent();
+  const service = fixtures.services[0];
+  const doctor = fixtures.doctors[0];
+  await openPage(page, "/services/" + service.slug);
+  const dialog = page.getByRole("dialog", { name: "Запись на приём" });
+  await page.getByRole("main").getByRole("button", { name: "Записаться", exact: true }).first().click();
+  await expect(dialog.getByText(String(service.title), { exact: true })).toBeVisible();
+  await dialog.locator('[name="name"]').fill("Fixture name");
+  await dialog.locator('[name="phone"]').fill("+992000000000");
+  await dialog.locator('[name="doctor"]').selectOption(String(doctor.name));
+  await page.keyboard.press("Escape");
+
+  await page.locator("header").getByRole("button", { name: "Записаться", exact: true }).click();
+  await expect(dialog.locator('[name="name"]')).toHaveValue("Fixture name");
+  await expect(dialog.locator('[name="phone"]')).toHaveValue("+992000000000");
+  await expect(dialog.locator('[name="doctor"]')).toHaveValue("");
+  await expect(dialog.getByText(String(service.title), { exact: true })).toHaveCount(0);
+});
+
+test("Escape in the desktop dropdown restores focus to its trigger", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openPage(page, "/services");
+  const header = page.locator("header");
+  const trigger = header.getByRole("button", { name: "Ещё", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(header.getByRole("link", { name: "Отзывы", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
+});

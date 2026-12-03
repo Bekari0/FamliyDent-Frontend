@@ -17,6 +17,7 @@ interface NavDropdownProps {
 export function NavDropdown({ label, items, isActive }: NavDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const location = useLocation();
 
@@ -47,6 +48,8 @@ export function NavDropdown({ label, items, isActive }: NavDropdownProps) {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (containerRef.current?.contains(document.activeElement))
+          triggerRef.current?.focus();
         setIsOpen(false);
       }
     };
@@ -73,6 +76,7 @@ export function NavDropdown({ label, items, isActive }: NavDropdownProps) {
       onMouseLeave={handleMouseLeave}
     >
       <button
+        ref={triggerRef}
         onClick={toggleClick}
         aria-expanded={isOpen}
         aria-haspopup="true"

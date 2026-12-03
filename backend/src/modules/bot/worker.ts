@@ -22,6 +22,7 @@ export async function deliverNext(
   if (!config.BOT_ENABLED) return false;
   const now = new Date();
   const lockToken = randomUUID();
+  const expiredBudget = { $gte: ["$attempts", config.BOT_MAX_ATTEMPTS] };
   const job = await models.outbox_events
     .findOneAndUpdate(
       {
@@ -30,18 +31,20 @@ export async function deliverNext(
           { status: "delivering", lockedUntil: { $lte: now } },
         ],
       },
-      {
+      [{
         $set: {
-          status: "delivering",
-          lockToken,
-          lockedUntil: new Date(now.getTime() + 60_000),
+          status: { $cond: [expiredBudget, "dead", "delivering"] },
+          lockToken: { $cond: [expiredBudget, "$$REMOVE", lockToken] },
+          lockedUntil: { $cond: [expiredBudget, "$$REMOVE", new Date(now.getTime() + 60_000)] },
+          attempts: { $cond: [expiredBudget, "$attempts", { $add: ["$attempts", 1] }] },
+          lastErrorCode: { $cond: [expiredBudget, "ATTEMPTS_EXHAUSTED", "$lastErrorCode"] },
         },
-        $inc: { attempts: 1 },
-      },
-      { returnDocument: "after", sort: { nextAttemptAt: 1 } },
+      }],
+      { updatePipeline: true, returnDocument: "after", sort: { nextAttemptAt: 1 } },
     )
     .lean();
   if (!job) return false;
+  if (job.status === "dead") return true;
   try {
     const collection =
       job.kind === "booking.created" ? "bookings" : "tourism_consultations";
