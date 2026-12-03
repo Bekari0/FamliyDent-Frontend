@@ -284,9 +284,9 @@ export function SiteFooter() {
             © {new Date().getFullYear()} Family Dent. Все права защищены.
           </span>
           <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-center">
-            <span className="hover:text-paper/60 transition-colors">
+            <Link to="/privacy" className="transition-colors hover:text-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               Политика конфиденциальности
-            </span>
+            </Link>
             <span>•</span>
             <button
               type="button"

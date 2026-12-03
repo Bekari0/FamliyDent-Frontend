@@ -27,6 +27,7 @@ export const publicPageModules = {
   BlogPage: () => import("./pages/BlogPage").then(m => ({ default: m.BlogPage })),
   BlogPostPage: () => import("./pages/BlogPostPage").then(m => ({ default: m.BlogPostPage })),
   ContactsPage: () => import("./pages/ContactsPage").then(m => ({ default: m.ContactsPage })),
+  PrivacyPage: () => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })),
   NotFoundPage: () => import("./pages/NotFoundPage"),
 };
 
@@ -47,6 +48,7 @@ const lazyPages = {
   BlogPage: lazy(publicPageModules.BlogPage),
   BlogPostPage: lazy(publicPageModules.BlogPostPage),
   ContactsPage: lazy(publicPageModules.ContactsPage),
+  PrivacyPage: lazy(publicPageModules.PrivacyPage),
   NotFoundPage: lazy(publicPageModules.NotFoundPage),
 };
 const UiKitPreview = import.meta.env.DEV
@@ -86,7 +88,7 @@ export default function App({ initialPage }: { initialPage?: Partial<PublicPages
   const {
     HomePage, DoctorsPage, DoctorDetailPage, AboutPage, ResultsPage, TourismPage,
     ServicesPage, ServiceDetailPage, ReviewsPage, BlogPage, BlogPostPage,
-    ContactsPage, NotFoundPage,
+    ContactsPage, PrivacyPage, NotFoundPage,
   } = { ...lazyPages, ...initialPage };
   const [bookingOpen, setBookingOpen] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState<string | undefined>(
@@ -184,6 +186,7 @@ export default function App({ initialPage }: { initialPage?: Partial<PublicPages
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:slug" element={<BlogPostPage />} />
               <Route path="/contacts" element={<ContactsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/faq" element={<Navigate to="/#faq" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

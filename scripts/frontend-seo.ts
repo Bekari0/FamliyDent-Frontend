@@ -54,7 +54,7 @@ export function seoHtml(html: string, page: PageMetadata, settings: ReturnType<t
 const pageChunks: Record<string, PublicPageName> = {
   "/": "HomePage", "/doctors": "DoctorsPage", "/about": "AboutPage", "/results": "ResultsPage",
   "/tourism": "TourismPage", "/services": "ServicesPage", "/pricing": "ServicesPage",
-  "/reviews": "ReviewsPage", "/blog": "BlogPage", "/contacts": "ContactsPage",
+  "/reviews": "ReviewsPage", "/blog": "BlogPage", "/contacts": "ContactsPage", "/privacy": "PrivacyPage",
 };
 
 export function seoRedirects(settings: ReturnType<typeof seoSettings>) {
@@ -167,7 +167,7 @@ export function frontendSeoPlugin(
       const robots = ["User-agent: *", "Allow: /", "Disallow: /api/", "Allow: /api/content/"];
       if (settings.index) {
         robots.push(`Sitemap: ${settings.origin}/sitemap.xml`);
-        const urls = entries.filter(([route, page]) => page.canonicalPath === route)
+        const urls = entries.filter(([route, page]) => !page.noindex && page.canonicalPath === route)
           .map(([route]) => `  <url><loc>${escape(new URL(route, settings.origin).href)}</loc></url>`);
         await writeFile(path.join(dir, "sitemap.xml"), [
           '<?xml version="1.0" encoding="UTF-8"?>',

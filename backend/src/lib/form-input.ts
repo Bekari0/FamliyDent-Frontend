@@ -7,8 +7,8 @@ const text = (max: number, required: string) =>
 
 const name = text(120, "Укажите имя.");
 const phone = z.string().check(z.trim(), maxLength(40), z.refine(
-  value => /^[+\d\s()\-]+$/.test(value) && value.replace(/\D/g, "").length >= 5,
-  "Укажите номер телефона (не менее пяти цифр).",
+  value => /^\+?[\d\p{Zs}()-]+$/u.test(value) && value.replace(/\D/g, "").length >= 5,
+  "Укажите номер телефона (не менее пяти цифр, знак + только в начале).",
 ));
 const emailFormat = z.email("Проверьте формат email.");
 const email = z.string().check(z.trim(), emailFormat, maxLength(200));

@@ -291,7 +291,9 @@ function ConsultationForm({
         <ArrowRight aria-hidden="true" />
       </Button>
       <Text variant="caption" className="tourism-form__note">
-        Нажимая кнопку, вы соглашаетесь на обработку данных.
+        <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          Политика конфиденциальности
+        </a>
       </Text>
       <div className="tourism-form__status" role="status" aria-live="polite">
         {status === "success" && (

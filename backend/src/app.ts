@@ -130,6 +130,23 @@ export function createApp({
       throw new HttpError(503, "DEPENDENCY_UNAVAILABLE", "Сервис временно недоступен");
     next();
   });
+  const contentLimit = persistentLimiter(models, config.SESSION_SECRET, "content", 300, 60_000);
+  app.get("/api/content/:type", contentLimit, async (request, response) => {
+    const type = String(request.params.type);
+    if (!isContentType(type))
+      throw new HttpError(404, "CONTENT_NOT_FOUND", "Неизвестный тип контента");
+    const fallbacks = new Map<string, string>();
+    const data = await readPublicContent(models, type, {
+      baseUrl: config.MEDIA_BASE_URL,
+      legacyOrigins: config.mediaLegacyOrigins,
+      fallbacks,
+    });
+    response.removeHeader("RateLimit");
+    response.removeHeader("RateLimit-Policy");
+    response
+      .set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+      .json({ data, mediaFallbacks: Object.fromEntries(fallbacks) });
+  });
   app.use(
     "/api",
     persistentLimiter(models, config.SESSION_SECRET, "global", 300, 60_000),
@@ -164,20 +181,6 @@ export function createApp({
   });
   const operatorCookies = cookieParser();
   app.use("/api/auth", operatorCookies, auth.optional, auth.csrf, authRoutes(models, config, auth));
-  app.get("/api/content/:type", async (request, response) => {
-    const type = String(request.params.type);
-    if (!isContentType(type))
-      throw new HttpError(404, "CONTENT_NOT_FOUND", "Неизвестный тип контента");
-    const fallbacks = new Map<string, string>();
-    const data = await readPublicContent(models, type, {
-      baseUrl: config.MEDIA_BASE_URL,
-      legacyOrigins: config.mediaLegacyOrigins,
-      fallbacks,
-    });
-    response
-      .set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
-      .json({ data, mediaFallbacks: Object.fromEntries(fallbacks) });
-  });
   app.use("/api", applicationRoutes(connection, models, config));
   app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth));
   app.use("/api", (_request, _response) => {
@@ -312,7 +315,7 @@ export function createApp({
             ? {
                 fields: error.issues.map((issue) => ({
                   path: issue.path.join("."),
-                  message: issue.message,
+                  message: issue.code === "unrecognized_keys" ? "Неизвестные поля" : issue.message,
                 })),
               }
             : {}),
