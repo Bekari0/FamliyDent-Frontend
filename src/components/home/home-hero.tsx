@@ -1,7 +1,6 @@
 import { Button, Container, Heading, Reveal, Text } from "@/ui-kit";
 import { HeroBackground } from "../HeroBackground";
 import { CentralLogo } from "../CentralLogo";
-import "./home-hero.css";
 
 interface HomeHeroProps {
   onOpenBooking: () => void;
@@ -19,16 +18,15 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
 
   return (
     <section
-      className="home-hero relative flex w-full flex-col justify-center overflow-hidden bg-ink text-on-dark"
+      className="relative flex min-h-(--hero-min-height) w-full flex-col justify-center overflow-hidden bg-ink pt-(--hero-y) pb-[calc(var(--hero-y)+var(--space-lg))] text-on-dark"
       data-ui-scheme="inverse"
+      aria-labelledby="home-hero-title"
     >
       <HeroBackground />
 
-      {/* Intro, emblem and booking action share one responsive layout. */}
-      <Container className="home-hero__layout relative z-10 grid items-center">
-        {/* Left Column: Title & Subtitle */}
-        <Reveal className="home-hero__intro flex flex-col items-start text-left">
-          <Heading level={1} variant="hero" className="text-on-dark">
+      <Container className="relative z-10 grid grid-cols-1 items-center gap-4 tablet:grid-cols-2 tablet:gap-10 desktop:grid-cols-3 desktop:gap-6">
+        <Reveal className="flex flex-col items-start text-left">
+          <Heading level={1} variant="hero" id="home-hero-title" className="text-on-dark">
             Современная
             <br />
             стоматология
@@ -43,13 +41,11 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
           </Text>
         </Reveal>
 
-        {/* Center Column: Glowing Tooth Emblem */}
-        <div className="home-hero__emblem flex items-center justify-center relative overflow-visible">
+        <div className="relative flex items-center justify-center tablet:col-start-2 tablet:row-[1/3] desktop:col-auto desktop:row-auto">
           <CentralLogo />
         </div>
 
-        {/* Right Column: Title & Action Buttons */}
-        <Reveal className="home-hero__action flex flex-col items-start text-left w-full min-w-0">
+        <Reveal className="flex w-full min-w-0 flex-col items-start text-left tablet:col-start-1 tablet:row-start-2 desktop:col-auto desktop:row-auto">
           <Heading level={2} className="text-on-dark mb-4 w-full max-w-full">
             <span className="block">Без боли.</span>
             <span className="block">Без спешки.</span>

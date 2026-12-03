@@ -34,8 +34,7 @@ export function ResultsPage() {
       />
 
       <Container className="my-6">
-        {/* Category selector */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+        <div role="group" aria-label="Категории результатов лечения" className="mb-8 flex flex-wrap items-center justify-center gap-2">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -54,7 +53,6 @@ export function ResultsPage() {
           ))}
         </div>
 
-        {/* Grid of case cards */}
         <RevealGroup className="grid grid-cols-1 tablet:grid-cols-2 gap-8 my-8">
           {filteredCases.map((caseItem) => (
             <TreatmentCaseCard key={caseItem.id} treatmentCase={caseItem} />
