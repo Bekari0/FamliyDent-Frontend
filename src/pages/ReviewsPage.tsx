@@ -1,4 +1,4 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import {
   Container,
   Heading,
@@ -8,11 +8,10 @@ import {
   Text,
 } from "@/ui-kit";
 import { ExternalLink, MapPin, Star } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { VideoReviewCard } from "../components/reviews/video-review-card";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
 import {
-  getPatientReviews,
   googleReviewSources,
   reviewSourceLinks,
 } from "../lib/data/patient-reviews";
@@ -122,12 +121,8 @@ function GoogleSourceCard({
 }
 
 export function ReviewsPage() {
-  const [reviews, setReviews] = useState<PatientReview[]>(usePublishedContent("reviews") ?? []);
+  const { data: reviews = [] } = usePublicContent("reviews");
   const [activeFilter, setActiveFilter] = useState<ReviewFilter>("all");
-
-  useEffect(() => {
-    getPatientReviews().then(setReviews);
-  }, []);
 
   const filteredReviews = useMemo(() => {
     if (activeFilter === "video")

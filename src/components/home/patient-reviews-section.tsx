@@ -1,10 +1,8 @@
-import { usePublishedContent } from "../../lib/published-content";
+import { usePublicContent } from "../../lib/published-content";
 import { MediaImage } from "../shared/media";
 import { Heading, Text } from "@/ui-kit";
 import { ArrowRight, Star } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getPatientReviews } from "../../lib/data/patient-reviews";
 import type { PatientReview } from "../../lib/data/types";
 
 const platformLinks = [
@@ -89,11 +87,7 @@ function ReviewCard({ review }: { review: PatientReview }) {
 }
 
 export function PatientReviewsSection() {
-  const [reviews, setReviews] = useState<PatientReview[]>(usePublishedContent("reviews") ?? []);
-
-  useEffect(() => {
-    getPatientReviews().then(setReviews);
-  }, []);
+  const { data: reviews = [] } = usePublicContent("reviews");
 
   const firstColumn = reviews.filter((_, index) => index % 2 === 0);
   const secondColumn = reviews.filter((_, index) => index % 2 !== 0);

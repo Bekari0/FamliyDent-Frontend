@@ -1,4 +1,4 @@
-import { usePublishedContent } from "../../lib/published-content";
+import { usePublicContent } from "../../lib/published-content";
 import { MediaImage } from "../shared/media";
 import {
   Container,
@@ -19,8 +19,6 @@ import {
 import { AnimatePresence, m as motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getServices } from "../../lib/data/services";
-import type { Service } from "../../lib/data/types";
 
 interface FeaturedServicesSectionProps {
   onOpenBooking: () => void;
@@ -29,21 +27,11 @@ interface FeaturedServicesSectionProps {
 export function FeaturedServicesSection({
   onOpenBooking,
 }: FeaturedServicesSectionProps) {
-  const [services, setServices] = useState<Service[]>(usePublishedContent("services") ?? []);
-  const [activeServiceId, setActiveServiceId] = useState(services[0]?.id ?? "");
+  const { data: services = [] } = usePublicContent("services");
+  const [selectedServiceId, setActiveServiceId] = useState<string>();
+  const activeServiceId = selectedServiceId ?? services[0]?.id ?? "";
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
   const serviceRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  useEffect(() => {
-    async function load() {
-      const data = await getServices();
-      setServices(data);
-      if (data.length > 0) {
-        setActiveServiceId(data[0].id);
-      }
-    }
-    load();
-  }, []);
 
   useEffect(() => {
     if (!pendingScrollId) return;

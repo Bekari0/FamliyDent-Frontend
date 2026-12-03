@@ -1,12 +1,10 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { MediaVideo } from "../components/shared/media";
 import { Container, Reveal, RevealGroup, RevealHeading, Text } from "@/ui-kit";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ClinicTour } from "../components/clinic/clinic-tour";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
-import { getClinicSpaces } from "../lib/data/clinic-spaces";
-import type { ClinicSpace } from "../lib/data/types";
 
 const clinicValues = [
   [
@@ -32,12 +30,8 @@ const clinicValues = [
 ] as const;
 
 export function AboutPage() {
-  const [spaces, setSpaces] = useState<ClinicSpace[]>(usePublishedContent("clinicSpaces") ?? []);
+  const { data: spaces = [] } = usePublicContent("clinicSpaces");
   const [activeValueIndex, setActiveValueIndex] = useState(0);
-
-  useEffect(() => {
-    getClinicSpaces().then(setSpaces);
-  }, []);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {

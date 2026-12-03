@@ -10,13 +10,10 @@ import {
 } from "@/ui-kit";
 import { ArrowLeft, ArrowRight, Calendar, Clock } from "lucide-react";
 import { m as motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getContent } from "../lib/api";
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { PageHead } from "../components/shared/page-head";
 import { serviceMetadata } from "../lib/seo";
-import type { Service } from "../lib/data/types";
 import { ServiceTile } from "./ServicesPage";
 import "./service-detail-page.css";
 
@@ -29,25 +26,11 @@ interface ServiceDetailPageProps {
 export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
   const { slug } = useParams();
   const reduceMotion = useReducedMotion();
-  const published = usePublishedContent("services");
-  const [services, setServices] = useState<Service[]>(published ?? []);
-  const [state, setState] = useState<"loading" | "ready" | "offline">(published ? "ready" : "loading");
-  const index = services.findIndex((item) => item.slug === slug);
-  const service = index >= 0 ? services[index] : null;
+  const { data: services = [], status: state } = usePublicContent("services");
+  const index = services.findIndex(item => item.slug === slug);
+  const service = services[index];
 
-  useEffect(() => {
-    let active = true;
-    void getContent<Service>("services").then(data => {
-      if (!active) return;
-      setServices(data);
-      setState("ready");
-    }, () => {
-      if (active && !published) setState("offline");
-    });
-    return () => { active = false; };
-  }, [published]);
-
-  if (state === "loading")
+  if (!service && (state === "loading" || state === "snapshot"))
     return (
       <div className="service-not-found min-h-screen" role="status">
         <div>
