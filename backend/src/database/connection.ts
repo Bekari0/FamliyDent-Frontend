@@ -7,6 +7,7 @@ export async function connectDatabase(config: AppConfig) {
   return mongoose
     .createConnection(config.MONGODB_URI, {
       dbName: config.MONGODB_DATABASE,
+      ...(config.NODE_ENV === "production" ? { tls: true, rejectUnauthorized: true } : {}),
       appName: "familydent-backend",
       autoIndex: false,
       autoCreate: false,
