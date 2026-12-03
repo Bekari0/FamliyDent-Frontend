@@ -49,3 +49,9 @@ backend/docs
 **/id_ed25519
 **/credentials*.json
 **/service-account*.json
+**/*.aes
+**/*.bson.gz
+**/*.dump.gz
+**/*.sql.gz
+**/.netlify
+**/.npmrc

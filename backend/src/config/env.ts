@@ -26,6 +26,7 @@ const settings = z.object({
     .default("http://localhost:3000,http://127.0.0.1:3000"),
   TRUST_PROXY: z.string().default(""),
   SESSION_SECRET: z.string().min(32),
+  SESSION_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
   SESSION_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   LOG_LEVEL: z
     .enum(["silent", "fatal", "error", "warn", "info", "debug"])
@@ -106,6 +107,17 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
       "Production requires HTTPS origins and a unique SESSION_SECRET",
     );
   }
+  if (value.NODE_ENV === "production") {
+    const options = new URLSearchParams(value.MONGODB_URI.split("?")[1] ?? "");
+    for (const [key, setting] of options) {
+      const name = key.toLowerCase(), flag = setting.toLowerCase();
+      if ((["tls", "ssl"].includes(name) && flag === "false") ||
+          (["tlsinsecure", "tlsallowinvalidcertificates", "tlsallowinvalidhostnames"].includes(name) && flag === "true"))
+        throw new ConfigurationError("Production MongoDB connections must not disable TLS or certificate validation");
+    }
+  }
+  if (value.SESSION_SAME_SITE === "none" && value.NODE_ENV !== "production")
+    throw new ConfigurationError("SESSION_SAME_SITE=none requires production HTTPS and Secure cookies");
   if (/^(true|\d+)$/.test(value.TRUST_PROXY))
     throw new ConfigurationError(
       "TRUST_PROXY must specify trusted IPs/CIDRs, not a hop count or true",
@@ -119,7 +131,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
         !family ||
         extra.length > 0 ||
         (mask !== undefined &&
-          (!/^\d+$/.test(mask) || Number(mask) > (family === 4 ? 32 : 128)))
+          (!/^\d+$/.test(mask) || Number(mask) === 0 || Number(mask) > (family === 4 ? 32 : 128)))
       );
     })
   )

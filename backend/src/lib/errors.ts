@@ -19,3 +19,11 @@ export function mongoCode(error: unknown): number | undefined {
     ? error.code
     : undefined;
 }
+
+export function isDatabaseUnavailable(error: unknown): boolean {
+  return error instanceof Error && [
+    "MongoNetworkError", "MongoNetworkTimeoutError", "MongoServerSelectionError",
+    "MongooseServerSelectionError", "MongoPoolClearedError", "MongoTopologyClosedError",
+    "MongoNotConnectedError", "MongoOperationTimeoutError",
+  ].includes(error.name);
+}

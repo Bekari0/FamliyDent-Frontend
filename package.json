@@ -38,7 +38,7 @@
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "react-router-dom": "^7.11.0"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -51,7 +51,7 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^6.4.6"
   },
   "workspaces": [
     "backend"

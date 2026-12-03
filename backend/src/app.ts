@@ -19,8 +19,9 @@ import { adminRoutes } from "./modules/admin/routes.js";
 import { isContentType } from "./database/schema.js";
 import { readPublicContent } from "./modules/content/service.js";
 import { persistentLimiter } from "./middleware/rate-limit.js";
+import { readinessProbe } from "./lib/readiness.js";
 import { createLogger } from "./lib/logger.js";
-import { HttpError, mongoCode } from "./lib/errors.js";
+import { HttpError, mongoCode, isDatabaseUnavailable } from "./lib/errors.js";
 
 export function createApp({
   config,
@@ -87,7 +88,7 @@ export function createApp({
         {
           requestId,
           method: request.method,
-          path: request.path,
+          path: typeof request.route?.path === "string" ? request.route.path : "unmatched",
           status: response.statusCode,
           durationMs: Date.now() - start,
         },
@@ -109,17 +110,23 @@ export function createApp({
   app.get("/api/health/live", (_request, response) =>
     response.json({ ok: true }),
   );
+  const databaseReady = readinessProbe(() => connection.db!.command({ ping: 1 }, { timeoutMS: 1500 }));
   app.get(["/api/health", "/api/health/ready"], async (_request, response) => {
-    try {
-      await connection.db!.command({ ping: 1 });
+    response.set("Cache-Control", "no-store");
+    if (await databaseReady()) {
       response.json({
         ok: true,
         service: "familydent-backend",
         database: config.MONGODB_DATABASE,
       });
-    } catch {
+    } else {
       response.status(503).json({ ok: false });
     }
+  });
+  app.use("/api", (_request, _response, next) => {
+    if (connection.readyState !== 1)
+      throw new HttpError(503, "DEPENDENCY_UNAVAILABLE", "Сервис временно недоступен");
+    next();
   });
   app.use(
     "/api",
@@ -227,6 +234,10 @@ export function createApp({
         status = error.status;
         code = error.code;
         message = error.message;
+      } else if (isDatabaseUnavailable(error)) {
+        status = 503;
+        code = "DEPENDENCY_UNAVAILABLE";
+        message = "Сервис временно недоступен";
       } else if (error instanceof ZodError) {
         status = 400;
         code = "VALIDATION_ERROR";

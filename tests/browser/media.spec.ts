@@ -127,7 +127,10 @@ test("all mapped fallback files decode, videos play and seek, and private manife
 });
 
 test("an available cloud image remains primary without requesting its VPS fallback", async ({ page }) => {
-  const cloud = "https://cdn.example/available.webp";
+  const policy = (await page.request.get("/")).headers()["content-security-policy"];
+  const trustedMedia = /img-src[^;]*?(https:\/\/[^\s;]+)/.exec(policy)?.[1];
+  expect(trustedMedia).toBeTruthy();
+  const cloud = `${trustedMedia}/doctors/nurov-dilshod.webp`;
   let fallbackRequests = 0;
   await page.route(cloud, route => route.fulfill({ path: path.resolve(process.env.MEDIA_FALLBACK_DIR!, "doctors/nurov-dilshod.webp"), contentType: "image/webp" }));
   await page.route("**/fallback/doctors/nurov-dilshod.webp", route => { fallbackRequests++; return route.fallback(); });

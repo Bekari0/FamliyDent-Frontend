@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, beforeEach, describe, test } from "node:test";
 import request from "supertest";
+import pino from "pino";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { readConfig, type AppConfig } from "../src/config/env.js";
@@ -347,6 +348,42 @@ describe(
       ])
         assert.ok(value.includes(flag));
       await request(app).post("/api/bookings").send(booking).expect(403);
+    });
+
+    test("cross-site Secure cookies retain exact Origin, role and CSRF enforcement", async () => {
+      const production = { ...config, NODE_ENV: "production" as const, origins: ["https://frontend.example"], SESSION_SAME_SITE: "none" as const };
+      const { app, cookie, csrf } = await login("customer", production);
+      const value = String(cookie);
+      for (const flag of ["__Host-fd_session=", "HttpOnly", "Secure", "SameSite=None", "Path=/"]) assert.ok(value.includes(flag));
+      const sessionCookie = value.split(";")[0];
+      await request(app).post("/api/auth/logout").set("Origin", production.origins[0]).set("Cookie", sessionCookie).send({}).expect(403);
+      await request(app).post("/api/auth/logout").set("Origin", "https://evil.example").set("Cookie", sessionCookie).set("X-CSRF-Token", csrf).send({}).expect(403);
+      await request(app).get("/api/admin/applications").set("Cookie", sessionCookie).send({}).expect(403);
+      const loggedOut = await request(app).post("/api/auth/logout").set("Origin", production.origins[0]).set("Cookie", sessionCookie).set("X-CSRF-Token", csrf).send({}).expect(200);
+      assert.match(String(loggedOut.headers["set-cookie"]), /SameSite=None/);
+    });
+
+    test("logs contain route templates rather than attacker-controlled paths", async () => {
+      const lines: string[] = [];
+      const logger = pino({ level: "info" }, { write: (line: string) => { lines.push(line); } });
+      const app = createApp({ config, connection, logger }).app;
+      await request(app).get("/api/content/private-secret-marker").expect(404);
+      await request(app).get("/unknown/patient-secret-marker").expect(404);
+      const text = lines.join("");
+      assert.ok(!text.includes("private-secret-marker") && !text.includes("patient-secret-marker"));
+      assert.ok(text.includes("/api/content/:type") && text.includes("unmatched"));
+    });
+
+    test("MongoDB outage leaves liveness available and returns safe 503 without bypassing limits", async () => {
+      const closed = await connectDatabase(config);
+      await closed.close();
+      const app = createApp({ config, connection: closed }).app;
+      await request(app).get("/api/health/live").expect(200);
+      await request(app).get("/api/health/ready").expect(503);
+      const response = await request(app).get("/api/content/doctors").expect(503);
+      assert.equal(response.body.code, "DEPENDENCY_UNAVAILABLE");
+      assert.ok(!JSON.stringify(response.body).includes("mongodb://"));
+      await request(app).post("/api/bookings").send(booking).expect(503);
     });
 
     test("booking is durable and idempotent, with a single delivery event", async () => {

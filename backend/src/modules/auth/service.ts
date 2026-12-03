@@ -19,7 +19,7 @@ export function authService(models: Models, config: AppConfig) {
   const cookieOptions = {
     httpOnly: true,
     secure: config.NODE_ENV === "production",
-    sameSite: "lax" as const,
+    sameSite: config.SESSION_SAME_SITE,
     path: "/",
   };
   const csrfToken = (token: string) =>
