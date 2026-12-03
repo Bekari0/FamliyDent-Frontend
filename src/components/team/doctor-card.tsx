@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { MediaImage } from "../shared/media";
 import { Heading, Reveal, Text } from "@/ui-kit";
 import { ArrowUpRight, Award } from "lucide-react";
@@ -68,7 +69,12 @@ export function DoctorCard({
             variant="heading-4"
             className="text-pretty text-paper"
           >
-            {doctor.name}
+            <Link
+              to={`/doctors/${encodeURIComponent(doctor.slug)}`}
+              className="relative z-10 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+            >
+              {doctor.name}
+            </Link>
           </Heading>
         </div>
         {doctor.branches?.length ? (

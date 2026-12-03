@@ -9,6 +9,7 @@ services:
         VITE_MEDIA_LEGACY_ORIGINS: ${MEDIA_LEGACY_ORIGINS:-}
         VITE_SITE_URL: ${VITE_SITE_URL:-}
         VITE_SEO_INDEX: ${VITE_SEO_INDEX:-false}
+        SEO_API_URL: ${SEO_API_URL:-}
     image: familydent-backend:${IMAGE_TAG:-local}
     env_file: ../.env
     environment:

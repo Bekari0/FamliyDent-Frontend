@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../../lib/published-content";
 import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -11,17 +12,18 @@ interface FeaturedDoctorsSectionProps {
   onOpenBooking?: (doctorName?: string) => void;
 }
 
+function featured(doctors: Doctor[]) {
+  return doctors.filter(doctor => doctor.image).slice(0, 3);
+}
+
 export function FeaturedDoctorsSection({
   onOpenBooking,
 }: FeaturedDoctorsSectionProps) {
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
-  const [featuredDoctors, setFeaturedDoctors] = useState<
-    Awaited<ReturnType<typeof getDoctors>>
-  >([]);
+  const published = usePublishedContent("doctors");
+  const [featuredDoctors, setFeaturedDoctors] = useState(() => featured(published ?? []));
   useEffect(() => {
-    void getDoctors().then((doctors) =>
-      setFeaturedDoctors(doctors.filter((doctor) => doctor.image).slice(0, 3)),
-    );
+    void getDoctors().then(doctors => setFeaturedDoctors(featured(doctors)));
   }, []);
 
   return (

@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../../lib/published-content";
 import { MediaImage } from "../shared/media";
 import {
   Container,
@@ -28,8 +29,8 @@ interface FeaturedServicesSectionProps {
 export function FeaturedServicesSection({
   onOpenBooking,
 }: FeaturedServicesSectionProps) {
-  const [services, setServices] = useState<Service[]>([]);
-  const [activeServiceId, setActiveServiceId] = useState<string>("");
+  const [services, setServices] = useState<Service[]>(usePublishedContent("services") ?? []);
+  const [activeServiceId, setActiveServiceId] = useState(services[0]?.id ?? "");
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
   const serviceRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -154,7 +155,7 @@ export function FeaturedServicesSection({
               className="desktop:col-span-7 bg-paper rounded-3xl p-6 sm:p-8 border border-rule shadow-card flex flex-col justify-between min-h-[480px]"
               data-ui-scheme="default"
             >
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeService.id}
                   initial={{ opacity: 0, y: 10 }}

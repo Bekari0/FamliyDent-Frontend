@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../../lib/published-content";
 import { MediaImage } from "../shared/media";
 import { Heading, Text } from "@/ui-kit";
 import { ArrowRight, Star } from "lucide-react";
@@ -88,7 +89,7 @@ function ReviewCard({ review }: { review: PatientReview }) {
 }
 
 export function PatientReviewsSection() {
-  const [reviews, setReviews] = useState<PatientReview[]>([]);
+  const [reviews, setReviews] = useState<PatientReview[]>(usePublishedContent("reviews") ?? []);
 
   useEffect(() => {
     getPatientReviews().then(setReviews);

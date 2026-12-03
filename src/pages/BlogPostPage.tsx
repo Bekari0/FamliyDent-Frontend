@@ -5,13 +5,18 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
 import { getContent } from "../lib/api";
-import { mediaUrl } from "../lib/media";
+import { usePublishedContent } from "../lib/published-content";
+import { articleMetadata } from "../lib/seo";
 import { PageHead } from "../components/shared/page-head";
 import type { BlogPost } from "../lib/data/types";
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [result, setResult] = useState<{ slug: string | undefined; post?: BlogPost; offline?: boolean }>();
+  const published = usePublishedContent("blogPosts");
+  const [loaded, setResult] = useState<{ slug: string | undefined; post?: BlogPost; offline?: boolean }>();
+  const result = loaded?.slug === slug && !loaded?.offline ? loaded
+    : published ? { slug, post: published.find(post => post.slug === slug), offline: loaded?.offline }
+    : loaded;
 
   useEffect(() => {
     let cancelled = false;
@@ -64,13 +69,7 @@ export function BlogPostPage() {
       className="w-full flex flex-col min-h-screen bg-paper text-ink"
       data-ui-scheme="default"
     >
-      <PageHead section="/blog" label={post.title} page={{
-        title: `${post.title} — Блог Family Dent`,
-        description: post.excerpt,
-        canonicalPath: `/blog/${encodeURIComponent(post.slug)}`,
-        image: mediaUrl(post.image),
-        type: "article",
-      }} />
+      <PageHead page={articleMetadata(post)} />
       <EditorialPageHero
         badge={post.category}
         title={post.title}

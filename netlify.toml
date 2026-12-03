@@ -12,4 +12,4 @@
   pretty_urls = false
 
 # Vite generates _redirects, route HTML and 404.html. Netlify serves static
-# routes directly and reserves SPA rewrites for dynamic content paths.
+# routes directly and returns 404 for unknown paths.

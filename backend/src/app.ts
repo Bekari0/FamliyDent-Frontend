@@ -232,10 +232,14 @@ export function createApp({
       response.sendFile(route ? `${route}/index.html` : "index.html", options, error => {
         if (!error) return;
         if (!("status" in error) || error.status !== 404) return next(error);
-        const category = /^(services|blog)\/[^/]+$/.exec(route)?.[1];
+        const category = /^(services|blog|doctors)\/[^/]+$/.exec(route)?.[1];
         if (!category) return sendNotFound();
         response.sendFile(`${category}-detail.html`, options,
-          shellError => { if (shellError) next(shellError); });
+          shellError => {
+            if (!shellError) return;
+            if ("status" in shellError && shellError.status === 404) return sendNotFound();
+            next(shellError);
+          });
       });
     });
   }
