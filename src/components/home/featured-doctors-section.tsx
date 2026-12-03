@@ -1,9 +1,8 @@
-import { usePublishedContent } from "../../lib/published-content";
+import { usePublicContent } from "../../lib/published-content";
 import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getDoctors } from "../../lib/data/doctors";
 import type { Doctor } from "../../lib/data/types";
 import { DoctorCard } from "../team/doctor-card";
 import { DoctorProfileDialog } from "../team/doctor-profile-dialog";
@@ -12,19 +11,12 @@ interface FeaturedDoctorsSectionProps {
   onOpenBooking?: (doctorName?: string) => void;
 }
 
-function featured(doctors: Doctor[]) {
-  return doctors.filter(doctor => doctor.image).slice(0, 3);
-}
-
 export function FeaturedDoctorsSection({
   onOpenBooking,
 }: FeaturedDoctorsSectionProps) {
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
-  const published = usePublishedContent("doctors");
-  const [featuredDoctors, setFeaturedDoctors] = useState(() => featured(published ?? []));
-  useEffect(() => {
-    void getDoctors().then(doctors => setFeaturedDoctors(featured(doctors)));
-  }, []);
+  const { data: doctors = [] } = usePublicContent("doctors");
+  const featuredDoctors = doctors.filter(doctor => doctor.image).slice(0, 3);
 
   return (
     <section

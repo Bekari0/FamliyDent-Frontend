@@ -1,22 +1,12 @@
-import { usePublishedContent } from "../../lib/published-content";
+import { usePublicContent } from "../../lib/published-content";
 import { Heading, Reveal, RevealGroup, RevealItem, Text } from "@/ui-kit";
 import { Minus, Plus } from "lucide-react";
 import { AnimatePresence, m as motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { getFaqItems } from "../../lib/data/faq";
-import type { FaqItem } from "../../lib/data/types";
+import { useState } from "react";
 
 export function HomeFaqSection() {
-  const [faqs, setFaqs] = useState<FaqItem[]>(usePublishedContent("faq") ?? []);
+  const { data: faqs = [] } = usePublicContent("faq");
   const [openId, setOpenId] = useState<string | null>("faq-1");
-
-  useEffect(() => {
-    async function load() {
-      const data = await getFaqItems();
-      setFaqs(data);
-    }
-    load();
-  }, []);
 
   const toggleAccordion = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));

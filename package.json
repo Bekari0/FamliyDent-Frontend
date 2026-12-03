@@ -26,6 +26,7 @@
     "check": "npm run lint && npm test && npm run test:integration && npm run build && npm run lint:browser && npm run test:browser",
     "admin:create": "npm run admin:create --workspace @familydent/backend",
     "test:browser": "playwright test",
+    "test:seo": "tsx --test tests/seo/build.test.ts",
     "test:media:live": "tsx tests/browser/verify-live-media.ts",
     "lint:browser": "tsc --noEmit -p tests/browser/tsconfig.json",
     "test:media:fixtures": "tsx scripts/prepare-test-fallback.ts",

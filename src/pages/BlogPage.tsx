@@ -1,23 +1,12 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { MediaImage } from "../components/shared/media";
 import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
 import { ArrowRight, Calendar, User } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
-import { getBlogPosts } from "../lib/data/blog";
-import type { BlogPost } from "../lib/data/types";
 
 export function BlogPage() {
-  const [posts, setPosts] = useState<BlogPost[]>(usePublishedContent("blogPosts") ?? []);
-
-  useEffect(() => {
-    async function loadPosts() {
-      const data = await getBlogPosts();
-      setPosts(data);
-    }
-    loadPosts();
-  }, []);
+  const { data: posts = [] } = usePublicContent("blogPosts");
 
   return (
     <div
