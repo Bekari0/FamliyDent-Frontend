@@ -46,7 +46,7 @@ export function TreatmentResultsSection() {
 
         {/* Treatment Case Cards Grid */}
         <RevealGroup className="grid grid-cols-1 tablet:grid-cols-2 gap-8">
-          {cases.map((c) => (
+          {cases.slice(0, 2).map((c) => (
             <RevealItem
               key={c.id}
               className="bg-surface rounded-3xl p-6 sm:p-7 border border-rule shadow-whisper flex flex-col justify-between"
