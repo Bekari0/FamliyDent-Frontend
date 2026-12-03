@@ -8,8 +8,10 @@ import {
   Text,
 } from "@/ui-kit";
 import { CheckCircle2, Lock, Mail, User, X } from "lucide-react";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { authenticate } from "../../lib/api";
+import { loginInput, registerInput } from "../../../backend/src/lib/form-input";
+import { showFieldErrors } from "../../lib/form-feedback";
 
 interface AuthDialogProps {
   isOpen: boolean;
@@ -24,44 +26,60 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const submitting = useRef(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+    if (submitting.current) return;
     setSubmitError("");
+    const parsed = mode === "register"
+      ? registerInput.safeParse({ name, email, password })
+      : loginInput.safeParse({ email, password });
+    if (!parsed.success) {
+      showFieldErrors(e.currentTarget, parsed.error, setErrors);
+      return;
+    }
+    setErrors({});
+    submitting.current = true;
+    setIsSubmitting(true);
     try {
-      await authenticate({
-        mode,
-        email,
-        password,
-        name: mode === "register" ? name : undefined,
-      });
+      await authenticate({ mode, ...parsed.data });
+      setPassword("");
       setIsSuccess(true);
     } catch (error) {
       setSubmitError(
         error instanceof Error ? error.message : "Не удалось выполнить вход",
       );
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
 
-  const handleDone = () => {
+  const handleClose = () => {
     setIsSuccess(false);
+    setPassword("");
+    setSubmitError("");
+    setErrors({});
     onClose();
+  };
+  const changeMode = (next: "login" | "register") => {
+    setMode(next);
+    setSubmitError("");
+    setErrors({});
   };
 
   return (
     <Dialog
       label="Личный кабинет пациента"
-      onClose={onClose}
+      onClose={handleClose}
       className="max-w-sm p-6"
     >
       <IconButton
-        onClick={onClose}
+        onClick={handleClose}
         className="absolute top-4 right-4"
         aria-label="Закрыть"
         data-ui-scheme="default"
@@ -83,7 +101,8 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
           <Button
             variant="secondary"
             size="lg"
-            onClick={handleDone}
+            onClick={handleClose}
+            autoFocus
             className="w-full"
             data-ui-scheme="inverse"
           >
@@ -94,7 +113,8 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-6 pr-10 border-b border-rule pb-3">
             <button
-              onClick={() => setMode("login")}
+              onClick={() => changeMode("login")}
+              disabled={isSubmitting}
               className={`type-button transition-colors cursor-pointer ${
                 mode === "login"
                   ? "text-brand-text"
@@ -105,7 +125,8 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
             </button>
             <span className="text-rule">•</span>
             <button
-              onClick={() => setMode("register")}
+              onClick={() => changeMode("register")}
+              disabled={isSubmitting}
               className={`type-button transition-colors cursor-pointer ${
                 mode === "register"
                   ? "text-brand-text"
@@ -116,13 +137,16 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={isSubmitting}>
             {mode === "register" && (
-              <Field label="ФИО" required>
+              <Field label="ФИО" error={errors.name} required>
                 <div className="relative">
                   <User className="w-4 h-4 text-brand-text absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
                     type="text"
+                    name="name"
+                    autoComplete="name"
+                    readOnly={isSubmitting}
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -134,11 +158,14 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
               </Field>
             )}
 
-            <Field label="Email" required>
+            <Field label="Email" error={errors.email} required>
               <div className="relative">
                 <Mail className="w-4 h-4 text-brand-text absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   type="email"
+                  name="email"
+                  autoComplete="email"
+                  readOnly={isSubmitting}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -149,11 +176,13 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
               </div>
             </Field>
 
-            <Field label="Пароль" required>
+            <Field label="Пароль" error={errors.password} required>
               <div className="relative">
                 <Lock className="w-4 h-4 text-brand-text absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   type="password"
+                  name="password"
+                  readOnly={isSubmitting}
                   required
                   minLength={mode === "register" ? 12 : 1}
                   maxLength={200}

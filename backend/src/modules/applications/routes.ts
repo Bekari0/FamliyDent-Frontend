@@ -6,35 +6,7 @@ import type { Models } from "../../models/index.js";
 import type { AuthService } from "../auth/service.js";
 import { persistentLimiter } from "../../middleware/rate-limit.js";
 import { createApplicationRecord } from "./service.js";
-import { calendarDate } from "../../lib/calendar-date.js";
-
-const text = (max: number) => z.string().trim().min(1).max(max);
-const phone = z
-  .string()
-  .trim()
-  .min(5)
-  .max(40)
-  .regex(/^[+\d\s()\-]+$/, "Укажите номер телефона");
-const booking = z
-  .object({
-    name: text(120),
-    phone,
-    doctor: text(160).optional(),
-    service: text(120).optional(),
-    preferredDate: calendarDate.optional(),
-  })
-  .strict();
-const tourism = z
-  .object({
-    name: text(120),
-    phone,
-    email: z.string().trim().email().max(200),
-    telegram: z.string().trim().max(100).optional(),
-    country: text(120),
-    service: text(120),
-    message: z.string().trim().max(2000).optional(),
-  })
-  .strict();
+import { bookingInput, tourismInput } from "../../lib/form-input.js";
 
 export function applicationRoutes(
   connection: Connection,
@@ -51,8 +23,8 @@ export function applicationRoutes(
     15 * 60_000,
   );
   for (const [path, kind, input] of [
-    ["/bookings", "booking", booking],
-    ["/tourism-consultations", "tourism_consultation", tourism],
+    ["/bookings", "booking", bookingInput],
+    ["/tourism-consultations", "tourism_consultation", tourismInput],
   ] as const) {
     router.post(path, limit, async (request, response) => {
       const data = input.parse(request.body);

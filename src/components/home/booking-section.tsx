@@ -16,43 +16,53 @@ import {
   Phone,
   ShieldCheck,
 } from "lucide-react";
-import React, { useState } from "react";
-import { createBooking } from "../../lib/api";
+import React, { useRef, useState } from "react";
+import { ApiError, createBooking } from "../../lib/api";
+import { bookingInput } from "../../../backend/src/lib/form-input";
+import { showFieldErrors } from "../../lib/form-feedback";
 
 interface BookingSectionProps {
   onOpenBookingModal?: () => void;
 }
+const initialForm = {
+  name: "", phone: "", service: "Первичный осмотр и 3D-диагностика", date: "",
+};
 
 export function BookingSection(_props: BookingSectionProps) {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    service: "Первичный осмотр и 3D-диагностика",
-    date: "",
-  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formData, setFormData] = useState(initialForm);
+  const submitting = useRef(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!formData.name || !formData.phone) return;
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+    if (submitting.current) return;
     setSubmitError("");
+    const parsed = bookingInput.safeParse({
+      name: formData.name, phone: formData.phone, service: formData.service || undefined,
+      preferredDate: formData.date || undefined,
+    });
+    if (!parsed.success) {
+      showFieldErrors(e.currentTarget, parsed.error, setErrors);
+      return;
+    }
+    setErrors({});
+    submitting.current = true;
+    setIsSubmitting(true);
     try {
       await createBooking({
-        name: formData.name,
-        phone: formData.phone,
-        service: formData.service || undefined,
+        ...parsed.data,
         preferredDate: formData.date || undefined,
       });
+      setFormData(initialForm);
       setSubmitted(true);
-    } catch {
-      setSubmitError(
-        "Не удалось отправить заявку. Попробуйте ещё раз или позвоните нам.",
-      );
+    } catch (error) {
+      setSubmitError("Не удалось отправить заявку. " +
+        (error instanceof ApiError ? error.message : "Попробуйте ещё раз или позвоните нам."));
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
@@ -154,7 +164,7 @@ export function BookingSection(_props: BookingSectionProps) {
                 <div className="w-16 h-16 rounded-2xl bg-accent/20 text-brand-text flex items-center justify-center mb-5 shadow-sm">
                   <ShieldCheck className="w-8 h-8" />
                 </div>
-                <Heading level={3} className="text-ink mb-3">
+                <Heading level={3} className="text-ink mb-3" role="status">
                   Заявка успешно отправлена!
                 </Heading>
                 <Text variant="body-sm" className="text-muted max-w-md mb-8">
@@ -172,6 +182,8 @@ export function BookingSection(_props: BookingSectionProps) {
             ) : (
               <form
                 onSubmit={handleSubmit}
+                noValidate
+                aria-busy={isSubmitting}
                 className="flex flex-col gap-5 sm:gap-6"
               >
                 <div>
@@ -189,11 +201,15 @@ export function BookingSection(_props: BookingSectionProps) {
                   <Field
                     label="Ваше имя и фамилия"
                     required
+                    error={errors.name}
                     className="flex flex-col"
                   >
                     <div className="relative">
                       <Input
                         type="text"
+                        name="name"
+                        autoComplete="name"
+                        readOnly={isSubmitting}
                         required
                         placeholder="например: Рустам Рахимов"
                         value={formData.name}
@@ -209,11 +225,15 @@ export function BookingSection(_props: BookingSectionProps) {
                   <Field
                     label="Номер телефона"
                     required
+                    error={errors.phone}
                     className="flex flex-col"
                   >
                     <div className="relative">
                       <Input
                         type="tel"
+                        name="phone"
+                        autoComplete="tel"
+                        readOnly={isSubmitting}
                         required
                         placeholder="+992 446 60 66 00"
                         value={formData.phone}
@@ -229,9 +249,11 @@ export function BookingSection(_props: BookingSectionProps) {
                 {/* Service & Preferred Date */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   {/* Service */}
-                  <Field label="Направление / Услуга" className="flex flex-col">
+                  <Field label="Направление / Услуга" error={errors.service} className="flex flex-col">
                     <div className="relative">
                       <Select
+                        name="service"
+                        disabled={isSubmitting}
                         value={formData.service}
                         onChange={(e) =>
                           setFormData({ ...formData, service: e.target.value })
@@ -253,10 +275,12 @@ export function BookingSection(_props: BookingSectionProps) {
                   </Field>
 
                   {/* Preferred Date */}
-                  <Field label="Желаемая дата визита" className="flex flex-col">
+                  <Field label="Желаемая дата визита" error={errors.preferredDate} className="flex flex-col">
                     <div className="relative">
                       <Input
                         type="date"
+                        name="preferredDate"
+                        readOnly={isSubmitting}
                         value={formData.date}
                         onChange={(e) =>
                           setFormData({ ...formData, date: e.target.value })

@@ -434,8 +434,7 @@ describe(
           .set("Origin", origin)
           .set("Idempotency-Key", key)
           .send(body);
-      const first = await send().expect(201),
-        second = await send().expect(201);
+      const [first, second] = await Promise.all([send().expect(201), send().expect(201)]);
       assert.equal(first.body.id, second.body.id);
       assert.equal(first.body.delivery, "pending_configuration");
       assert.equal(await models.bookings.countDocuments(), 1);
@@ -481,6 +480,8 @@ describe(
         { ...booking, status: "confirmed" },
         { ...booking, preferredDate: "2026-02-30" },
         { ...booking, phone: { $ne: null } },
+        { ...booking, phone: "+ (---)" },
+        { ...booking, name: "   " },
       ]) {
         await request(app)
           .post("/api/bookings")
@@ -494,6 +495,17 @@ describe(
         .expect(413);
       await request(app).get("/api/content/users").expect(404);
       assert.equal(await models.bookings.countDocuments(), 0);
+    });
+
+    test("booking preserves the preferred calendar day in UTC and accepts omitted selections", async () => {
+      const app = createApp({ config, connection }).app;
+      const payload = { name: "  Fixture patient ", phone: "+992 (00) 000-00-00", preferredDate: "2028-02-29" };
+      await request(app).post("/api/bookings").set("Origin", origin).send(payload).expect(201);
+      const record = await models.bookings.findOne().lean();
+      assert.equal(record!.name, "Fixture patient");
+      assert.equal(record!.preferredDate.toISOString(), "2028-02-29T00:00:00.000Z");
+      assert.equal(record!.doctor, undefined);
+      assert.equal(record!.service, undefined);
     });
 
     test("tourism requests use the same atomic delivery pipeline", async () => {

@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { Connection } from "mongoose";
-import { ZodError } from "zod";
+import { $ZodError } from "zod/v4/core";
 import type { Logger } from "pino";
 import type { AppConfig } from "./config/env.js";
 import { backendRoot } from "./config/env.js";
@@ -236,7 +236,7 @@ export function createApp({
         status = 503;
         code = "DEPENDENCY_UNAVAILABLE";
         message = "Сервис временно недоступен";
-      } else if (error instanceof ZodError) {
+      } else if (error instanceof $ZodError) {
         status = 400;
         code = "VALIDATION_ERROR";
         message = "Проверьте заполненные поля";
@@ -280,7 +280,7 @@ export function createApp({
           error: message,
           code,
           requestId: response.locals.requestId,
-          ...(error instanceof ZodError
+          ...(error instanceof $ZodError
             ? {
                 fields: error.issues.map((issue) => ({
                   path: issue.path.join("."),

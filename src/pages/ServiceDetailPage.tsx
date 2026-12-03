@@ -20,7 +20,7 @@ import "./service-detail-page.css";
 const MotionMediaImage = motion.create(MediaImage);
 
 interface ServiceDetailPageProps {
-  onOpenBooking: () => void;
+  onOpenBooking: (serviceName: string) => void;
 }
 
 export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
@@ -125,7 +125,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
               <Clock aria-hidden="true" />
               Длительность · {service.duration}
             </span>
-            <Button size="lg" onClick={onOpenBooking}>
+            <Button size="lg" onClick={() => onOpenBooking(service.title)}>
               Записаться <ArrowRight aria-hidden="true" />
             </Button>
           </div>
@@ -167,7 +167,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
               Составим индивидуальный план лечения
             </RevealHeading>
           </div>
-          <Button size="lg" onClick={onOpenBooking}>
+          <Button size="lg" onClick={() => onOpenBooking(service.title)}>
             <Calendar aria-hidden="true" />
             Записаться
           </Button>

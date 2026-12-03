@@ -164,3 +164,43 @@ test("network failures show a useful error without exposing upstream details", a
       error => error instanceof ApiError && error.status === 0 && /соединение/.test(error.message) && !error.message.includes("private"));
   } finally { globalThis.fetch = original; }
 });
+
+test("parallel submissions share the first session check and send one mutation", async () => {
+  const original = globalThis.fetch;
+  const payload = { name: "Parallel fixture", phone: "+992000000011" };
+  let sessions = 0, posts = 0;
+  globalThis.fetch = async url => {
+    if (String(url).endsWith("/me")) {
+      sessions++;
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return Response.json({ user: null, csrfToken: null });
+    }
+    posts++;
+    return Response.json({ ok: true, id: "parallel-fixture" });
+  };
+  try {
+    await Promise.all([createBooking(payload), createBooking(payload)]);
+    assert.equal(sessions, 1);
+    assert.equal(posts, 1);
+  } finally { globalThis.fetch = original; }
+});
+
+test("a rate limit on retry preserves the pending key after an uncertain write", async () => {
+  const original = globalThis.fetch;
+  const payload = { name: "Limited fixture", phone: "+992000000012" };
+  const keys: string[] = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/me")) return Response.json({ user: null, csrfToken: null });
+    keys.push(new Headers(init?.headers).get("Idempotency-Key")!);
+    if (keys.length === 1) throw new TypeError("lost response");
+    if (keys.length === 2) return Response.json({ code: "RATE_LIMITED" }, { status: 429 });
+    return Response.json({ ok: true, id: "limited-fixture" });
+  };
+  try {
+    await assert.rejects(createBooking(payload));
+    await assert.rejects(createBooking(payload), error => error instanceof ApiError && error.status === 429);
+    await createBooking(payload);
+    assert.equal(keys.length, 3);
+    assert.equal(new Set(keys).size, 1);
+  } finally { globalThis.fetch = original; }
+});
