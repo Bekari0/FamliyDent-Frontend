@@ -239,7 +239,9 @@ export function BookingModal({
             )}
 
             <Text variant="caption" className="text-muted text-center mt-2">
-              Нажимая кнопку, вы соглашаетесь на обработку персональных данных.
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                Политика конфиденциальности
+              </a>
             </Text>
           </form>
         </div>

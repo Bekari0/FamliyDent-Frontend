@@ -55,6 +55,11 @@ export const pages: Record<string, PageMetadata> = {
     title: "Блог о стоматологии — Family Dent Душанбе",
     description: "Статьи Family Dent о стоматологическом лечении и подготовке к приёму. Советы по уходу за зубами и полостью рта.",
   },
+  "/privacy": {
+    title: "Политика конфиденциальности — Family Dent",
+    description: "Какие сведения передают формы записи и консультации Family Dent. Редакция на согласовании.",
+    noindex: true,
+  },
   "/contacts": {
     title: "Контакты и адреса филиалов — Family Dent Душанбе",
     description: "Контакты стоматологии Family Dent в Душанбе. Как добраться до филиалов на улице Айни и улице Немат Карабаева и связаться с клиникой.",
