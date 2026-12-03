@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../../lib/published-content";
 import { MediaVideo, MediaImage } from "../shared/media";
 import {
   Container,
@@ -19,7 +20,7 @@ const VIDEO_DELAY_MS = 1200;
 const SLOW_CONNECTION_TYPES = ["slow-2g", "2g", "3g"];
 
 export function ClinicMetricsSection() {
-  const [metrics, setMetrics] = useState<ClinicMetric[]>([]);
+  const [metrics, setMetrics] = useState<ClinicMetric[]>(usePublishedContent("metrics") ?? []);
   const [isVideoMounted, setIsVideoMounted] = useState(false);
   const [isVideoVisible, setIsVideoVisible] = useState(false);
   const [videoError, setVideoError] = useState(false);

@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../lib/published-content";
 import { Container, RevealGroup } from "@/ui-kit";
 import { useEffect, useState } from "react";
 import { TreatmentCaseCard } from "../components/results/treatment-case-card";
@@ -15,7 +16,7 @@ const CATEGORIES = [
 ];
 
 export function ResultsPage() {
-  const [allCases, setAllCases] = useState<TreatmentCase[]>([]);
+  const [allCases, setAllCases] = useState<TreatmentCase[]>(usePublishedContent("treatmentCases") ?? []);
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
   useEffect(() => {

@@ -1,3 +1,6 @@
+import type { BlogPost, Doctor, Service } from "./data/types";
+import { mediaUrl } from "./media";
+
 export interface PageMetadata {
   title: string;
   description: string;
@@ -5,6 +8,12 @@ export interface PageMetadata {
   image?: string;
   type?: "website" | "article";
   noindex?: boolean;
+  detail?: {
+    section: (typeof dynamicSections)[number];
+    name: string;
+    entity: Record<string, unknown>;
+    clinicRelation: "worksFor" | "provider" | "publisher";
+  };
 }
 
 export const SITE_NAME = "Family Dent";
@@ -60,7 +69,7 @@ export const aliases: Record<string, string> = {
   "/faq": "/#faq",
 };
 
-export const dynamicSections = ["/services", "/blog"] as const;
+export const dynamicSections = ["/services", "/blog", "/doctors"] as const;
 export const missingPage: PageMetadata = {
   title: "Страница не найдена — Family Dent",
   description: "Вернитесь на главную страницу или выберите раздел сайта Family Dent.",
@@ -76,7 +85,7 @@ export function metadataForPath(path: string): PageMetadata {
   }
   const section = dynamicSections.find(value => new RegExp(`^${value}/[^/]+$`).test(cleanPath));
   // The API owns existence and metadata of views that depend on published content.
-  return section ? pages[section] : missingPage;
+  return section ? { ...pages[section], noindex: true } : missingPage;
 }
 
 const publicEnv = (import.meta as ImportMeta & { env?: Record<string, string> }).env;
@@ -104,4 +113,109 @@ export function clinicSchema(origin: string) {
     parentOrganization: { "@id": clinic["@id"] },
     address: { "@type": "PostalAddress", streetAddress, addressLocality: "Душанбе", addressCountry: "TJ" },
   }))];
+}
+
+const labels: Record<string, string> = {
+  "/": "Главная", "/doctors": "Врачи", "/about": "О клинике", "/results": "Результаты",
+  "/tourism": "Стоматологический туризм", "/services": "Услуги", "/reviews": "Отзывы",
+  "/blog": "Блог", "/contacts": "Контакты",
+};
+
+function absoluteImage(source?: string) {
+  if (!source) return undefined;
+  const image = mediaUrl(source);
+  return image.startsWith("https://") ? image : undefined;
+}
+
+export function doctorMetadata(doctor: Doctor): PageMetadata {
+  const name = doctor.name;
+  return {
+    title: `${name} — ${doctor.specialty} | Family Dent`,
+    description: `${name} — ${doctor.specialty} в Family Dent. Образование, направления работы и запись на приём.`,
+    canonicalPath: `/doctors/${encodeURIComponent(doctor.slug)}`,
+    image: absoluteImage(doctor.image),
+    detail: {
+      section: "/doctors", name, clinicRelation: "worksFor",
+      entity: { "@type": "Person", name, jobTitle: doctor.specialty },
+    },
+  };
+}
+
+export function serviceMetadata(service: Service): PageMetadata {
+  return {
+    title: `${service.title} — Family Dent`,
+    description: service.description,
+    canonicalPath: `/services/${encodeURIComponent(service.slug)}`,
+    image: absoluteImage(service.image),
+    detail: {
+      section: "/services", name: service.title, clinicRelation: "provider",
+      entity: { "@type": "Service", name: service.title, description: service.description },
+    },
+  };
+}
+
+function articleDate(date: string): string | undefined {
+  const months = [
+    "января", "февраля", "марта", "апреля", "мая", "июня",
+    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+  ];
+  const local = /^(\d{1,2})\s+([а-я]+)\s+(\d{4})$/iu.exec(date.trim());
+  const month = local && months.indexOf(local[2].toLowerCase()) + 1;
+  const iso = local && month
+    ? `${local[3]}-${String(month).padStart(2, "0")}-${local[1].padStart(2, "0")}`
+    : date.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const parsed = new Date(`${iso}T00:00:00Z`);
+  if (Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === iso) return iso;
+}
+
+export function articleMetadata(post: BlogPost): PageMetadata {
+  const datePublished = articleDate(post.date);
+  return {
+    title: `${post.title} — Блог Family Dent`,
+    description: post.excerpt,
+    canonicalPath: `/blog/${encodeURIComponent(post.slug)}`,
+    image: absoluteImage(post.image),
+    type: "article",
+    detail: {
+      section: "/blog", name: post.title, clinicRelation: "publisher",
+      entity: {
+        "@type": "BlogPosting", headline: post.title, description: post.excerpt, inLanguage: "ru",
+        author: { "@type": post.author === SITE_NAME ? "Organization" : "Person", name: post.author },
+        ...(datePublished ? { datePublished } : {}),
+      },
+    },
+  };
+}
+
+export function pageSchema(page: PageMetadata, origin: string, doctors?: readonly Doctor[]) {
+  const path = page.canonicalPath;
+  if (!origin || !path) return [];
+  const trail: [string, string][] = [["Главная", "/"]];
+  const graph: Record<string, unknown>[] = [];
+  if (["/", "/about", "/contacts"].includes(path) || page.detail || doctors?.length)
+    graph.push(...clinicSchema(origin));
+  if (page.detail) {
+    const { section, name, entity, clinicRelation } = page.detail;
+    const url = new URL(path, origin).href;
+    trail.push([labels[section], section], [name, path]);
+    graph.push({
+      ...entity, "@id": `${url}#main`, url,
+      ...(page.image ? { image: page.image } : {}),
+      [clinicRelation]: { "@id": `${origin}/#clinic` },
+    });
+  } else if (path !== "/" && labels[path]) {
+    trail.push([labels[path], path]);
+  }
+  if (path === "/doctors" && doctors?.length) {
+    graph.push({
+      "@type": "ItemList",
+      itemListElement: doctors.map((doctor, index) => {
+        const url = `${origin}/doctors/${encodeURIComponent(doctor.slug)}`;
+        return { "@type": "ListItem", position: index + 1, item: { "@id": `${url}#main`, url } };
+      }),
+    });
+  }
+  if (trail.length > 1) graph.push(breadcrumbs(origin, trail));
+  return graph;
 }

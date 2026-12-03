@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../lib/published-content";
 import { MediaImage } from "../components/shared/media";
 import {
   Button,
@@ -206,7 +207,7 @@ function ConsultationForm({
   }
 
   return (
-    <form onSubmit={submit} className="tourism-form" noValidate aria-busy={status === "loading"}>
+    <form method="post" inert={typeof document === "undefined"} onSubmit={submit} className="tourism-form" noValidate aria-busy={status === "loading"}>
       <Field id={fieldId("name")} label="Ваше имя" error={errors.name} required>
         <Input
           name="name"
@@ -372,20 +373,21 @@ export function TourismPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [slidesPaused, setSlidesPaused] = useState(false);
-  const [services, setServices] = useState<Service[]>([]);
-  const [servicesLoading, setServicesLoading] = useState(true);
+  const publishedServices = usePublishedContent("services");
+  const [services, setServices] = useState<Service[]>(publishedServices ?? []);
+  const [servicesLoading, setServicesLoading] = useState(!publishedServices);
   const [comparison, setComparison] = useState<
     Awaited<ReturnType<typeof getTourismComparison>>
-  >([]);
+  >(usePublishedContent("tourismComparison") ?? []);
   const [packages, setPackages] = useState<
     Awaited<ReturnType<typeof getTourismPackages>>
-  >([]);
+  >(usePublishedContent("tourismPackages") ?? []);
   const [places, setPlaces] = useState<
     Awaited<ReturnType<typeof getTourismPlaces>>
-  >([]);
+  >(usePublishedContent("tourismPlaces") ?? []);
   const [roadmap, setRoadmap] = useState<
     Awaited<ReturnType<typeof getTourismRoadmap>>
-  >([]);
+  >(usePublishedContent("tourismRoadmap") ?? []);
   const heroRef = useRef<HTMLElement>(null);
   const roadmapRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();

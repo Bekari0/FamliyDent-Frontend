@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../../lib/published-content";
 import { Heading, Reveal, RevealGroup, RevealItem, Text } from "@/ui-kit";
 import { Minus, Plus } from "lucide-react";
 import { AnimatePresence, m as motion } from "motion/react";
@@ -6,7 +7,7 @@ import { getFaqItems } from "../../lib/data/faq";
 import type { FaqItem } from "../../lib/data/types";
 
 export function HomeFaqSection() {
-  const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>(usePublishedContent("faq") ?? []);
   const [openId, setOpenId] = useState<string | null>("faq-1");
 
   useEffect(() => {
@@ -48,6 +49,19 @@ export function HomeFaqSection() {
             const isOpen = openId === faq.id;
             const contentId = `faq-content-${faq.id}`;
             const buttonId = `faq-trigger-${faq.id}`;
+
+            if (typeof document === "undefined") {
+              return (
+                <details key={faq.id} className="py-5" open={isOpen}>
+                  <summary className="type-body-sm cursor-pointer rounded-lg p-1 text-ink">
+                    {faq.question}
+                  </summary>
+                  <Text variant="body-sm" className="pt-3 pb-1 text-muted max-w-3xl pr-8">
+                    {faq.answer}
+                  </Text>
+                </details>
+              );
+            }
 
             return (
               <RevealItem key={faq.id} className="py-5">

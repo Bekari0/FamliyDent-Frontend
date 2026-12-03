@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../lib/published-content";
 import {
   Container,
   Heading,
@@ -121,7 +122,7 @@ function GoogleSourceCard({
 }
 
 export function ReviewsPage() {
-  const [reviews, setReviews] = useState<PatientReview[]>([]);
+  const [reviews, setReviews] = useState<PatientReview[]>(usePublishedContent("reviews") ?? []);
   const [activeFilter, setActiveFilter] = useState<ReviewFilter>("all");
 
   useEffect(() => {

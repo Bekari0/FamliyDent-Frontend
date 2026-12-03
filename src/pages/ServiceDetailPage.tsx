@@ -13,9 +13,9 @@ import { m as motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getContent } from "../lib/api";
-import { mediaUrl } from "../lib/media";
+import { usePublishedContent } from "../lib/published-content";
 import { PageHead } from "../components/shared/page-head";
-import { seoOrigin } from "../lib/seo";
+import { serviceMetadata } from "../lib/seo";
 import type { Service } from "../lib/data/types";
 import { ServiceTile } from "./ServicesPage";
 import "./service-detail-page.css";
@@ -29,8 +29,9 @@ interface ServiceDetailPageProps {
 export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
   const { slug } = useParams();
   const reduceMotion = useReducedMotion();
-  const [services, setServices] = useState<Service[]>([]);
-  const [state, setState] = useState<"loading" | "ready" | "offline">("loading");
+  const published = usePublishedContent("services");
+  const [services, setServices] = useState<Service[]>(published ?? []);
+  const [state, setState] = useState<"loading" | "ready" | "offline">(published ? "ready" : "loading");
   const index = services.findIndex((item) => item.slug === slug);
   const service = index >= 0 ? services[index] : null;
 
@@ -41,10 +42,10 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
       setServices(data);
       setState("ready");
     }, () => {
-      if (active) setState("offline");
+      if (active && !published) setState("offline");
     });
     return () => { active = false; };
-  }, []);
+  }, [published]);
 
   if (state === "loading")
     return (
@@ -80,7 +81,6 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
       </div>
     );
 
-  const canonicalPath = `/services/${encodeURIComponent(service.slug)}`;
   const related = [1, 2, 3].slice(0, services.length - 1).map(
     (offset) => services[(index + offset) % services.length],
   );
@@ -88,11 +88,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
 
   return (
     <div className="service-detail">
-      <PageHead section="/services" label={service.title}
-        page={{ title: `${service.title} — Family Dent`, description: service.description, canonicalPath, image: mediaUrl(service.image) }}
-        schema={[{ "@type": "Service", name: service.title, description: service.description,
-          url: `${seoOrigin}${canonicalPath}`, provider: { "@id": `${seoOrigin}/#clinic` } }]}
-      />
+      <PageHead page={serviceMetadata(service)} />
       <section
         className="service-detail-hero"
         data-ui-scheme="inverse"

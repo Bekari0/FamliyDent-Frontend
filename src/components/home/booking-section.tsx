@@ -178,6 +178,8 @@ export function BookingSection() {
               </div>
             ) : (
               <form
+                method="post"
+                inert={typeof document === "undefined"}
                 onSubmit={handleSubmit}
                 noValidate
                 aria-busy={isSubmitting}

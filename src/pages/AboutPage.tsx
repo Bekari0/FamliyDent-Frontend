@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../lib/published-content";
 import { MediaVideo } from "../components/shared/media";
 import { Container, Reveal, RevealGroup, RevealHeading, Text } from "@/ui-kit";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -31,7 +32,7 @@ const clinicValues = [
 ] as const;
 
 export function AboutPage() {
-  const [spaces, setSpaces] = useState<ClinicSpace[]>([]);
+  const [spaces, setSpaces] = useState<ClinicSpace[]>(usePublishedContent("clinicSpaces") ?? []);
   const [activeValueIndex, setActiveValueIndex] = useState(0);
 
   useEffect(() => {

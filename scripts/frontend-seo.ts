@@ -1,9 +1,13 @@
+import type {} from "vite/types/metadata.d.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Plugin } from "vite";
+import { createServer, type InlineConfig, type Plugin } from "vite";
 import { normalizeApiBaseUrl } from "../src/lib/api-url";
-import { aliases, clinicSchema, dynamicSections, metadataForPath, missingPage, pages, SITE_NAME, type PageMetadata } from "../src/lib/seo";
+import { aliases, dynamicSections, metadataForPath, missingPage, pages, pageSchema, SITE_NAME, type PageMetadata } from "../src/lib/seo";
 import { resolveMediaSource } from "../backend/src/lib/media-policy";
+import { contentForPage, fetchPublishedContent } from "./public-seo-content";
+import type { PublicPageName } from "../src/App";
+import type { Doctor } from "../src/lib/data/types";
 import { MEDIA_MANIFEST } from "../backend/src/lib/media-manifest";
 
 export function seoSettings(site: string, optIn: boolean, netlify: boolean, context?: string) {
@@ -19,29 +23,9 @@ const escape = (text: string) => text.replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
-export type PublishedPages = Record<string, PageMetadata>;
-export async function publishedPages(file?: string): Promise<PublishedPages> {
-  if (!file) return {};
-  const input: unknown = JSON.parse(await readFile(file, "utf8"));
-  if (!Array.isArray(input) || input.length > 1000)
-    throw new Error("SEO_PUBLISHED_PAGES_FILE must be an array of up to 1000 public routes");
-  const result: PublishedPages = {};
-  for (const entry of input) {
-    if (!entry || typeof entry !== "object" || typeof entry.path !== "string" ||
-        !/^\/(?:services|blog)\/[a-z\d]+(?:-[a-z\d]+)*$/.test(entry.path) ||
-        typeof entry.title !== "string" || !entry.title.trim() || entry.title.length > 180 ||
-        typeof entry.description !== "string" || !entry.description.trim() || entry.description.length > 600 ||
-        Object.hasOwn(result, entry.path))
-      throw new Error("Invalid or duplicate published SEO route");
-    result[entry.path] = {
-      title: entry.title.trim(), description: entry.description.trim(),
-      canonicalPath: entry.path, type: entry.path.startsWith("/blog/") ? "article" : "website",
-    };
-  }
-  return result;
-}
-
-export function seoHtml(html: string, page: PageMetadata, settings: ReturnType<typeof seoSettings>, image?: string, performanceTags: string[] = []) {
+export function seoHtml(html: string, page: PageMetadata, settings: ReturnType<typeof seoSettings>, image?: string, performanceTags: string[] = [], doctors?: readonly Doctor[]) {
+  image = page.image ?? image;
+  const graph = pageSchema(page, settings.origin, doctors);
   const canonical = settings.origin && page.canonicalPath && new URL(page.canonicalPath, settings.origin).href;
   const meta = (attr: string, key: string, value: string) => `<meta ${attr}="${key}" content="${escape(value)}">`;
   const social: Record<string, string> = {
@@ -58,8 +42,8 @@ export function seoHtml(html: string, page: PageMetadata, settings: ReturnType<t
     meta("name", "twitter:card", image ? "summary_large_image" : "summary"),
     meta("name", "twitter:title", page.title), meta("name", "twitter:description", page.description),
     ...(image ? [meta("name", "twitter:image", image)] : []),
-    ...(settings.origin && ["/", "/about", "/contacts"].includes(page.canonicalPath ?? "") ? [
-      `<script id="page-schema" type="application/ld+json">${json({ "@context": "https://schema.org", "@graph": clinicSchema(settings.origin) })}</script>`,
+    ...(graph.length ? [
+      `<script id="page-schema" type="application/ld+json">${json({ "@context": "https://schema.org", "@graph": graph })}</script>`,
     ] : []),
     ...performanceTags,
   ];
@@ -67,7 +51,7 @@ export function seoHtml(html: string, page: PageMetadata, settings: ReturnType<t
     .replace("</head>", () => `  ${tags.join("\n    ")}\n  </head>`);
 }
 
-const pageChunks: Record<string, string> = {
+const pageChunks: Record<string, PublicPageName> = {
   "/": "HomePage", "/doctors": "DoctorsPage", "/about": "AboutPage", "/results": "ResultsPage",
   "/tourism": "TourismPage", "/services": "ServicesPage", "/pricing": "ServicesPage",
   "/reviews": "ReviewsPage", "/blog": "BlogPage", "/contacts": "ContactsPage",
@@ -77,27 +61,57 @@ export function seoRedirects(settings: ReturnType<typeof seoSettings>) {
   return [
     ...(settings.index ? [`https://familydent.netlify.app/*  ${settings.origin}/:splat  301!`] : []),
     ...Object.entries(aliases).map(([from, to]) => `${from}  ${to}  301`),
-    ...dynamicSections.map(section => `${section}/:slug  ${section}-detail.html  200`),
   ];
 }
 
-export function frontendSeoPlugin(settings: ReturnType<typeof seoSettings>, published: PublishedPages, image: string, mediaBase: string): Plugin {
+const detailChunks: Record<(typeof dynamicSections)[number], PublicPageName> = {
+  "/services": "ServiceDetailPage", "/doctors": "DoctorDetailPage", "/blog": "BlogPostPage",
+};
+
+export function frontendSeoPlugin(
+  settings: ReturnType<typeof seoSettings>,
+  { apiOrigin, image, mediaBase, renderer }: {
+    apiOrigin: string;
+    image: string;
+    mediaBase: string;
+    renderer: InlineConfig;
+  },
+): Plugin {
   return {
-    name: "familydent-page-metadata",
+    name: "familydent-public-html",
     async writeBundle(output, bundle) {
       const dir = output.dir!;
       const index = await readFile(path.join(dir, "index.html"), "utf8");
       const assets = Object.values(bundle);
+      const pageStyles = (chunkName?: string) => {
+        const styles = new Set<string>();
+        const visited = new Set<string>();
+        function collect(file: string) {
+          if (visited.has(file)) return;
+          visited.add(file);
+          const chunk = bundle[file];
+          if (chunk?.type !== "chunk") return;
+          chunk.imports.forEach(collect);
+          chunk.viteMetadata?.importedCss.forEach(css => styles.add(css));
+        }
+        const entry = assets.find(asset => asset.type === "chunk" && asset.name === chunkName);
+        if (entry) collect(entry.fileName);
+        return [...styles].filter(css => !index.includes('href="/' + css + '"'));
+      };
       const headingFont = assets.find(asset => /^assets\/roboto-serif-cyrillic-400-700-.*\.woff2$/.test(asset.fileName));
       const heroSources: Record<string, string> = {
         "/services": "/images/services/DSC08274.webp",
         "/pricing": "/images/services/DSC08274.webp",
         "/tourism": "/images/tourism/hero-dushanbe.jpg",
       };
-      async function write(page: PageMetadata, route: string, chunkName?: string) {
+      async function write(page: PageMetadata, route: string, chunkName?: string,
+        { body, doctors }: { body?: string; doctors?: Doctor[] } = {}) {
         const file = path.join(dir, route);
         const entry = assets.find(asset => asset.type === "chunk" && asset.name === chunkName);
         const preloads = entry ? [`<link rel="modulepreload" href="/${escape(entry.fileName)}">`] : [];
+        if (body)
+          for (const css of pageStyles(chunkName))
+            preloads.push('<link rel="stylesheet" href="/' + escape(css) + '">');
         if (headingFont)
           preloads.push(`<link rel="preload" href="/${escape(headingFont.fileName)}" as="font" type="font/woff2" crossorigin>`);
         const hero = heroSources[page.canonicalPath ?? ""];
@@ -106,22 +120,50 @@ export function frontendSeoPlugin(settings: ReturnType<typeof seoSettings>, publ
           if (href && !href.startsWith("data:"))
             preloads.push(`<link rel="preload" href="${escape(href)}" as="image" fetchpriority="high">`);
         }
+        const template = body ? index.replace('<div id="root"></div>', () => body) : index;
         await mkdir(path.dirname(file), { recursive: true });
-        await writeFile(file, seoHtml(index, page, settings, image, preloads));
+        await writeFile(file, seoHtml(template, page, settings, image, preloads, doctors));
       }
-      const entries = [
-        ...Object.keys(pages).map(route => [route, metadataForPath(route)] as const),
-        ...Object.entries(published),
-      ];
-      await Promise.all([
-        ...entries.map(([route, page]) => {
-          const chunk = pageChunks[route] ?? (route.startsWith("/services/") ? "ServiceDetailPage" : "BlogPostPage");
-          return write(page, route === "/" ? "index.html" : `.${route}/index.html`, chunk);
-        }),
-        ...dynamicSections.map(section => write(pages[section], `.${section}-detail.html`,
-          section === "/services" ? "ServiceDetailPage" : "BlogPostPage")),
-        write(missingPage, "404.html", "NotFoundPage"),
-      ]);
+      const entries: [string, PageMetadata][] = Object.keys(pages).map(route => [route, metadataForPath(route)]);
+      if (apiOrigin) {
+        const published = await fetchPublishedContent(apiOrigin);
+        const server = await createServer({
+          ...renderer,
+          configFile: false,
+          optimizeDeps: { noDiscovery: true, include: [] },
+          ssr: {
+            noExternal: ["react-router-dom", "react-router"],
+            resolve: { conditions: ["module-sync", "node", "production"] },
+          },
+          server: { middlewareMode: true, ws: false, watch: null },
+        });
+        try {
+          const { renderPublicPage, doctorMetadata, serviceMetadata, articleMetadata } =
+            await server.ssrLoadModule("/scripts/prerender-app.tsx") as typeof import("./prerender-app");
+          for (const page of [
+            ...published.collections.doctors!.map(doctorMetadata),
+            ...published.collections.services!.map(serviceMetadata),
+            ...published.collections.blogPosts!.map(articleMetadata),
+          ]) entries.push([page.canonicalPath!, page]);
+          for (const [route, page] of [...entries, ["/404", missingPage] as const]) {
+            const content = contentForPage(published, route);
+            const chunk = pageChunks[route] ?? (page.detail ? detailChunks[page.detail.section] : "NotFoundPage");
+            const html = await renderPublicPage(route, chunk, content);
+            const body = '<div id="root" data-page="' + chunk + '">' + html + '</div>\n' +
+              '<script id="published-content" type="application/json">' + json(content) + '</script>';
+            const file = route === "/404" ? "404.html" : route === "/" ? "index.html" : `.${route}/index.html`;
+            await write(page, file, chunk, { body, doctors: route === "/doctors" ? content.collections.doctors : undefined });
+          }
+        } finally {
+          await server.close();
+        }
+      } else {
+        for (const [route, page] of entries)
+          await write(page, route === "/" ? "index.html" : `.${route}/index.html`, pageChunks[route]);
+        for (const section of dynamicSections)
+          await write(pages[section], `.${section}-detail.html`, detailChunks[section]);
+        await write(missingPage, "404.html", "NotFoundPage");
+      }
       const robots = ["User-agent: *", "Allow: /", "Disallow: /api/", "Allow: /api/content/"];
       if (settings.index) {
         robots.push(`Sitemap: ${settings.origin}/sitemap.xml`);

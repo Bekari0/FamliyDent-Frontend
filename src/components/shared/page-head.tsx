@@ -1,13 +1,8 @@
 import { useEffect, useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { breadcrumbs, clinicSchema, defaultSocialImage, indexingEnabled, metadataForPath, seoOrigin, SITE_NAME, type PageMetadata } from "../../lib/seo";
+import { defaultSocialImage, indexingEnabled, metadataForPath, pageSchema, seoOrigin, SITE_NAME, type PageMetadata } from "../../lib/seo";
 
-type Schema = Record<string, unknown>[];
-const labels: Record<string, string> = {
-  "/": "Главная", "/doctors": "Врачи", "/about": "О клинике", "/results": "Результаты",
-  "/tourism": "Стоматологический туризм", "/services": "Услуги", "/reviews": "Отзывы",
-  "/blog": "Блог", "/contacts": "Контакты",
-};
+import type { Doctor } from "../../lib/data/types";
 
 function setHeadElement<K extends keyof HTMLElementTagNameMap>(
   tag: K, identity: Record<string, string>, attributes?: Record<string, string>,
@@ -24,7 +19,8 @@ function setHeadElement<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-function updateHead(page: PageMetadata, graph: Schema = []) {
+function updateHead(page: PageMetadata, doctors?: readonly Doctor[]) {
+  const graph = pageSchema(page, seoOrigin, doctors);
   document.title = page.title;
   const canonical = seoOrigin && page.canonicalPath && new URL(page.canonicalPath, seoOrigin).href;
   const index = indexingEnabled && location.origin === seoOrigin && !page.noindex;
@@ -51,32 +47,14 @@ function updateHead(page: PageMetadata, graph: Schema = []) {
 export function RouteHead() {
   const { pathname } = useLocation();
   useLayoutEffect(() => {
-    const page = metadataForPath(pathname);
-    const path = page.canonicalPath;
-    const graph = seoOrigin && path ? [
-      ...(["/", "/about", "/contacts"].includes(path) ? clinicSchema(seoOrigin) : []),
-      ...(path === "/" ? [] : [breadcrumbs(seoOrigin, [["Главная", "/"], [labels[path], path]])]),
-    ] : [];
-    updateHead(page, graph);
+    updateHead(metadataForPath(pathname));
   }, [pathname]);
   return null;
 }
 
-export function PageHead({ page, section, label, schema = [] }: {
-  page: PageMetadata;
-  section?: "/blog" | "/services";
-  label?: string;
-  schema?: Schema;
-}) {
+export function PageHead({ page, doctors }: { page: PageMetadata; doctors?: readonly Doctor[] }) {
   useEffect(() => {
-    const path = page.canonicalPath;
-    const graph = seoOrigin && path && label ? [
-      breadcrumbs(seoOrigin, section
-        ? [["Главная", "/"], [labels[section], section], [label, path]]
-        : [["Главная", "/"], [label, path]]),
-      ...schema,
-    ] : [];
-    updateHead(page, graph);
-  }, [page, section, label, schema]);
+    updateHead(page, doctors);
+  }, [page, doctors]);
   return null;
 }

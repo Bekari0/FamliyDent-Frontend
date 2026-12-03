@@ -1,7 +1,7 @@
 import type { Plugin } from "vite";
 import { normalizeApiBaseUrl } from "../src/lib/api-url";
 
-/** _redirects is evaluated before netlify.toml's SPA rewrite. Never redirect API to HTML. */
+/** API rules precede frontend redirects. */
 export function netlifyApiRedirects(upstream: string): string {
   const origin = normalizeApiBaseUrl(upstream);
   if (!origin.startsWith("https://"))

@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../lib/published-content";
 import { MediaImage } from "../components/shared/media";
 import {
   Button,
@@ -72,7 +73,7 @@ const treatmentSteps = [
 
 export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
   const reduceMotion = useReducedMotion();
-  const [services, setServices] = useState<Service[]>([]);
+  const [services, setServices] = useState<Service[]>(usePublishedContent("services") ?? []);
   useEffect(() => {
     void getServices().then(setServices);
   }, []);

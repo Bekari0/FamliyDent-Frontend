@@ -1,3 +1,4 @@
+import { usePublishedContent } from "../../lib/published-content";
 import {
   Container,
   Heading,
@@ -14,7 +15,7 @@ import type { TreatmentCase } from "../../lib/data/types";
 import { BeforeAfterSlider } from "../results/before-after-slider";
 
 export function TreatmentResultsSection() {
-  const [cases, setCases] = useState<TreatmentCase[]>([]);
+  const [cases, setCases] = useState<TreatmentCase[]>(usePublishedContent("treatmentCases") ?? []);
 
   useEffect(() => {
     async function load() {
