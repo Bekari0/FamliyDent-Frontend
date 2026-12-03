@@ -153,7 +153,7 @@ export function authRoutes(
       path: "/",
       httpOnly: true,
       secure: config.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: config.SESSION_SAME_SITE,
     });
     response.json({ ok: true });
   });

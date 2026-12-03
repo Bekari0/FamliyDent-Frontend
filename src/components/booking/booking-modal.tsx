@@ -47,6 +47,7 @@ export function BookingModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!phone || !name) return;
     setIsSubmitting(true);
     setSubmitError("");

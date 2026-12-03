@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -11,6 +11,12 @@ export default defineConfig({
   retries: 0,
   timeout: 45_000,
   reporter: "list",
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    { name: "firefox", use: { browserName: "firefox" } },
+    { name: "webkit", use: { browserName: "webkit" } },
+    { name: "mobile", testMatch: "fullstack.spec.ts", use: { ...devices["iPhone 13"], browserName: "webkit" } },
+  ],
   use: {
     baseURL: "http://127.0.0.1:4173",
     reducedMotion: "reduce",
@@ -18,8 +24,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+    command: "node --import tsx tests/browser/server.ts",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: false,
+    timeout: 120_000,
   },
 });

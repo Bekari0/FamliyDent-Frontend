@@ -21,7 +21,11 @@ function useMediaCandidate(source: string | undefined, image: boolean) {
   return {
     current: candidates[Math.min(index, candidates.length - 1)],
     exhausted: candidates.length > 0 && index >= candidates.length,
-    advance: () => setFailure((previous) => ({ identity, index: (previous.identity === identity ? previous.index : 0) + 1 })),
+    advance: () => setFailure((previous) => {
+      // The DOM event and cached-failure check may report the same candidate.
+      if (previous.identity !== identity || previous.index !== index) return previous;
+      return { identity, index: index + 1 };
+    }),
     hasNext: index + 1 < candidates.length,
   };
 }
@@ -29,7 +33,14 @@ function useMediaCandidate(source: string | undefined, image: boolean) {
 export const MediaImage = forwardRef<HTMLImageElement, ImgHTMLAttributes<HTMLImageElement>>(
   function MediaImage({ src, onError, ...props }, ref) {
     const state = useMediaCandidate(src, true);
-    return <img {...props} ref={ref} src={state.current} onError={(event) => {
+    const elementRef = useRef<HTMLImageElement>(null);
+    useImperativeHandle(ref, () => elementRef.current!);
+    useEffect(() => {
+      // A cached failure may complete before React attaches the error listener (WebKit).
+      const element = elementRef.current;
+      if (element?.complete && !element.naturalWidth && state.hasNext) state.advance();
+    }, [state.current]);
+    return <img {...props} ref={elementRef} src={state.current} onError={(event) => {
       if (state.hasNext) state.advance();
       else onError?.(event);
     }} />;

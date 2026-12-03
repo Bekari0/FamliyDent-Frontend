@@ -123,7 +123,8 @@ export function createApp({
       response.status(503).json({ ok: false });
     }
   });
-  app.use("/api", (_request, _response, next) => {
+  app.use("/api", (_request, response, next) => {
+    response.set("Cache-Control", "no-store");
     if (connection.readyState !== 1)
       throw new HttpError(503, "DEPENDENCY_UNAVAILABLE", "Сервис временно недоступен");
     next();
@@ -161,10 +162,7 @@ export function createApp({
     }
     next();
   });
-  app.use("/api", auth.optional, auth.csrf, (_request, response, next) => {
-    response.set("Cache-Control", "no-store");
-    next();
-  });
+  app.use("/api", auth.optional, auth.csrf);
   app.use("/api/auth", authRoutes(models, config, auth));
   app.get("/api/content/:type", async (request, response) => {
     const type = String(request.params.type);
@@ -177,7 +175,7 @@ export function createApp({
       fallbacks,
     });
     response
-      .set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+      .set("Cache-Control", response.hasHeader("Set-Cookie") ? "no-store" : "public, max-age=30, stale-while-revalidate=60")
       .json({ data, mediaFallbacks: Object.fromEntries(fallbacks) });
   });
   app.use("/api", applicationRoutes(connection, models, config, auth));
