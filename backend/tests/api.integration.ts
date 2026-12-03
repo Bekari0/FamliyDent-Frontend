@@ -488,6 +488,8 @@ describe(
         { ...booking, preferredDate: "2026-02-30" },
         { ...booking, phone: { $ne: null } },
         { ...booking, phone: "+ (---)" },
+        { ...booking, phone: "+992+000000000" },
+        { ...booking, phone: "+992\n000000000" },
         { ...booking, name: "   " },
       ]) {
         await request(app)
@@ -496,6 +498,11 @@ describe(
           .send(payload)
           .expect(400);
       }
+      const privateKey = "fixture-contact@example.org";
+      const invalid = await request(app).post("/api/bookings").set("Origin", origin)
+        .send({ ...booking, [privateKey]: "fixture-private-value" }).expect(400);
+      assert.ok(!invalid.text.includes(privateKey));
+      assert.ok(!invalid.text.includes("fixture-private-value"));
       await request(app)
         .post("/api/bookings")
         .send({ message: "a".repeat(70_000) })
@@ -513,6 +520,7 @@ describe(
       assert.equal(record!.preferredDate.toISOString(), "2028-02-29T00:00:00.000Z");
       assert.equal(record!.doctor, undefined);
       assert.equal(record!.service, undefined);
+      assert.equal(record!.requestIp, undefined);
     });
 
     test("tourism requests use the same atomic delivery pipeline", async () => {
@@ -849,11 +857,40 @@ describe(
       assert.ok(!JSON.stringify(buckets).includes("192.0.2."));
     });
 
+    test("malformed addresses from a trusted proxy share the socket rate limit", async () => {
+      const app = createApp({ config: { ...config, TRUST_PROXY: "127.0.0.1/32,::1/128" }, connection }).app;
+      const send = (address: string) => request(app).post("/api/auth/login")
+        .set("X-Forwarded-For", address)
+        .set("Forwarded", "for=198.51.100.1")
+        .send({ email: "invalid", password: "x" });
+      for (let i = 0; i < 15; i++) await send("invalid-address-" + i).expect(400);
+      await send("invalid-address-extra").expect(429);
+      const buckets = await models.rate_limits.countDocuments({ _id: /^auth:/ });
+      assert.equal(buckets, 1);
+    });
+
+    test("published content uses its own rate limit and keeps request quotas out of the cache", async () => {
+      const app = createApp({ config, connection }).app;
+      const content = await request(app).get("/api/content/doctors").expect(200);
+      assert.match(content.headers["cache-control"], /^public/);
+      assert.equal(content.headers["ratelimit"], undefined);
+      assert.equal(content.headers["ratelimit-policy"], undefined);
+      await request(app).get("/api/admin/applications").expect(401);
+      const buckets = await models.rate_limits.find().lean();
+      assert.equal(buckets.length, 2);
+      assert.ok(buckets.some(bucket => bucket._id.startsWith("content:")));
+      assert.ok(buckets.some(bucket => bucket._id.startsWith("global:")));
+    });
+
     test("trusted proxy chain separates real clients and stops at the first untrusted hop", async () => {
       const app = createApp({ config: { ...config, TRUST_PROXY: "127.0.0.1/32,::1/128,192.0.2.10/32" }, connection }).app;
       const send = (forwarded: string) => request(app).post("/api/auth/login")
         .set("X-Forwarded-For", forwarded).send({ email: "invalid", password: "x" });
-      for (let i = 0; i < 15; i++) await send(`203.0.113.${i}, 198.51.100.1, 192.0.2.10`).expect(400);
+      const first = await send("203.0.113.0, 198.51.100.1, 192.0.2.10").expect(400);
+      const plainHash = Buffer.from(sha256("198.51.100.1").slice(0, 12)).toString("base64");
+      assert.ok(first.headers["ratelimit-policy"]);
+      assert.ok(!first.headers["ratelimit-policy"].includes(plainHash));
+      for (let i = 1; i < 15; i++) await send(`203.0.113.${i}, 198.51.100.1, 192.0.2.10`).expect(400);
       await send("203.0.113.200, 198.51.100.1, 192.0.2.10").expect(429);
       await send("198.51.100.2, 192.0.2.10").expect(400);
       // IPv6 privacy addresses in the same /56 cannot rotate out of the limit.
