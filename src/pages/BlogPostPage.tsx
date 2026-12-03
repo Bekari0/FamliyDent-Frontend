@@ -39,7 +39,7 @@ export function BlogPostPage() {
           to="/blog"
           className="text-brand-text hover:underline flex items-center gap-2"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
           <span>Вернуться к блогу</span>
         </Link>
       </div>
@@ -47,7 +47,7 @@ export function BlogPostPage() {
   }
 
   return (
-    <div
+    <article
       className="w-full flex flex-col min-h-screen bg-paper text-ink"
       data-ui-scheme="default"
     >
@@ -63,7 +63,7 @@ export function BlogPostPage() {
           to="/blog"
           className="type-caption inline-flex items-center gap-2 text-brand-text hover:text-brand-text/80 transition-colors mb-6"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
           <span>Вернуться ко всем статьям</span>
         </Link>
 
@@ -87,6 +87,6 @@ export function BlogPostPage() {
           <Text variant="body">{post.content}</Text>
         </Reveal>
       </div>
-    </div>
+    </article>
   );
 }

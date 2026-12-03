@@ -40,7 +40,7 @@ test("same-origin public forms retry a lost receipt without consulting an accoun
   expect(receipts[0]).toBe(receipts[1]);
 
   await openPage(page, "/tourism");
-  const tourism = page.locator("form.tourism-form").first();
+  const tourism = page.getByRole("form", { name: "Заявка на консультацию" });
   await tourism.locator('[name="name"]').fill(patient.name);
   await tourism.locator('[name="email"]').fill(patient.email);
   await tourism.locator('[name="phone"]').fill("+992000000008");

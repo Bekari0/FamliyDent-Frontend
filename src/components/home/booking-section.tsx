@@ -183,10 +183,11 @@ export function BookingSection() {
                 onSubmit={handleSubmit}
                 noValidate
                 aria-busy={isSubmitting}
+                aria-labelledby="booking-form-title"
                 className="flex flex-col gap-5 sm:gap-6"
               >
                 <div>
-                  <Heading level={3} className="text-ink mb-2">
+                  <Heading level={3} id="booking-form-title" className="text-ink mb-2">
                     Забронировать приём
                   </Heading>
                   <Text variant="body-sm" className="text-muted">
