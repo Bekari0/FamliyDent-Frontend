@@ -1,6 +1,3 @@
-import type { PatientReview } from "./types";
-import { loadContent } from "../api";
-
 export const reviewSourceLinks = {
   yandex:
     "https://yandex.ru/maps/org/femili_dent/16415187433/reviews/?ll=68.804420%2C38.563485&tab=reviews&z=16.54",
@@ -25,8 +22,3 @@ export const googleReviewSources = [
     href: reviewSourceLinks.googleFamilyDent2,
   },
 ] as const;
-
-
-export async function getPatientReviews(): Promise<PatientReview[]> {
-  return loadContent<PatientReview>("reviews");
-}

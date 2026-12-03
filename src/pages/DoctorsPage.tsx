@@ -1,10 +1,9 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
 import { DoctorCard } from "../components/team/doctor-card";
 import { DoctorProfileDialog } from "../components/team/doctor-profile-dialog";
-import { getDoctors } from "../lib/data/doctors";
 import type { Doctor } from "../lib/data/types";
 import { PageHead } from "../components/shared/page-head";
 import { metadataForPath } from "../lib/seo";
@@ -43,14 +42,14 @@ const specialtyFilters = [
 
 export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
-  const [doctors, setDoctors] = useState<Doctor[]>(usePublishedContent("doctors") ?? []);
+  const { data: doctors, status } = usePublicContent("doctors");
   const [specialty, setSpecialty] = useState("all");
   const [branch, setBranch] = useState("all");
   const filteredDoctors = useMemo(() => {
     const selectedSpecialty = specialtyFilters.find(
       (item) => item.value === specialty,
     );
-    return doctors.filter((doctor) => {
+    return (doctors ?? []).filter((doctor) => {
       const searchable =
         `${doctor.specialty} ${doctor.specialties.join(" ")}`.toLocaleLowerCase(
           "ru",
@@ -64,10 +63,6 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
       return matchesSpecialty && matchesBranch;
     });
   }, [branch, doctors, specialty]);
-  useEffect(() => {
-    void getDoctors().then(setDoctors);
-  }, []);
-
   return (
     <div
       className="flex min-h-screen w-full flex-col bg-ink text-paper"
@@ -140,7 +135,8 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
           </div>
 
           <Text variant="body-sm" className="text-paper/65" role="status">
-            Найдено специалистов: {filteredDoctors.length}
+            {doctors ? "Найдено специалистов: " + filteredDoctors.length
+              : status === "offline" ? "Не удалось загрузить список врачей" : "Загрузка списка врачей…"}
           </Text>
 
           {filteredDoctors.length > 0 ? (
@@ -155,7 +151,7 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
                 />
               ))}
             </RevealGroup>
-          ) : (
+          ) : doctors && (
             <Text
               variant="body"
               className="border-y border-paper/15 py-10 text-paper/70"

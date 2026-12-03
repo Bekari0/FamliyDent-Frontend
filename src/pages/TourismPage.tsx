@@ -1,4 +1,4 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { MediaImage } from "../components/shared/media";
 import {
   Button,
@@ -29,13 +29,6 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { getServices } from "../lib/data/services";
-import {
-  getTourismComparison,
-  getTourismPackages,
-  getTourismPlaces,
-  getTourismRoadmap,
-} from "../lib/data/tourism";
 import type { Service } from "../lib/data/types";
 import { ApiError, createTourismConsultation } from "../lib/api";
 import { tourismInput } from "../../backend/src/lib/form-input";
@@ -373,21 +366,12 @@ export function TourismPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [slidesPaused, setSlidesPaused] = useState(false);
-  const publishedServices = usePublishedContent("services");
-  const [services, setServices] = useState<Service[]>(publishedServices ?? []);
-  const [servicesLoading, setServicesLoading] = useState(!publishedServices);
-  const [comparison, setComparison] = useState<
-    Awaited<ReturnType<typeof getTourismComparison>>
-  >(usePublishedContent("tourismComparison") ?? []);
-  const [packages, setPackages] = useState<
-    Awaited<ReturnType<typeof getTourismPackages>>
-  >(usePublishedContent("tourismPackages") ?? []);
-  const [places, setPlaces] = useState<
-    Awaited<ReturnType<typeof getTourismPlaces>>
-  >(usePublishedContent("tourismPlaces") ?? []);
-  const [roadmap, setRoadmap] = useState<
-    Awaited<ReturnType<typeof getTourismRoadmap>>
-  >(usePublishedContent("tourismRoadmap") ?? []);
+  const { data: services = [], status: servicesStatus } = usePublicContent("services");
+  const servicesLoading = servicesStatus === "loading";
+  const { data: comparison = [] } = usePublicContent("tourismComparison");
+  const { data: packages = [] } = usePublicContent("tourismPackages");
+  const { data: places = [] } = usePublicContent("tourismPlaces");
+  const { data: roadmap = [] } = usePublicContent("tourismRoadmap");
   const heroRef = useRef<HTMLElement>(null);
   const roadmapRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
@@ -415,28 +399,6 @@ export function TourismPage() {
     );
     return () => window.clearInterval(interval);
   }, [reduceMotion, slidesPaused]);
-
-  useEffect(() => {
-    void getServices().then(setServices).finally(() => setServicesLoading(false));
-    void Promise.all([
-      getTourismComparison(),
-      getTourismPackages(),
-      getTourismPlaces(),
-      getTourismRoadmap(),
-    ]).then(
-      ([
-        nextComparison,
-        nextPackages,
-        nextPlaces,
-        nextRoadmap,
-      ]) => {
-        setComparison(nextComparison);
-        setPackages(nextPackages);
-        setPlaces(nextPlaces);
-        setRoadmap(nextRoadmap);
-      },
-    );
-  }, []);
 
   return (
     <div className="tourism-page">

@@ -1,36 +1,19 @@
 import { MediaImage } from "../components/shared/media";
 import { Reveal, RevealHeading, Text } from "@/ui-kit";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
-import { getContent } from "../lib/api";
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { articleMetadata } from "../lib/seo";
 import { PageHead } from "../components/shared/page-head";
-import type { BlogPost } from "../lib/data/types";
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
-  const published = usePublishedContent("blogPosts");
-  const [loaded, setResult] = useState<{ slug: string | undefined; post?: BlogPost; offline?: boolean }>();
-  const result = loaded?.slug === slug && !loaded?.offline ? loaded
-    : published ? { slug, post: published.find(post => post.slug === slug), offline: loaded?.offline }
-    : loaded;
+  const { data: posts, status } = usePublicContent("blogPosts");
+  const post = posts?.find(item => item.slug === slug);
+  const offline = status === "offline";
 
-  useEffect(() => {
-    let cancelled = false;
-    void getContent<BlogPost>("blogPosts").then(posts => {
-      if (!cancelled) setResult({ slug, post: posts.find(post => post.slug === slug) });
-    }, () => {
-      if (!cancelled) setResult({ slug, offline: true });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [slug]);
-
-  if (!result || result.slug !== slug) {
+  if (!post && (status === "loading" || status === "snapshot")) {
     return (
       <div className="page-container section-space min-h-screen" role="status">
         Загрузка статьи…
@@ -38,7 +21,6 @@ export function BlogPostPage() {
     );
   }
 
-  const { post, offline } = result;
   if (!post) {
     return (
       <div

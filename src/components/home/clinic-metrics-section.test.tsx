@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { ClinicMetricsSection } from "./clinic-metrics-section";
 
 test("renders the existing clinic video below one translucent overlay", () => {
-  const markup = renderToStaticMarkup(<ClinicMetricsSection />);
+  const markup = renderToStaticMarkup(
+    <StaticRouter location="/">
+      <ClinicMetricsSection />
+    </StaticRouter>,
+  );
 
   assert.match(
     markup,

@@ -1,4 +1,4 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { MediaImage } from "../components/shared/media";
 import {
   Button,
@@ -10,9 +10,7 @@ import {
 } from "@/ui-kit";
 import { ArrowRight, Calendar } from "lucide-react";
 import { m as motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getServices } from "../lib/data/services";
 import type { Service } from "../lib/data/types";
 import "./services-page.css";
 
@@ -73,11 +71,7 @@ const treatmentSteps = [
 
 export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
   const reduceMotion = useReducedMotion();
-  const [services, setServices] = useState<Service[]>(usePublishedContent("services") ?? []);
-  useEffect(() => {
-    void getServices().then(setServices);
-  }, []);
-
+  const { data: services = [] } = usePublicContent("services");
   return (
     <div className="services-page">
       <section
