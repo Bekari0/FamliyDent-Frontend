@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { BookingSection } from "../components/home/booking-section";
 import { ClinicMetricsSection } from "../components/home/clinic-metrics-section";
 import { FeaturedDoctorsSection } from "../components/home/featured-doctors-section";
@@ -14,10 +13,6 @@ interface HomePageProps {
 }
 
 export function HomePage({ onOpenBooking, onOpenAuth }: HomePageProps) {
-  useEffect(() => {
-    document.title = "Family Dent — Семейная стоматология в Душанбе";
-  }, []);
-
   return (
     <div
       className="w-full flex flex-col min-h-screen bg-paper text-ink"

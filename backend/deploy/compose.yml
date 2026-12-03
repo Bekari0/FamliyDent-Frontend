@@ -7,6 +7,8 @@ services:
       args:
         VITE_MEDIA_BASE_URL: ${MEDIA_BASE_URL:-}
         VITE_MEDIA_LEGACY_ORIGINS: ${MEDIA_LEGACY_ORIGINS:-}
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
+        VITE_SEO_INDEX: ${VITE_SEO_INDEX:-false}
     image: familydent-backend:${IMAGE_TAG:-local}
     env_file: ../.env
     environment:

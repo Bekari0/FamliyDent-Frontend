@@ -11,7 +11,6 @@ export function BlogPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
 
   useEffect(() => {
-    document.title = "Блог и статьи — Family Dent Душанбе";
     async function loadPosts() {
       const data = await getBlogPosts();
       setPosts(data);

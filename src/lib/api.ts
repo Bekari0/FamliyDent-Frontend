@@ -90,7 +90,21 @@ async function request<T>(path: string, init?: RequestInit, currentSession?: Ses
   return payload as T;
 }
 
+const pendingContent = new Map<string, Promise<unknown[]>>();
+
 export async function getContent<T>(type: string): Promise<T[]> {
+  const pending = pendingContent.get(type);
+  if (pending) return pending as Promise<T[]>;
+  const load = readContent<T>(type);
+  pendingContent.set(type, load);
+  try {
+    return await load;
+  } finally {
+    pendingContent.delete(type);
+  }
+}
+
+async function readContent<T>(type: string): Promise<T[]> {
   const result = await request<{ data: T[]; mediaFallbacks?: Record<string, string> }>(
     `/api/content/${encodeURIComponent(type)}`,
   );

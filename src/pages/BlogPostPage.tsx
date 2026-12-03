@@ -4,49 +4,49 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
-import { getBlogPostBySlug } from "../lib/data/blog";
+import { getContent } from "../lib/api";
+import { mediaUrl } from "../lib/media";
+import { PageHead } from "../components/shared/page-head";
 import type { BlogPost } from "../lib/data/types";
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [post, setPost] = useState<BlogPost | null>(null);
-
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<{ slug: string | undefined; post?: BlogPost; offline?: boolean }>();
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    void (slug ? getBlogPostBySlug(slug) : Promise.resolve(null)).then(
-      (found) => {
-        if (cancelled) return;
-        setPost(found);
-        setLoading(false);
-        document.title = found
-          ? `${found.title} — Блог Family Dent`
-          : "Статья не найдена — Family Dent";
-      },
-    );
+    void getContent<BlogPost>("blogPosts").then(posts => {
+      if (!cancelled) setResult({ slug, post: posts.find(post => post.slug === slug) });
+    }, () => {
+      if (!cancelled) setResult({ slug, offline: true });
+    });
     return () => {
       cancelled = true;
     };
   }, [slug]);
 
-  if (loading) {
+  if (!result || result.slug !== slug) {
     return (
-      <div className="page-container section-space" role="status">
+      <div className="page-container section-space min-h-screen" role="status">
         Загрузка статьи…
       </div>
     );
   }
 
+  const { post, offline } = result;
   if (!post) {
     return (
       <div
         className="w-full min-h-screen bg-paper text-ink flex flex-col items-center justify-center p-5"
         data-ui-scheme="default"
       >
+        {!offline && <PageHead page={{
+          title: "Статья не найдена — Family Dent",
+          description: "Вернитесь к статьям блога Family Dent.",
+          noindex: true,
+        }} />}
         <RevealHeading level={1} className="mb-4">
-          Статья не найдена
+          {offline ? "Не удалось загрузить статью" : "Статья не найдена"}
         </RevealHeading>
         <Link
           to="/blog"
@@ -64,6 +64,13 @@ export function BlogPostPage() {
       className="w-full flex flex-col min-h-screen bg-paper text-ink"
       data-ui-scheme="default"
     >
+      <PageHead section="/blog" label={post.title} page={{
+        title: `${post.title} — Блог Family Dent`,
+        description: post.excerpt,
+        canonicalPath: `/blog/${encodeURIComponent(post.slug)}`,
+        image: mediaUrl(post.image),
+        type: "article",
+      }} />
       <EditorialPageHero
         badge={post.category}
         title={post.title}

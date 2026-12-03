@@ -35,7 +35,6 @@ export function AboutPage() {
   const [activeValueIndex, setActiveValueIndex] = useState(0);
 
   useEffect(() => {
-    document.title = "О клинике — Family Dent Душанбе";
     getClinicSpaces().then(setSpaces);
   }, []);
 
@@ -110,6 +109,7 @@ export function AboutPage() {
             </RevealGroup>
             <MediaVideo
               src="/videos/about-family-dent.mp4"
+              aria-label="Видеоэкскурсия по клинике Family Dent"
               className="aspect-[9/16] w-full max-w-[min(18rem,36svh)] justify-self-center rounded-xl border border-rule bg-ink object-cover shadow-card tablet:justify-self-end"
               controls
               playsInline
@@ -172,10 +172,11 @@ export function AboutPage() {
             </div>
             <MediaVideo
               src="/videos/3d-tomography.mp4"
+              aria-label="Видео о 3D-томографии"
               className="aspect-[9/16] w-full max-w-[min(18rem,36svh)] justify-self-center rounded-xl border border-rule bg-ink object-cover shadow-card tablet:justify-self-end"
               controls
               playsInline
-              preload="metadata"
+              preload="none"
               data-ui-scheme="inverse"
             >
               Ваш браузер не поддерживает воспроизведение видео.

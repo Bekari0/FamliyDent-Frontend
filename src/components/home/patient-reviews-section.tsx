@@ -31,6 +31,7 @@ const sourceLabels: Partial<Record<PatientReview["source"], string>> = {
   google: "Google",
   yandex: "Яндекс",
   "2gis": "2ГИС",
+  video: "Видео",
 };
 
 function ReviewCard({ review }: { review: PatientReview }) {
@@ -40,19 +41,19 @@ function ReviewCard({ review }: { review: PatientReview }) {
       data-ui-scheme="default"
     >
       <div className="flex flex-col gap-4">
-        <div
+        {review.rating !== undefined && <div
           className="flex items-center gap-1"
           role="img"
-          aria-label={`${review.rating ?? 5} из 5`}
+          aria-label={`${review.rating} из 5`}
         >
-          {Array.from({ length: review.rating ?? 5 }).map((_, index) => (
+          {Array.from({ length: review.rating }).map((_, index) => (
             <Star
               key={index}
               aria-hidden="true"
               className="size-4 fill-warn text-warn"
             />
           ))}
-        </div>
+        </div>}
         <Text variant="body-sm" className="text-pretty text-ink-2">
           {review.text}
         </Text>
@@ -78,7 +79,6 @@ function ReviewCard({ review }: { review: PatientReview }) {
       href={review.sourceUrl}
       target="_blank"
       rel="noreferrer"
-      aria-label={`Отзыв ${review.authorName} на ${sourceLabels[review.source]}`}
     >
       {content}
     </a>

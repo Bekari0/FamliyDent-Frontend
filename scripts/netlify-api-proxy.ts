@@ -9,8 +9,8 @@ export function netlifyApiRedirects(upstream: string): string {
   return `/api/*  ${origin}/api/:splat  200!\n/api  ${origin}/api  200!\n`;
 }
 
-export function netlifyApiProxy(upstream: string): Plugin {
-  const source = netlifyApiRedirects(upstream);
+export function netlifyApiProxy(upstream: string, redirects: string[] = []): Plugin {
+  const source = netlifyApiRedirects(upstream) + (redirects.length ? redirects.join("\n") + "\n" : "");
   return {
     name: "netlify-same-origin-api",
     generateBundle() {

@@ -15,12 +15,14 @@ import {
   ArrowRight,
   CalendarCheck,
   ClipboardCheck,
+  Pause,
+  Play,
   Route,
   X,
 } from "lucide-react";
 import {
   AnimatePresence,
-  motion,
+  m as motion,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -369,6 +371,7 @@ function ConsultationDialog({
 export function TourismPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+  const [slidesPaused, setSlidesPaused] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = useState(true);
   const [comparison, setComparison] = useState<
@@ -400,16 +403,18 @@ export function TourismPage() {
   const activeSlide = heroSlides[activeHeroSlide];
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || slidesPaused) return;
     const interval = window.setInterval(
-      () => setActiveHeroSlide((current) => (current + 1) % heroSlides.length),
+      () => {
+        if (!document.hidden)
+          setActiveHeroSlide((current) => (current + 1) % heroSlides.length);
+      },
       6500,
     );
     return () => window.clearInterval(interval);
-  }, [reduceMotion]);
+  }, [reduceMotion, slidesPaused]);
 
   useEffect(() => {
-    document.title = "Стоматологический туризм в Душанбе | Family Dent";
     void getServices().then(setServices).finally(() => setServicesLoading(false));
     void Promise.all([
       getTourismComparison(),
@@ -429,17 +434,6 @@ export function TourismPage() {
         setRoadmap(nextRoadmap);
       },
     );
-    const description =
-      "Стоматологическое лечение в Family Dent в Душанбе: предварительная консультация, согласованный маршрут визитов и знакомство с Таджикистаном.";
-    let meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="description"]',
-    );
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.name = "description";
-      document.head.append(meta);
-    }
-    meta.content = description;
   }, []);
 
   return (
@@ -458,6 +452,7 @@ export function TourismPage() {
             width="1536"
             height="1024"
             fetchPriority={activeHeroSlide === 0 ? "high" : "auto"}
+            decoding="async"
             alt=""
             initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -493,6 +488,15 @@ export function TourismPage() {
             </motion.div>
           </AnimatePresence>
         </motion.div>
+        {!reduceMotion && (
+          <IconButton
+            className="absolute bottom-4 right-4 z-20 bg-ink/80 text-paper"
+            aria-label={slidesPaused ? "Продолжить смену слайдов" : "Приостановить смену слайдов"}
+            onClick={() => setSlidesPaused(value => !value)}
+          >
+            {slidesPaused ? <Play aria-hidden="true" size={18} /> : <Pause aria-hidden="true" size={18} />}
+          </IconButton>
+        )}
       </section>
 
       <section

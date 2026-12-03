@@ -50,6 +50,7 @@ export function VideoReviewCard({ review }: VideoReviewCardProps) {
         ) : review.videoUrl ? (
           <MediaVideo
             src={review.videoUrl}
+            aria-label={`Видеоотзыв: ${review.authorName}`}
             poster={review.videoPoster}
             controls
             preload="none"

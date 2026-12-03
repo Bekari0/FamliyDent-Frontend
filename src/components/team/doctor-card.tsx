@@ -7,6 +7,7 @@ interface DoctorCardProps {
   doctor: Doctor;
   onOpen: (doctor: Doctor) => void;
   headingLevel?: 2 | 3;
+  id?: string;
 }
 
 function DoctorPortrait({ doctor }: { doctor: Doctor }) {
@@ -43,6 +44,7 @@ export function DoctorCard({
   doctor,
   onOpen,
   headingLevel = 2,
+  id,
 }: DoctorCardProps) {
   const fact =
     doctor.experienceYears ?? doctor.qualification ?? doctor.highlights?.[0];
@@ -50,6 +52,7 @@ export function DoctorCard({
   return (
     <Reveal
       as="article"
+      id={id}
       className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-paper/15 bg-paper/[0.06] transition duration-[var(--dur-long)] hover:-translate-y-1 hover:border-accent/60 focus-within:border-accent"
     >
       <div className="aspect-[4/3] w-full sm:aspect-[4/5] shrink-0 overflow-hidden bg-ink-2">
@@ -96,7 +99,7 @@ export function DoctorCard({
       <button
         type="button"
         onClick={() => onOpen(doctor)}
-        className="absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+        className="absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
         aria-label={`Подробнее о враче ${doctor.name}`}
       />
     </Reveal>

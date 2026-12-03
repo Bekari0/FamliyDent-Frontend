@@ -9,10 +9,13 @@ import {
   Text,
 } from "@/ui-kit";
 import { ArrowLeft, ArrowRight, Calendar, Clock } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { m as motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getServices } from "../lib/data/services";
+import { getContent } from "../lib/api";
+import { mediaUrl } from "../lib/media";
+import { PageHead } from "../components/shared/page-head";
+import { seoOrigin } from "../lib/seo";
 import type { Service } from "../lib/data/types";
 import { ServiceTile } from "./ServicesPage";
 import "./service-detail-page.css";
@@ -27,26 +30,25 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
   const { slug } = useParams();
   const reduceMotion = useReducedMotion();
   const [services, setServices] = useState<Service[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [state, setState] = useState<"loading" | "ready" | "offline">("loading");
   const index = services.findIndex((item) => item.slug === slug);
   const service = index >= 0 ? services[index] : null;
 
   useEffect(() => {
-    void getServices()
-      .then(setServices)
-      .finally(() => setIsLoaded(true));
+    let active = true;
+    void getContent<Service>("services").then(data => {
+      if (!active) return;
+      setServices(data);
+      setState("ready");
+    }, () => {
+      if (active) setState("offline");
+    });
+    return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (isLoaded)
-      document.title = service
-        ? `${service.title} — Family Dent`
-        : "Услуга не найдена — Family Dent";
-  }, [isLoaded, service]);
-
-  if (!isLoaded)
+  if (state === "loading")
     return (
-      <div className="service-not-found">
+      <div className="service-not-found min-h-screen" role="status">
         <div>
           <Text variant="overline" className="services-page__eyebrow">
             Загрузка…
@@ -57,11 +59,16 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
   if (!service)
     return (
       <div className="service-not-found">
+        {state === "ready" && <PageHead page={{
+          title: "Услуга не найдена — Family Dent",
+          description: "Вернитесь в каталог услуг Family Dent.",
+          noindex: true,
+        }} />}
         <div>
           <Text variant="overline" className="services-page__eyebrow">
-            404 / Услуга не найдена
+            {state === "offline" ? "Временно недоступно" : "404 / Услуга не найдена"}
           </Text>
-          <RevealHeading level={1}>Такого направления нет</RevealHeading>
+          <RevealHeading level={1}>{state === "offline" ? "Не удалось загрузить услугу" : "Такого направления нет"}</RevealHeading>
           <Text variant="body">
             Вернитесь в каталог и выберите подходящую услугу.
           </Text>
@@ -73,13 +80,19 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
       </div>
     );
 
-  const related = [1, 2, 3].map(
+  const canonicalPath = `/services/${encodeURIComponent(service.slug)}`;
+  const related = [1, 2, 3].slice(0, services.length - 1).map(
     (offset) => services[(index + offset) % services.length],
   );
   const number = String(index + 1).padStart(2, "0");
 
   return (
     <div className="service-detail">
+      <PageHead section="/services" label={service.title}
+        page={{ title: `${service.title} — Family Dent`, description: service.description, canonicalPath, image: mediaUrl(service.image) }}
+        schema={[{ "@type": "Service", name: service.title, description: service.description,
+          url: `${seoOrigin}${canonicalPath}`, provider: { "@id": `${seoOrigin}/#clinic` } }]}
+      />
       <section
         className="service-detail-hero"
         data-ui-scheme="inverse"

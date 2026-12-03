@@ -19,7 +19,6 @@ export function ResultsPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
   useEffect(() => {
-    document.title = "Результаты лечения — Family Dent До и После";
     async function loadCases() {
       const data = await getTreatmentCases();
       setAllCases(data);

@@ -8,7 +8,7 @@ import {
   Text,
 } from "@/ui-kit";
 import { ArrowRight, Calendar } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { m as motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getServices } from "../lib/data/services";
@@ -39,7 +39,7 @@ export function ServiceTile({
       <Link
         className="service-tile"
         to={`/services/${service.slug}`}
-        aria-label={`${number}. ${service.title}`}
+        aria-label={`${number} ${service.shortTitle}`}
       >
         <MediaImage
           src={service.image}
@@ -74,7 +74,6 @@ export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
   const reduceMotion = useReducedMotion();
   const [services, setServices] = useState<Service[]>([]);
   useEffect(() => {
-    document.title = "Стоматологические услуги — Family Dent Душанбе";
     void getServices().then(setServices);
   }, []);
 

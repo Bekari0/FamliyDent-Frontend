@@ -107,6 +107,10 @@ export function createApp({
       maxAge: 600,
     }),
   );
+  app.use("/api", (_request, response, next) => {
+    response.set("X-Robots-Tag", "noindex, follow");
+    next();
+  });
   app.get("/api/health/live", (_request, response) =>
     response.json({ ok: true }),
   );
@@ -201,8 +205,13 @@ export function createApp({
     app.use(
       express.static(directory, {
         index: false,
+        redirect: false,
         maxAge: "1h",
         dotfiles: "deny",
+        setHeaders(response, file) {
+          if (path.dirname(file) === path.join(directory, "assets"))
+            response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        },
       }),
     );
     app.get("/{*path}", (request, response, next) => {
@@ -210,9 +219,29 @@ export function createApp({
         next();
         return;
       }
-      response
-        .set("Cache-Control", "no-cache")
-        .sendFile(path.join(directory, "index.html"));
+      response.set("Cache-Control", "no-cache");
+      const route = request.path.replace(/\/+$/, "").slice(1);
+      const safe = /^(?:[a-z\d-]+(?:\/[a-z\d-]+)*)?$/i.test(route);
+      const options = { root: directory, cacheControl: false };
+      const sendNotFound = () => {
+        response.status(404).set("X-Robots-Tag", "noindex, follow")
+          .sendFile("404.html", options, error => { if (error) next(error); });
+      };
+      if (!safe) return sendNotFound();
+      const aliases = new Map([
+        ["people", "/doctors"], ["about/clinic-tour", "/about"], ["about/equipment", "/about"],
+        ["academy", "/"], ["faq", "/#faq"],
+      ]);
+      const alias = aliases.get(route);
+      if (alias) return response.redirect(301, alias);
+      response.sendFile(route ? `${route}/index.html` : "index.html", options, error => {
+        if (!error) return;
+        if (!("status" in error) || error.status !== 404) return next(error);
+        const category = /^(services|blog)\/[^/]+$/.exec(route)?.[1];
+        if (!category) return sendNotFound();
+        response.sendFile(`${category}-detail.html`, options,
+          shellError => { if (shellError) next(shellError); });
+      });
     });
   }
   app.use((_request, response) =>

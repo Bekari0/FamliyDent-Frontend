@@ -1,12 +1,7 @@
 import { Container, Heading, Text, buttonClass } from "@/ui-kit";
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 export default function NotFoundPage() {
-  useEffect(() => {
-    document.title = "Страница не найдена — Family Dent";
-  }, []);
-
   return (
     <Container
       width="readable"

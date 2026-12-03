@@ -2,6 +2,7 @@ import { MediaVideo, MediaImage } from "../shared/media";
 import {
   Container,
   Heading,
+  IconButton,
   readCssMilliseconds,
   Reveal,
   RevealGroup,
@@ -10,6 +11,7 @@ import {
 import { useInView, useReducedMotion } from "motion/react";
 import React, { useEffect, useRef, useState } from "react";
 import { getClinicMetrics, type ClinicMetric } from "../../lib/data/metrics";
+import { Pause, Play } from "lucide-react";
 
 const VIDEO_SRC = "/videos/familydent.mp4";
 const VIDEO_POSTER = "/images/clinic-exterior-poster.png";
@@ -21,6 +23,7 @@ export function ClinicMetricsSection() {
   const [isVideoMounted, setIsVideoMounted] = useState(false);
   const [isVideoVisible, setIsVideoVisible] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [videoPaused, setVideoPaused] = useState(false);
   const [saveData, setSaveData] = useState(false);
   const [effectiveType, setEffectiveType] = useState<string | undefined>(
     undefined,
@@ -86,7 +89,7 @@ export function ClinicMetricsSection() {
     const video = videoRef.current;
     if (!video) return;
     const updatePlayback = () => {
-      if (isInView && shouldLoadVideo && !document.hidden)
+      if (isInView && shouldLoadVideo && !videoPaused && !document.hidden)
         void video.play().catch(() => {});
       else video.pause();
     };
@@ -96,7 +99,7 @@ export function ClinicMetricsSection() {
       document.removeEventListener("visibilitychange", updatePlayback);
       video.pause();
     };
-  }, [isInView, isVideoMounted, shouldLoadVideo, videoError]);
+  }, [isInView, isVideoMounted, shouldLoadVideo, videoError, videoPaused]);
 
   return (
     <section
@@ -105,15 +108,17 @@ export function ClinicMetricsSection() {
     >
       {/* 1. FULL-SCREEN BACKGROUND VIDEO / POSTER WITH OVERLAY */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <MediaImage src={VIDEO_POSTER} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <MediaImage src={VIDEO_POSTER} alt="" aria-hidden="true" loading="lazy"
+          decoding="async" fetchPriority="low" className="absolute inset-0 h-full w-full object-cover object-center" />
 
         {shouldLoadVideo && isVideoMounted && !videoError && (
           <MediaVideo
             ref={videoRef}
-            autoPlay
+            autoPlay={!videoPaused}
             muted
             loop
             playsInline
+            aria-hidden="true"
             preload="none"
             poster={VIDEO_POSTER}
             src={VIDEO_SRC}
@@ -130,6 +135,15 @@ export function ClinicMetricsSection() {
 
         <div className="absolute inset-0 bg-overlay/30 pointer-events-none z-[1]" />
       </div>
+      {shouldLoadVideo && isVideoVisible && !videoError && (
+        <IconButton
+          className="absolute bottom-4 right-4 z-20 bg-ink/80 text-paper"
+          aria-label={videoPaused ? "Возобновить фоновое видео" : "Приостановить фоновое видео"}
+          onClick={() => setVideoPaused(value => !value)}
+        >
+          {videoPaused ? <Play aria-hidden="true" size={18} /> : <Pause aria-hidden="true" size={18} />}
+        </IconButton>
+      )}
 
       {/* 2. TOP HEADER & COMPACT TEXT CONTENT */}
       <Container className="relative z-10">

@@ -1,13 +1,8 @@
 import { Container, Heading, Reveal, Text } from "@/ui-kit";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
-import { useEffect } from "react";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
 
 export function ContactsPage() {
-  useEffect(() => {
-    document.title = "Контакты — Family Dent Душанбе";
-  }, []);
-
   return (
     <div
       className="w-full flex flex-col min-h-screen bg-paper text-ink"
@@ -40,10 +35,10 @@ export function ContactsPage() {
               <span className="type-overline uppercase text-brand-text block">
                 Адреса филиалов
               </span>
-              <Text variant="body-sm" className="text-ink">
+              <Text id="ayni" variant="body-sm" className="text-ink">
                 Улица Айни, 45
               </Text>
-              <Text variant="body-sm" className="text-ink mt-1">
+              <Text id="molodezhny" variant="body-sm" className="text-ink mt-1">
                 Улица Немат Карабаева, 29
               </Text>
             </div>
