@@ -139,7 +139,11 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 ## Netlify + Northflank
 
 Frontend на Netlify получает `VITE_API_URL` (HTTPS origin Northflank без `/api`)
-и публичные media origins только на этапе сборки. MongoDB URI, SESSION_SECRET,
+и публичные media origins только на этапе сборки. При `NETLIFY=true` этот origin
+используется для proxy rewrite в `dist/_redirects`; браузер обращается к `/api`
+на origin Netlify. Правила `/api/*` и `/api` с `200!` предшествуют SPA rewrite
+из `netlify.toml`. Вход дополнительно проверяет `/me` до сообщения об успехе.
+MongoDB URI, SESSION_SECRET,
 bot/AI credentials задаются исключительно runtime-секретами Northflank; их нельзя
 передавать в VITE-переменные или Docker build args. `_headers` генерируется Vite
 из публичных API/CDN origins и применяется Netlify; Helmet на API не защищает HTML
@@ -147,12 +151,24 @@ bot/AI credentials задаются исключительно runtime-секр�
 
 `APP_ORIGINS` содержит точный frontend origin, без wildcard и автоматического
 доверия всем preview deployments. По умолчанию session cookies `SameSite=Lax`.
-Для надёжных сессий нужны frontend/API под общим site. При временной cross-site
+Same-origin proxy позволяет оставить `SESSION_SAME_SITE=lax`: host-only cookie
+без Domain получает браузер от Netlify, с `__Host-`, Secure и HttpOnly.
+Переход на VPS сохраняет `/api`: `NETLIFY=false`, пустой `VITE_API_URL`, Caddy
+перед API. При временной прямой cross-site
 схеме доступен явный `SESSION_SAME_SITE=none` только с production HTTPS: остаются
 `__Host-`, Secure, HttpOnly, точный Origin и session-bound CSRF. Ограничения браузера
 на сторонние cookies всё равно действуют; эта настройка не гарантирует работу
 входа во всех браузерах и не должна включаться для обычного same-site deployment.
 Изменение реальных runtime settings и доменов — отдельная операция.
+
+После согласованной публикации проверить Request URL на origin Netlify,
+`Set-Cookie` без Domain, восстановление `/me` после reload, CSRF, logout и отсутствие
+кеширования auth/ошибок. Netlify proxy имеет timeout 26 секунд: потерянный ответ
+заявки повторять с теми же данными и ключом идемпотентности; timeout не доказывает
+отсутствие записи. Клиент хранит ключи неопределённых отправок только в памяти
+вкладки, без персональных данных в storage. Не обновлять вкладку до выяснения
+результата. Реальная работа rewrite и cookie требует проверки после deployment;
+локальный proxy не подтверждает настройки платформы.
 
 Northflank завершает TLS на ingress. `TRUST_PROXY` задавать только для проверенных
 адресов/CIDR непосредственных доверенных прокси, не `true`, hop count или `/0`.
@@ -161,6 +177,13 @@ Northflank завершает TLS на ingress. `TRUST_PROXY` задавать �
 считается доверенным для прямого internal/VPC-доступа. Фактические ingress ranges,
 доступность прямых service ports и правильное разделение лимитов между клиентами
 проверить в своей конфигурации платформы. Не угадывать IP-диапазоны.
+При Netlify proxy ближайший внешний адрес для Northflank может принадлежать
+Netlify: нельзя автоматически считать его адресом посетителя. Проверить цепочку
+на двух контролируемых клиентах и попытку подделки X-Forwarded-For. В TRUST_PROXY
+допускать только проверенные прокси всех нужных переходов; произвольные значения
+слева от первого недоверенного адреса Express игнорирует. Без подтверждённой
+цепочки лимиты могут объединять посетителей; это ограничение нужно устранить
+в настройках ingress до приёмки. Не доверять клиентскому заголовку только по имени.
 
 Liveness: `/api/health/live`; readiness: `/api/health/ready`. Readiness объединяет
 одновременные MongoDB ping, кеширует ответ на 1 секунду и ограничивает ping 1,5 с.
@@ -185,3 +208,5 @@ IP access list, TLS, backups и восстановление в изолиров
 Источники: [Northflank ingress и headers](https://northflank.com/docs/v1/application/network/networking-on-northflank),
 [Express behind proxies](https://expressjs.com/guide/behind-proxies/),
 [MDN third-party cookies](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies).
+
+Источники proxy: [Netlify rewrites](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).

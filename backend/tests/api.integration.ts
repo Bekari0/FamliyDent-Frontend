@@ -363,6 +363,45 @@ describe(
       assert.match(String(loggedOut.headers["set-cookie"]), /SameSite=None/);
     });
 
+    test("expired sessions are rejected before TTL cleanup and clear the unusable cookie", async () => {
+      const { app, agent, userId, cookie } = await login();
+      await models.sessions.updateMany({ userId }, { $set: { expiresAt: new Date(0) } });
+      const content = await request(app).get("/api/content/faq")
+        .set("Cookie", String(cookie).split(";")[0]).expect(200);
+      assert.equal(content.headers["cache-control"], "no-store");
+      assert.match(String(content.headers["set-cookie"]), /fd_session=;/);
+      const me = await agent.get("/api/auth/me").expect(200);
+      assert.equal(me.body.user, null);
+      assert.match(String(me.headers["set-cookie"]), /fd_session=;/);
+      await agent.get("/api/bookings/mine").expect(401);
+      await agent.get("/api/admin/applications").expect(401);
+    });
+
+    test("CORS permits exact frontend origins and all mutation headers without wildcard credentials", async () => {
+      const app = createApp({ config, connection }).app;
+      const preflight = await request(app).options("/api/bookings")
+        .set("Origin", origin).set("Access-Control-Request-Method", "POST")
+        .set("Access-Control-Request-Headers", "content-type,x-csrf-token,idempotency-key").expect(204);
+      assert.equal(preflight.headers["access-control-allow-origin"], origin);
+      assert.equal(preflight.headers["access-control-allow-credentials"], "true");
+      for (const header of ["content-type", "x-csrf-token", "idempotency-key"])
+        assert.ok(preflight.headers["access-control-allow-headers"].toLowerCase().includes(header));
+      const rejected = await request(app).options("/api/bookings")
+        .set("Origin", "https://evil.example").set("Access-Control-Request-Method", "POST");
+      assert.equal(rejected.headers["access-control-allow-origin"], undefined);
+      await request(app).post("/api/bookings").set("Origin", "https://evil.example").send(booking).expect(403);
+    });
+
+    test("logout-all clears cookies using the configured SameSite policy", async () => {
+      const production = { ...config, NODE_ENV: "production" as const, origins: ["https://frontend.example"], SESSION_SAME_SITE: "none" as const };
+      const { app, cookie, csrf } = await login("customer", production);
+      const response = await request(app).post("/api/auth/logout-all")
+        .set("Origin", production.origins[0]).set("Cookie", String(cookie).split(";")[0])
+        .set("X-CSRF-Token", csrf).send({}).expect(200);
+      assert.match(String(response.headers["set-cookie"]), /SameSite=None/);
+      assert.equal(await models.sessions.countDocuments(), 0);
+    });
+
     test("logs contain route templates rather than attacker-controlled paths", async () => {
       const lines: string[] = [];
       const logger = pino({ level: "info" }, { write: (line: string) => { lines.push(line); } });
@@ -849,6 +888,19 @@ describe(
         .expect(429);
       const buckets = await models.rate_limits.find().lean();
       assert.ok(!JSON.stringify(buckets).includes("192.0.2."));
+    });
+
+    test("trusted proxy chain separates real clients and stops at the first untrusted hop", async () => {
+      const app = createApp({ config: { ...config, TRUST_PROXY: "127.0.0.1/32,::1/128,192.0.2.10/32" }, connection }).app;
+      const send = (forwarded: string) => request(app).post("/api/auth/login")
+        .set("X-Forwarded-For", forwarded).send({ email: "invalid", password: "x" });
+      for (let i = 0; i < 15; i++) await send(`203.0.113.${i}, 198.51.100.1, 192.0.2.10`).expect(400);
+      await send("203.0.113.200, 198.51.100.1, 192.0.2.10").expect(429);
+      await send("198.51.100.2, 192.0.2.10").expect(400);
+      // IPv6 privacy addresses in the same /56 cannot rotate out of the limit.
+      for (let i = 0; i < 15; i++) await send(`2001:db8:1234:5600::${i + 1}, 192.0.2.10`).expect(400);
+      await send("2001:db8:1234:56ff::ff, 192.0.2.10").expect(429);
+      await send("2001:db8:1234:5700::1, 192.0.2.10").expect(400);
     });
   },
 );

@@ -171,6 +171,7 @@ function ConsultationForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (status === "loading") return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form)) as Record<
       string,

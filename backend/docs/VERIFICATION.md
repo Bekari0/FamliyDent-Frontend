@@ -19,8 +19,12 @@ MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:brow
 npm audit --omit=dev --audit-level=high
 ```
 
-Browser tests требуют установленного Chromium Playwright и используют сборку
-`dist`. Интеграционные тесты должны использовать только временный изолированный
+Browser tests требуют установленных Chromium, Firefox, WebKit Playwright
+(`npx playwright install --with-deps chromium firefox webkit`) и используют сборку
+`dist` с пустым `VITE_API_URL` и `NETLIFY=false`. Fullstack browser-сценарии
+используют временный replica set и настоящий API за локальным proxy, включая
+мобильный WebKit; bot/AI/worker отключены, внешние запросы блокируются.
+Интеграционные тесты должны использовать только временный изолированный
 MongoDB replica set; первый запуск может потребовать загрузки бинарника.
 Не подставлять рабочий URI для обхода проблем тестового окружения.
 Фиксировать версию Node, дату, фактический результат и причины пропусков;

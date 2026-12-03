@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authenticate, createBooking, loadContent, ApiError } from "./api";
+import { authenticate, createBooking, loadContent, logout, ApiError } from "./api";
 
 test("browser client obtains CSRF from the current session and omits the UI mode from credentials", async () => {
   const original = globalThis.fetch;
@@ -9,7 +9,7 @@ test("browser client obtains CSRF from the current session and omits the UI mode
     requests.push({ path: String(url), init });
     return Response.json(
       String(url).endsWith("/me")
-        ? { csrfToken: "csrf-current-tab" }
+        ? { user: { id: "user-test" }, csrfToken: "csrf-current-tab" }
         : { ok: true, id: "receipt-test", user: { id: "user-test" } },
     );
   };
@@ -31,8 +31,8 @@ test("browser client obtains CSRF from the current session and omits the UI mode
     );
     assert.equal(login.init?.credentials, "include");
     await createBooking({ name: "Patient", phone: "+992000000000" });
-    assert.ok(new Headers(requests[3].init?.headers).get("Idempotency-Key"));
-    assert.equal(requests[2].path, "/api/auth/me");
+    assert.ok(new Headers(requests[4].init?.headers).get("Idempotency-Key"));
+    assert.equal(requests[3].path, "/api/auth/me");
   } finally {
     globalThis.fetch = original;
   }
@@ -43,7 +43,7 @@ test("browser client reports backend validation errors", async () => {
   globalThis.fetch = async (url) =>
     Response.json(
       String(url).endsWith("/me")
-        ? { csrfToken: null }
+        ? { user: null, csrfToken: null }
         : { error: "Проверьте заполненные поля" },
       { status: String(url).endsWith("/me") ? 200 : 400 },
     );
@@ -73,7 +73,7 @@ test("uncertain submissions reuse their key; confirmed success starts a new subm
   const keys: string[] = [];
   const payload = { name: "Retry test", phone: "+992000000001" };
   globalThis.fetch = async (url, init) => {
-    if (String(url).endsWith("/me")) return Response.json({ csrfToken: null });
+    if (String(url).endsWith("/me")) return Response.json({ user: null, csrfToken: null });
     keys.push(new Headers(init?.headers).get("Idempotency-Key")!);
     if (keys.length === 1) throw new TypeError("connection lost after commit");
     return Response.json({ ok: true, id: "receipt-retry" });
@@ -90,7 +90,7 @@ test("successful HTTP status cannot acknowledge HTML, malformed JSON or missing 
   const original = globalThis.fetch;
   try {
     for (const response of [new Response("<html>SPA</html>"), new Response("{"), Response.json({}), Response.json({ ok: true })]) {
-      globalThis.fetch = async url => String(url).endsWith("/me") ? Response.json({ csrfToken: null }) : response;
+      globalThis.fetch = async url => String(url).endsWith("/me") ? Response.json({ user: null, csrfToken: null }) : response;
       await assert.rejects(createBooking({ name: "Invalid response", phone: "+992000000002" }), error => error instanceof ApiError && error.status === 502);
     }
   } finally { globalThis.fetch = original; }
@@ -115,5 +115,52 @@ test("account changes cannot silently reuse or rotate an uncertain submission", 
     subject = "first-user";
     await createBooking(payload);
     assert.equal(keys[0], keys[1]);
+  } finally { globalThis.fetch = original; }
+});
+
+test("authentication cannot succeed when the browser discards the session cookie", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async url => String(url).endsWith("/me")
+    ? Response.json({ user: null, csrfToken: null })
+    : Response.json({ ok: true, user: { id: "blocked-cookie-user" } });
+  try {
+    await assert.rejects(authenticate({ mode: "login", email: "fixture@example.test", password: "fixture" }),
+      error => error instanceof ApiError && error.status === 401 && /сессию/.test(error.message));
+  } finally { globalThis.fetch = original; }
+});
+
+test("unusable session responses stop mutations before they reach the API", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const body of ["<html>SPA</html>", "null", "{}", '{"user":{"id":"fixture"},"csrfToken":null}']) {
+      let mutations = 0;
+      globalThis.fetch = async (url) => {
+        if (!String(url).endsWith("/me")) mutations++;
+        return new Response(body);
+      };
+      await assert.rejects(createBooking({ name: "Fixture", phone: "+992000000010" }), error => error instanceof ApiError && error.status === 502);
+      assert.equal(mutations, 0);
+    }
+  } finally { globalThis.fetch = original; }
+});
+
+test("logout restores the current CSRF token and sends an empty JSON object", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/me")) return Response.json({ user: { id: "logout-fixture" }, csrfToken: "logout-csrf" });
+    assert.equal(String(url), "/api/auth/logout");
+    assert.equal(new Headers(init?.headers).get("X-CSRF-Token"), "logout-csrf");
+    assert.equal(init?.body, "{}");
+    return Response.json({ ok: true });
+  };
+  try { await logout(); } finally { globalThis.fetch = original; }
+});
+
+test("network failures show a useful error without exposing upstream details", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw new TypeError("private infrastructure details"); };
+  try {
+    await assert.rejects(authenticate({ mode: "login", email: "fixture@example.test", password: "fixture" }),
+      error => error instanceof ApiError && error.status === 0 && /соединение/.test(error.message) && !error.message.includes("private"));
   } finally { globalThis.fetch = original; }
 });

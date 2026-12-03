@@ -12,7 +12,8 @@ export const test = base.extend({
     });
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
-      return url.hostname === "127.0.0.1" ? route.fallback() : route.abort();
+      // Deterministic upstream outage, including browsers that treat abort as cancellation.
+      return url.hostname === "127.0.0.1" ? route.fallback() : route.fulfill({ status: 503, body: "" });
     });
     await page.route("**/api/content/*", async (route) => {
       const type = new URL(route.request().url()).pathname.split("/").pop()!;

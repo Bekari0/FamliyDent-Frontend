@@ -83,6 +83,7 @@ test("both R2 and VPS unavailable terminate at a neutral image without retry loo
   await openPage(page, "/doctors");
   const image = page.locator("main img").first();
   await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml,/);
+  expect(requests, "R2 failure must try the manifest fallback before neutral output").toBeGreaterThan(0);
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   const count = requests;
   await page.waitForTimeout(600);
@@ -110,9 +111,20 @@ test("all mapped fallback files decode, videos play and seek, and private manife
     expect(response.status()).toBe(206);
     expect((await response.body()).length).toBe(32);
     const played = await page.evaluate(async src => {
-      const video = document.createElement("video"); video.muted = true; video.src = src; document.body.append(video);
+      const video = document.createElement("video"); video.muted = true; video.playsInline = true; video.src = src;
+      // WebKit can suspend an offscreen video; verify the visible playback patients use.
+      video.style.cssText = "position:fixed;inset:0;width:320px;height:180px;z-index:9999";
+      document.body.append(video);
       try {
-        await video.play(); await new Promise(resolve => setTimeout(resolve, 300));
+        await video.play();
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(`playback did not progress: ${src}`)), 5000);
+          const progress = () => {
+            if (video.currentTime > 0) { clearTimeout(timer); resolve(); }
+            else requestAnimationFrame(progress);
+          };
+          progress();
+        });
         const progressed = video.currentTime > 0;
         await new Promise<void>((resolve, reject) => {
           const timer = setTimeout(() => reject(new Error("seek timeout")), 8000);

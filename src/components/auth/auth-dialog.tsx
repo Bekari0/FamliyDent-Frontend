@@ -29,6 +29,7 @@ export function AuthDialog({ isOpen, onClose }: AuthDialogProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setSubmitError("");
     try {

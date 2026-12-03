@@ -39,7 +39,10 @@ cp backend/.env.example backend/.env
 Не запускайте сборку через `bun run build`: npm workspace flags не являются
 синтаксисом Bun. Netlify публикует frontend; API разворачивается отдельно.
 В Netlify задайте `VITE_API_URL=https://your-api.code.run` (без `/api`) и
-`VITE_MEDIA_BASE_URL` — HTTPS origin R2/CDN. Hostname API без схемы нормализуется
+`VITE_MEDIA_BASE_URL` — HTTPS origin R2/CDN. При `NETLIFY=true` Vite генерирует
+`dist/_redirects`: `/api/*` проксируется на этот backend до SPA rewrite. Браузер
+использует собственный `/api`, поэтому cookie остаётся first-party и не зависит
+от разрешения third-party cookies. Hostname API без схемы нормализуется
 в HTTPS; недопустимые адреса останавливают сборку. В `APP_ORIGINS` backend должен
 быть точный origin frontend; CORS credentials и проверки Origin сохраняются.
 SPA redirect в `netlify.toml` позволяет открывать и обновлять вложенные маршруты.
@@ -55,7 +58,7 @@ npm run lint
 npm test
 npm run test:integration
 npm run build
-npx playwright install --with-deps chromium
+npx playwright install --with-deps chromium firefox webkit
 MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:browser
 ```
 
@@ -67,7 +70,10 @@ MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:brow
 могут обновлять служебные счётчики лимитов; это не строго read-only проверка БД.
 
 Полный прогон: `npm run check`. Браузерные тесты используют `dist`, публичные
-тестовые данные и отдельный порт 4173, не обращаются к рабочей БД.
+тестовые данные и отдельный порт 4173. Fullstack-сценарии поднимают собственный
+временный MongoDB replica set и API за локальным proxy; worker, bot и AI отключены.
+Рабочая БД не используется. Для этих тестов собирайте с пустым `VITE_API_URL`
+и `NETLIFY=false`. Проверяются Chromium, Firefox, WebKit и мобильный WebKit.
 Актуальные границы проверки: [проверки](backend/docs/VERIFICATION.md).
 
 ## UI-kit

@@ -73,6 +73,7 @@ export function authService(models: Models, config: AppConfig) {
         } satisfies AuthIdentity;
       }
     }
+    if (!response.locals.auth) response.clearCookie(cookieName, cookieOptions);
     next();
   }
   function requireUser(

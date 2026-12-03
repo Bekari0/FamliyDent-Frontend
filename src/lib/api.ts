@@ -16,8 +16,15 @@ export class ApiError extends Error {
 }
 
 type SessionContext = { csrfToken: string | null; subject: string };
+async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new ApiError("Не удалось связаться с сервером. Проверьте соединение и повторите попытку. Если отправляли заявку, повторите её с теми же данными.", 0);
+  }
+}
 async function sessionContext(): Promise<SessionContext> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/me`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/auth/me`, {
     credentials: "include",
     cache: "no-store",
     redirect: "error",
@@ -25,8 +32,17 @@ async function sessionContext(): Promise<SessionContext> {
   });
   if (!response.ok)
     throw new ApiError("Не удалось проверить сессию", response.status);
-  const session = (await response.json()) as { csrfToken?: string | null; user?: { id?: string } | null };
-  return { csrfToken: session.csrfToken ?? null, subject: session.user?.id ?? "anonymous" };
+  let session: { csrfToken?: unknown; user?: { id?: unknown } | null };
+  try { session = await response.json(); }
+  catch { throw new ApiError("Некорректный ответ сервера", 502); }
+  if (!session || typeof session !== "object")
+    throw new ApiError("Некорректный ответ сервера", 502);
+  if (session.user === null && session.csrfToken === null)
+    return { csrfToken: null, subject: "anonymous" };
+  if (typeof session.user?.id !== "string" || !session.user.id ||
+      typeof session.csrfToken !== "string" || !session.csrfToken)
+    throw new ApiError("Некорректный ответ сервера", 502);
+  return { csrfToken: session.csrfToken, subject: session.user.id };
 }
 
 function idempotencyKey(): string {
@@ -43,7 +59,7 @@ async function request<T>(path: string, init?: RequestInit, currentSession?: Ses
     init?.method && !["GET", "HEAD", "OPTIONS"].includes(init.method);
   const session = mutation ? currentSession ?? await sessionContext() : undefined;
   const token = session?.csrfToken;
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await apiFetch(`${apiBaseUrl}${path}`, {
     ...init,
     credentials: "include",
     redirect: "error",
@@ -60,8 +76,12 @@ async function request<T>(path: string, init?: RequestInit, currentSession?: Ses
     if (response.ok) throw new ApiError("Некорректный ответ сервера", 502);
     payload = {};
   }
-  if (!response.ok)
-    throw new ApiError(payload?.error || "Ошибка запроса", response.status);
+  if (!response.ok) {
+    const message = response.status >= 500
+      ? "Сервис временно недоступен. Повторите попытку позже с теми же данными."
+      : typeof payload?.error === "string" ? payload.error : "Ошибка запроса";
+    throw new ApiError(message, response.status);
+  }
   if (!payload || typeof payload !== "object" || (mutation && payload.ok !== true))
     throw new ApiError("Некорректный ответ сервера", 502);
   return payload as T;
@@ -104,7 +124,8 @@ async function submitApplication(path: string, payload: object): Promise<void> {
   if (pending && pending.subject !== subject)
     throw new ApiError("Аккаунт изменился. Проверьте статус предыдущей заявки; для новой отправки обновите страницу", 409);
   if (!pending) {
-    if (uncertainSubmissions.size >= 50) uncertainSubmissions.delete(uncertainSubmissions.keys().next().value!);
+    if (uncertainSubmissions.size >= 50)
+      throw new ApiError("Проверьте статус предыдущих заявок перед новой отправкой", 409);
     pending = { key: idempotencyKey(), subject };
     uncertainSubmissions.set(identity, pending);
   }
@@ -148,4 +169,11 @@ export async function authenticate(payload: {
   });
   if (typeof result.user?.id !== "string" || !result.user.id)
     throw new ApiError("Некорректный ответ сервера", 502);
+  const restored = await sessionContext();
+  if (restored.subject !== result.user.id)
+    throw new ApiError("Браузер не сохранил сессию. Разрешите cookies сайта и повторите вход.", 401);
+}
+
+export async function logout(): Promise<void> {
+  await request("/api/auth/logout", { method: "POST", body: "{}" });
 }
