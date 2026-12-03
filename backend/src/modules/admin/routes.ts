@@ -4,7 +4,8 @@ import type { Connection } from "mongoose";
 import { z } from "zod";
 import type { Models } from "../../models/index.js";
 import type { AuthService } from "../auth/service.js";
-import { contentDefinitions, isContentType } from "../../database/schema.js";
+import { contentDefinitions, isContentType, type ContentType } from "../../database/schema.js";
+import { projectPublishedRecord } from "../../lib/published-record.js";
 import { HttpError } from "../../lib/errors.js";
 
 const pageInput = z.object({
@@ -15,6 +16,11 @@ function contentType(value: string) {
   if (!isContentType(value))
     throw new HttpError(404, "CONTENT_NOT_FOUND", "Неизвестный тип контента");
   return value;
+}
+
+function validatePublication(type: ContentType, record: Record<string, unknown>) {
+  if (record.publicationStatus === "published" && !projectPublishedRecord(type, record))
+    throw new HttpError(400, "VALIDATION_ERROR", "Проверьте slug и поля публикуемого документа");
 }
 
 export function adminRoutes(
@@ -146,20 +152,17 @@ export function adminRoutes(
     const data = z.record(z.string(), z.unknown()).parse(request.body);
     if (Object.keys(data).some((key) => !allowed.has(key)))
       throw new HttpError(400, "UNKNOWN_FIELD", "Неизвестное поле документа");
+    const entry = {
+      ...data,
+      id: data.id ?? randomUUID(),
+      sortOrder: data.sortOrder ?? 0,
+      publicationStatus: data.publicationStatus ?? "draft",
+      revision: 0,
+    };
+    validatePublication(type, entry);
     let created: unknown;
     await connection.transaction(async (session) => {
-      const [record] = await models[definition.collection].create(
-        [
-          {
-            ...data,
-            id: data.id ?? randomUUID(),
-            sortOrder: data.sortOrder ?? 0,
-            publicationStatus: data.publicationStatus ?? "draft",
-            revision: 0,
-          },
-        ],
-        { session },
-      );
+      const [record] = await models[definition.collection].create([entry], { session });
       created = record.toObject();
       await models.audit_logs.create(
         [
@@ -203,6 +206,7 @@ export function adminRoutes(
           "REVISION_CONFLICT",
           "Документ уже изменён. Загрузите актуальную версию",
         );
+      validatePublication(type, { ...record.toObject(), ...changes });
       record.set({ ...changes, revision: revision + 1 });
       await record.save({ session });
       updated = record.toObject();

@@ -616,6 +616,25 @@ describe(
       assert.equal(job.lockToken, undefined);
     });
 
+    test("an exhausted expired bot lease is atomically marked dead without another send", async () => {
+      await createApplicationRecord(connection, models, "booking", booking, config.SESSION_SECRET);
+      await models.outbox_events.updateOne({}, {
+        $set: { status: "delivering", attempts: 2, lockedUntil: new Date(0), lockToken: "expired-lease" },
+      });
+      const fetcher: typeof fetch = async () => { throw new Error("Over-budget delivery was attempted"); };
+      const settings = { ...botConfig(), BOT_MAX_ATTEMPTS: 2 };
+      assert.deepEqual((await Promise.all([
+        deliverNext(models, settings, fetcher),
+        deliverNext(models, settings, fetcher),
+      ])).sort(), [false, true]);
+      const job = await models.outbox_events.findOne().lean();
+      assert.equal(job!.status, "dead");
+      assert.equal(job!.attempts, 2);
+      assert.equal(job!.lastErrorCode, "ATTEMPTS_EXHAUSTED");
+      assert.equal(job!.lockToken, undefined);
+      assert.equal(job!.lockedUntil, undefined);
+    });
+
     test("signed bot events are authenticated, deduplicated and cannot regress a completed booking", async () => {
       const { id } = await createApplicationRecord(
         connection,
@@ -691,6 +710,31 @@ describe(
       const audit = (await agent.get("/api/admin/audit").expect(200)).body.data;
       assert.equal(audit.length, 2);
       assert.ok(!JSON.stringify(audit).includes('"answer":"Answer"'));
+    });
+
+    test("only SEO-valid content can be created or saved as published", async () => {
+      const { app, agent, csrf } = await login("admin");
+      const fixture = {
+        id: "fixture-doctor",
+        slug: "fixture_doctor",
+        name: "Fixture doctor",
+        specialty: "Fixture specialty",
+        bio: [],
+        education: [],
+        specialties: [],
+      };
+      const create = (data: object) => agent.post("/api/admin/content/doctors")
+        .set("X-CSRF-Token", csrf).send(data);
+      const patch = (data: object) => agent.patch("/api/admin/content/doctors/fixture-doctor")
+        .set("X-CSRF-Token", csrf).send(data);
+      await create({ ...fixture, publicationStatus: "published" }).expect(400);
+      await create({ ...fixture, slug: "fixture-doctor", name: " ", publicationStatus: "published" }).expect(400);
+      await create(fixture).expect(201);
+      await patch({ expectedRevision: 0, publicationStatus: "published" }).expect(400);
+      await patch({ expectedRevision: 0, publicationStatus: "published", slug: "fixture-doctor" }).expect(200);
+      await patch({ expectedRevision: 1, specialty: " " }).expect(400);
+      const { body } = await request(app).get("/api/content/doctors").expect(200);
+      assert.deepEqual(body.data, [{ ...fixture, slug: "fixture-doctor" }]);
     });
 
     test("editing migrated content preserves valid empty strings", async () => {
