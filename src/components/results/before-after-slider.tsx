@@ -87,7 +87,7 @@ export function BeforeAfterSlider({
   };
 
   return (
-    <div className="w-full flex flex-col gap-2">
+    <figure className="flex w-full flex-col gap-2">
       <div
         ref={containerRef}
         role="slider"
@@ -158,10 +158,9 @@ export function BeforeAfterSlider({
         </div>
       </div>
 
-      {/* Mandatory Disclaimer */}
-      <Text variant="caption" className="text-muted italic px-1">
+      <Text as="figcaption" variant="caption" className="px-1 text-muted italic">
         {disclaimer}
       </Text>
-    </div>
+    </figure>
   );
 }

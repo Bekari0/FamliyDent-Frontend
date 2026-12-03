@@ -100,6 +100,7 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
 
           <div
             className="grid gap-4 border-y border-paper/15 py-5 desktop:grid-cols-[minmax(0,1fr)_16rem]"
+            role="group"
             aria-label="Фильтры врачей"
           >
             <div
