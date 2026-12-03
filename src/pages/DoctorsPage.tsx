@@ -5,6 +5,10 @@ import { DoctorCard } from "../components/team/doctor-card";
 import { DoctorProfileDialog } from "../components/team/doctor-profile-dialog";
 import { getDoctors } from "../lib/data/doctors";
 import type { Doctor } from "../lib/data/types";
+import { PageHead } from "../components/shared/page-head";
+import { metadataForPath, seoOrigin } from "../lib/seo";
+
+const doctorsMetadata = metadataForPath("/doctors");
 
 interface DoctorsPageProps {
   onOpenBooking: (doctorName?: string) => void;
@@ -41,6 +45,19 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [specialty, setSpecialty] = useState("all");
   const [branch, setBranch] = useState("all");
+  const doctorSchema = useMemo(() => doctors.length && seoOrigin ? [{
+    "@type": "ItemList",
+    itemListElement: doctors.map((doctor, index) => ({
+      "@type": "ListItem", position: index + 1,
+      item: {
+        "@type": "Person",
+        "@id": `${seoOrigin}/doctors#${encodeURIComponent(doctor.slug)}`,
+        name: doctor.name,
+        jobTitle: doctor.specialty,
+        worksFor: { "@id": `${seoOrigin}/#clinic` },
+      },
+    })),
+  }] : [], [doctors]);
   const filteredDoctors = useMemo(() => {
     const selectedSpecialty = specialtyFilters.find(
       (item) => item.value === specialty,
@@ -60,7 +77,6 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
     });
   }, [branch, doctors, specialty]);
   useEffect(() => {
-    document.title = "Врачи Family Dent — Стоматологи в Душанбе";
     void getDoctors().then(setDoctors);
   }, []);
 
@@ -69,6 +85,7 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
       className="flex min-h-screen w-full flex-col bg-ink text-paper"
       data-ui-scheme="inverse"
     >
+      <PageHead page={doctorsMetadata} label="Врачи" schema={doctorSchema} />
       <EditorialPageHero
         dark
         badge="Люди Family Dent"
@@ -144,6 +161,8 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
                 <DoctorCard
                   key={doctor.id}
                   doctor={doctor}
+                  id={doctor.slug}
+                  headingLevel={3}
                   onOpen={setSelectedDoctor}
                 />
               ))}

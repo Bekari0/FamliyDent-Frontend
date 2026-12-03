@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authenticate, createBooking, loadContent, logout, ApiError } from "./api";
+import { authenticate, createBooking, getContent, loadContent, logout, ApiError } from "./api";
 
 test("browser client obtains CSRF from the current session and omits the UI mode from credentials", async () => {
   const original = globalThis.fetch;
@@ -162,6 +162,24 @@ test("network failures show a useful error without exposing upstream details", a
   try {
     await assert.rejects(authenticate({ mode: "login", email: "fixture@example.test", password: "fixture" }),
       error => error instanceof ApiError && error.status === 0 && /соединение/.test(error.message) && !error.message.includes("private"));
+  } finally { globalThis.fetch = original; }
+});
+
+test("concurrent reads share one request and failed content can be requested again", async () => {
+  const original = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    return requests === 1
+      ? Response.json({ error: "Offline" }, { status: 503 })
+      : Response.json({ data: [{ id: "fixture" }] });
+  };
+  try {
+    const results = await Promise.allSettled([getContent("doctors"), getContent("doctors")]);
+    assert.deepEqual(results.map(result => result.status), ["rejected", "rejected"]);
+    assert.equal(requests, 1);
+    assert.deepEqual(await getContent("doctors"), [{ id: "fixture" }]);
+    assert.equal(requests, 2);
   } finally { globalThis.fetch = original; }
 });
 

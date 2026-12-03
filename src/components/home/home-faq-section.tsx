@@ -1,6 +1,6 @@
 import { Heading, Reveal, RevealGroup, RevealItem, Text } from "@/ui-kit";
 import { Minus, Plus } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m as motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { getFaqItems } from "../../lib/data/faq";
 import type { FaqItem } from "../../lib/data/types";

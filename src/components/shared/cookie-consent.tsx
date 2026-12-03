@@ -1,6 +1,6 @@
 import { Button, Heading, Text } from "@/ui-kit";
 import { Cookie } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, m as motion, useReducedMotion } from "motion/react";
 import {
   createContext,
   type ReactNode,

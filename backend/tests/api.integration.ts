@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -815,12 +815,20 @@ describe(
           path.join(directory, "index.html"),
           "<!doctype html><title>Family Dent</title>",
         );
+        await mkdir(path.join(directory, "doctors"));
+        await writeFile(path.join(directory, "doctors/index.html"), "<title>Врачи Family Dent</title>");
+        await writeFile(path.join(directory, "services-detail.html"), "<title>Услуги</title>");
+        await writeFile(path.join(directory, "404.html"), "<title>Страница не найдена</title>");
         const app = createApp({
           config: { ...config, SERVE_FRONTEND: true, FRONTEND_DIST: directory },
           connection,
         }).app;
         await request(app).get("/").expect(200);
-        await request(app).get("/doctors/example").expect(200);
+        await request(app).get("/doctors").expect(200).expect(/Врачи Family Dent/);
+        await request(app).get("/services/therapy").expect(200).expect(/Услуги/);
+        await request(app).get("/people").expect(301).expect("Location", "/doctors");
+        await request(app).get("/doctors/example").expect(404).expect("X-Robots-Tag", "noindex, follow");
+        await request(app).get("/api/content/doctors").expect(200).expect("X-Robots-Tag", "noindex, follow");
         for (const url of [
           "/.env",
           "/backend/.env",

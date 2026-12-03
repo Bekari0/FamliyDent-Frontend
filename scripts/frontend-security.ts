@@ -6,6 +6,7 @@ export interface FrontendSecurityOptions {
   apiBase: string;
   mediaBase: string;
   legacyMedia: string;
+  noindex?: boolean;
 }
 
 // Validate before URL parsing: URL parsers can silently discard control characters.
@@ -48,6 +49,7 @@ export function buildFrontendSecurityHeaders(options: FrontendSecurityOptions): 
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    ...(options.noindex ? { "X-Robots-Tag": "noindex, follow" } : {}),
   };
 }
 
@@ -59,7 +61,8 @@ export function frontendSecurityPlugin(options: FrontendSecurityOptions): Plugin
       this.emitFile({
         type: "asset",
         fileName: "_headers",
-        source: `/*\n${Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`).join("\n")}\n`,
+        source: `/*\n${Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`).join("\n")}\n` +
+          (options.noindex !== undefined ? "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n" : ""),
       });
     },
     configurePreviewServer(server) {

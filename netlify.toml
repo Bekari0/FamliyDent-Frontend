@@ -8,9 +8,8 @@
   NPM_VERSION = "11.19.1"
   NPM_FLAGS = "--include=dev --ignore-scripts"
 
-# Vite generates dist/_redirects for /api proxying; Netlify reads it before this SPA rule.
-# React Router handles public routes; existing static assets keep precedence.
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+[build.processing.html]
+  pretty_urls = false
+
+# Vite generates _redirects, route HTML and 404.html. Netlify serves static
+# routes directly and reserves SPA rewrites for dynamic content paths.

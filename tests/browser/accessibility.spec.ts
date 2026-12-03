@@ -59,3 +59,16 @@ test("booking dialog has an accessible name and labelled controls", async ({
     .analyze();
   expect(result.violations).toEqual([]);
 });
+
+test("the tourism slideshow can be paused with the keyboard", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openPage(page, "/tourism");
+  const heading = page.locator("main h1");
+  const initial = await heading.textContent();
+  const pause = page.getByRole("button", { name: "Приостановить смену слайдов" });
+  await pause.focus();
+  await pause.press("Enter");
+  await expect(page.getByRole("button", { name: "Продолжить смену слайдов" })).toBeFocused();
+  await page.waitForTimeout(6700);
+  await expect(heading).toHaveText(initial!);
+});

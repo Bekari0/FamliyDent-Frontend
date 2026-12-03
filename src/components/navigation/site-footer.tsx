@@ -43,9 +43,9 @@ export function SiteFooter() {
                   >
                     <MapPin aria-hidden="true" className="size-6" />
                   </span>
-                  <Heading level={3} className="mt-5 text-ink">
+                  <Text variant="heading-3" className="mt-5 text-ink">
                     Карта доступна с вашего согласия
-                  </Heading>
+                  </Text>
                   <Text variant="body-sm" className="mt-3 text-muted">
                     Яндекс Карты могут сохранять сторонние cookie. Разрешите их
                     загрузку, чтобы увидеть оба филиала.
@@ -174,7 +174,7 @@ export function SiteFooter() {
           {/* Col 2: Navigation */}
           <div className="flex flex-col gap-2">
             <Heading
-              level={4}
+              level={3}
               variant="heading-6"
               className="uppercase text-brand-text mb-2"
             >
@@ -209,7 +209,7 @@ export function SiteFooter() {
           {/* Col 3: Patients & Programs */}
           <div className="flex flex-col gap-2">
             <Heading
-              level={4}
+              level={3}
               variant="heading-6"
               className="uppercase text-brand-text mb-2"
             >
@@ -244,7 +244,7 @@ export function SiteFooter() {
           {/* Col 4: Direct Contacts */}
           <div className="flex flex-col gap-2.5">
             <Heading
-              level={4}
+              level={3}
               variant="heading-6"
               className="uppercase text-brand-text mb-2"
             >

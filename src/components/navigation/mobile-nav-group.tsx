@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m as motion } from "motion/react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { NavDropdownItem } from "./nav-dropdown";

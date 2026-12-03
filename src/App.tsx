@@ -6,14 +6,16 @@ import {
   Routes,
   useLocation,
 } from "react-router-dom";
-import { AuthDialog } from "./components/auth/auth-dialog";
-import { BookingModal } from "./components/booking/booking-modal";
 import { SiteFooter } from "./components/navigation/site-footer";
 import { SiteHeader } from "./components/navigation/site-header";
 import { OrbitalRings } from "./components/OrbitalRings";
 import { ContentStatusNotice } from "./components/shared/content-status-notice";
 import { CookieConsentProvider } from "./components/shared/cookie-consent";
 import { SocialContactLauncher } from "./components/shared/social-contact-launcher";
+import { RouteHead } from "./components/shared/page-head";
+
+const AuthDialog = lazy(() => import("./components/auth/auth-dialog").then(m => ({ default: m.AuthDialog })));
+const BookingModal = lazy(() => import("./components/booking/booking-modal").then(m => ({ default: m.BookingModal })));
 
 const HomePage = lazy(() =>
   import("./pages/HomePage").then((m) => ({ default: m.HomePage })),
@@ -93,10 +95,13 @@ export default function App() {
   );
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<string>();
+  const [bookingRequested, setBookingRequested] = useState(false);
+  const [authRequested, setAuthRequested] = useState(false);
 
   const handleOpenBooking = (doctorName?: string, serviceName?: string) => {
     setSelectedDoctor(doctorName);
     setSelectedService(serviceName);
+    setBookingRequested(true);
     setBookingOpen(true);
   };
 
@@ -104,6 +109,7 @@ export default function App() {
     <BrowserRouter>
       <CookieConsentProvider>
         <ScrollToTop />
+        <RouteHead />
         <div
           className="flex flex-col min-h-screen bg-paper text-ink font-body selection:bg-accent selection:text-accent-ink"
           data-ui-scheme="default"
@@ -113,7 +119,10 @@ export default function App() {
           </a>
           <SiteHeader
             onOpenBooking={() => handleOpenBooking()}
-            onOpenAuth={() => setAuthOpen(true)}
+            onOpenAuth={() => {
+              setAuthRequested(true);
+              setAuthOpen(true);
+            }}
           />
 
           <main
@@ -192,14 +201,15 @@ export default function App() {
 
           <SocialContactLauncher />
 
-          <BookingModal
-            isOpen={bookingOpen}
-            onClose={() => setBookingOpen(false)}
-            preselectedDoctor={selectedDoctor}
-            preselectedService={selectedService}
-          />
-
-          <AuthDialog isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+          <Suspense fallback={null}>
+            {bookingRequested && <BookingModal
+              isOpen={bookingOpen}
+              onClose={() => setBookingOpen(false)}
+              preselectedDoctor={selectedDoctor}
+              preselectedService={selectedService}
+            />}
+            {authRequested && <AuthDialog isOpen={authOpen} onClose={() => setAuthOpen(false)} />}
+          </Suspense>
         </div>
       </CookieConsentProvider>
     </BrowserRouter>

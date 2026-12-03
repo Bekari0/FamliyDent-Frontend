@@ -34,24 +34,23 @@ function TextReviewCard({ review }: { review: PatientReview }) {
       target="_blank"
       rel="noreferrer"
       className="group flex min-h-64 flex-col justify-between gap-8 rounded-lg border border-rule bg-surface p-6 shadow-whisper transition-all hover:-translate-y-1 hover:border-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-7"
-      aria-label={`Отзыв ${review.authorName} на Яндекс Картах`}
       data-ui-scheme="default"
     >
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div
+          {review.rating !== undefined && <div
             className="flex items-center gap-1"
             role="img"
-            aria-label={`${review.rating ?? 5} из 5`}
+            aria-label={`${review.rating} из 5`}
           >
-            {Array.from({ length: review.rating ?? 5 }).map((_, index) => (
+            {Array.from({ length: review.rating }).map((_, index) => (
               <Star
                 key={index}
                 aria-hidden="true"
                 className="size-4 fill-warn text-warn"
               />
             ))}
-          </div>
+          </div>}
           <span className="type-overline uppercase text-brand-text">
             Яндекс
           </span>
@@ -126,7 +125,6 @@ export function ReviewsPage() {
   const [activeFilter, setActiveFilter] = useState<ReviewFilter>("all");
 
   useEffect(() => {
-    document.title = "Отзывы пациентов — Family Dent Душанбе";
     getPatientReviews().then(setReviews);
   }, []);
 
