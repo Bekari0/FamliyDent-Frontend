@@ -9,40 +9,22 @@ import { TreatmentResultsSection } from "../components/home/treatment-results-se
 
 interface HomePageProps {
   onOpenBooking: (doctorName?: string) => void;
-  onOpenAuth?: () => void;
 }
 
-export function HomePage({ onOpenBooking, onOpenAuth }: HomePageProps) {
+export function HomePage({ onOpenBooking }: HomePageProps) {
   return (
     <div
       className="w-full flex flex-col min-h-screen bg-paper text-ink"
       data-ui-scheme="default"
     >
-      {/* 1. HERO SECTION */}
-      <HomeHero onOpenBooking={() => onOpenBooking()} onOpenAuth={onOpenAuth} />
-
-      {/* 2. DYNAMIC CLINIC METRICS SECTION (2block reference layout) */}
+      <HomeHero onOpenBooking={() => onOpenBooking()} />
       <ClinicMetricsSection />
-
-      {/* 3. CLINIC SERVICES SECTION */}
       <FeaturedServicesSection onOpenBooking={() => onOpenBooking()} />
-
-      {/* 4. DOCTORS SECTION */}
-      <FeaturedDoctorsSection
-        onOpenBooking={(doctor) => onOpenBooking(doctor)}
-      />
-
-      {/* 5. TREATMENT RESULTS "BEFORE / AFTER" SECTION */}
+      <FeaturedDoctorsSection onOpenBooking={onOpenBooking} />
       <TreatmentResultsSection />
-
-      {/* 6. PATIENT REVIEWS SECTION */}
       <PatientReviewsSection />
-
-      {/* 7. FREQUENTLY ASKED QUESTIONS (FAQ) SECTION */}
       <HomeFaqSection />
-
-      {/* 8. BOOKING SECTION (`/#booking`) */}
-      <BookingSection onOpenBookingModal={() => onOpenBooking()} />
+      <BookingSection />
     </div>
   );
 }

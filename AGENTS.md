@@ -7,7 +7,7 @@ consistent with implementation; do not describe pending deployment as ready.
 
 - Never commit media binaries, report binaries, backup/dump files, archives,
   generated test artifacts or credentials. Keep permanent archives outside the
-  repository under `/home/beka/FamilyDent-Backups/`, never only in `/tmp`.
+  repository under `~/FamilyDent-Backups/`, never only in `/tmp`.
   Do not remove the only copy; verify the archive before approved cleanup.
 - Never expose secret values in source, docs, command arguments, output or logs.
   Redact credentials, tokens, cookies, connection strings and personal data;

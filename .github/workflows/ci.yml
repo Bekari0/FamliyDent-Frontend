@@ -29,12 +29,10 @@ jobs:
           path: .cache/mongodb
           key: mongodb-8.0.17-${{ runner.os }}-${{ runner.arch }}
       - run: npm ci --ignore-scripts
-      - run: npm run typecheck
-      - run: npm run lint
+      - run: npm run build
       - run: npm run lint:browser
       - run: npm test
       - run: npm run test:integration
-      - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Ensure FFmpeg for synthetic browser fixtures
         run: |

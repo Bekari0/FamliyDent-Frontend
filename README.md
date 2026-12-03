@@ -33,11 +33,8 @@ cp backend/.env.example backend/.env
 
 ## Сборка на Netlify
 
-Проект использует npm и единый `package-lock.json`; Bun lockfiles не нужны.
-`netlify.toml` задаёт Node 24, npm 11.19.1, команду `npm run build` и publish
-каталог `dist`. Настройки файла заменяют build command из интерфейса Netlify.
-Не запускайте сборку через `bun run build`: npm workspace flags не являются
-синтаксисом Bun. Netlify публикует frontend; API разворачивается отдельно.
+`netlify.toml` задаёт Node 24, npm 11.19.1, команду `npm run build` и каталог
+публикации `dist`. У проекта один `package-lock.json`. API разворачивается отдельно.
 В Netlify задайте `VITE_API_URL=https://your-api.code.run` (без `/api`) и
 `VITE_MEDIA_BASE_URL` — HTTPS origin R2/CDN. При `NETLIFY=true` Vite генерирует
 `dist/_redirects`: `/api/*` проксируется на этот backend до SPA rewrite. Браузер
@@ -67,9 +64,8 @@ sitemap.xml перед отправкой карты сайта в поиско�
 В robots.txt доступен `/api/content/`, чтобы поисковый робот мог загрузить данные
 при рендеринге. Сам JSON API отдаёт `X-Robots-Tag: noindex`.
 
-`npm run typecheck` проверяет frontend и backend напрямую через их tsconfig.
-`npm run lint` вызывает эту проверку; `npm run build` затем собирает Vite и backend.
-Вызовов одноимённого корневого скрипта через workspace в этой цепочке нет.
+`npm run build` включает проверку типов frontend и backend. Отдельно её можно
+запустить через `npm run typecheck`.
 
 ## Проверки
 

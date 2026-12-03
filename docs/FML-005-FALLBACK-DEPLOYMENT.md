@@ -1,6 +1,6 @@
 # VPS fallback: размещение, проверка и откат
 
-Актуально после FML-006. Основные медиа остаются в Cloudflare R2. Код реализует
+Основные медиа остаются в Cloudflare R2. Код реализует
 цепочку **R2 → внешний `/fallback/` → нейтральное состояние**. VPS ещё не обновлялся;
 production deployment выполнять отдельно после ручного размещения пакета.
 
@@ -11,8 +11,8 @@ production deployment выполнять отдельно после ручно�
 видео — 4 585 820 байт. Архив — 8 657 867 байт.
 SHA-256 архива:
 `a461f2d9aa205c833ca5bace646ed6fcaf8d441356c328817c08743770130960`.
-Владелец сохранил архив вне Git. Локальная проверенная копия находится в
-`/home/beka/FamilyDent-Backups/FML-006/fallback/familydent-media-fallback.tar.gz`.
+Проверенная копия хранится вне Git в
+`~/FamilyDent-Backups/FML-006/fallback/familydent-media-fallback.tar.gz`.
 
 Внутри папки `familydent-media-fallback/`:
 `clinics/`, `doctors/`, `services/`, `results/`, `tourism/`, `posters/`, `videos/`,
@@ -141,8 +141,8 @@ docker compose --env-file backend/deploy/.env --env-file backend/.env \
   -f backend/deploy/compose.yml up -d --no-deps caddy
 ```
 
-При первом выпуске FML-006 отдельно согласованно собрать/обновить backend image;
-одного reload Caddy недостаточно для добавления bind mount или обновления кода.
+Для добавления bind mount пересоздайте контейнер Caddy. Обновление кода требует
+отдельной сборки и публикации backend image.
 Не печатать полный rendered Compose: он может содержать secrets.
 
 ```bash
@@ -203,19 +203,17 @@ Playwright использует изолированные seed fixtures и не
 ## Оригиналы, удаление и откат
 
 Оригиналы уже архивированы и восстановление всех 100 файлов проверено:
-`/home/beka/FamilyDent-Backups/FML-006/originals/familydent-original-media.tar.gz`.
+`~/FamilyDent-Backups/FML-006/originals/familydent-original-media.tar.gz`.
 Рядом находятся sidecar checksum и `SHA256SUMS.json`. Исторические retention и
 mapping-отчёты сохранены в `previous-work-materials.tar.gz` там же, вне Git.
 
-Удаление в FML-006 разрешено только для покрытых точными maps оригиналов после
-локального outage-теста. Не удалять fonts, logos, SVG и иконки. Повторно не добавлять
-медиа из архива в Git. Перед выпуском на VPS обязательно разместить fallback,
-проверить его и сохранить предыдущий application image.
+Не возвращайте оригиналы в Git. Сохраните шрифты, логотипы, SVG и иконки.
+Перед выпуском на VPS разместите и проверьте fallback и сохраните предыдущий image.
 
 Для отката — прежний image/config и прежний fallback release, с пересозданием
 Caddy при смене bind source. При необходимости восстановить оригиналы из архива
 в изолированную копию предыдущего релиза, сверить SHA-256 и отдельно согласовать
-развёртывание. Не откатывать FML-004 MongoDB mappings ради статического fallback.
+развёртывание. Откат статического fallback сохраняет текущие mappings MongoDB.
 
 Источники конфигурации: [Caddy handle_path](https://caddyserver.com/docs/caddyfile/directives/handle_path),
 [file_server](https://caddyserver.com/docs/caddyfile/directives/file_server),

@@ -21,14 +21,11 @@ import { ApiError, createBooking } from "../../lib/api";
 import { bookingInput } from "../../../backend/src/lib/form-input";
 import { showFieldErrors } from "../../lib/form-feedback";
 
-interface BookingSectionProps {
-  onOpenBookingModal?: () => void;
-}
 const initialForm = {
   name: "", phone: "", service: "Первичный осмотр и 3D-диагностика", date: "",
 };
 
-export function BookingSection(_props: BookingSectionProps) {
+export function BookingSection() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
