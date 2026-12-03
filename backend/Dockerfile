@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/package.json
@@ -17,7 +17,7 @@ ENV VITE_MEDIA_BASE_URL=$VITE_MEDIA_BASE_URL VITE_MEDIA_LEGACY_ORIGINS=$VITE_MED
     VITE_SITE_URL=$VITE_SITE_URL VITE_SEO_INDEX=$VITE_SEO_INDEX SEO_API_URL=$SEO_API_URL
 RUN npm run build
 
-FROM node:24-bookworm-slim AS dependencies
+FROM node:25-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/package.json
