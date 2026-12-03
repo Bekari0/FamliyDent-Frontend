@@ -532,7 +532,7 @@ export function TourismPage() {
                 style={reduceMotion ? { scaleX: 1 } : { scaleX: lineScale }}
               />
             </div>
-            <ol role="list" className="grid list-none gap-y-16 tablet:grid-cols-[repeat(3,1fr)] tablet:gap-x-6 desktop:grid-cols-3 desktop:gap-8 xl:grid-cols-6">
+            <ol role="list" className="grid list-none tablet:grid-cols-[repeat(3,1fr)] tablet:gap-x-6 tablet:gap-y-16 desktop:grid-cols-3 desktop:gap-8 xl:grid-cols-6">
               {roadmap.map((step) => (
                 <li key={step.number} className="relative block pb-14 tablet:pt-20 tablet:pb-0">
                   <Text as="span" variant="overline" className="absolute -top-3 -left-16 grid size-12 place-items-center rounded-full border-2 border-trust bg-paper text-trust tablet:top-0 tablet:left-0" aria-hidden="true">
