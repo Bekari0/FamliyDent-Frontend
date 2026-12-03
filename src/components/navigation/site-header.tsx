@@ -9,8 +9,6 @@ import { NavDropdown, type NavDropdownItem } from "./nav-dropdown";
 interface SiteHeaderProps {
   onOpenBooking: () => void;
   onOpenAuth: () => void;
-  colorMode?: "emerald-gradient" | "white";
-  onToggleColorMode?: () => void;
 }
 
 const MORE_ITEMS: NavDropdownItem[] = [

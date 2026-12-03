@@ -10,13 +10,9 @@ import {
 import { useEffect, useState } from "react";
 import { OrbitalRings } from "./OrbitalRings";
 
-interface CentralLogoProps {
-  colorMode?: "emerald-gradient" | "white" | "glowing-white";
-}
-
 export function CentralLogo({
   className = "",
-}: CentralLogoProps & { className?: string }) {
+}: { className?: string }) {
   const shouldReduceMotion = useReducedMotion();
   const [isEntered, setIsEntered] = useState(false);
   const [normMousePos, setNormMousePos] = useState({ x: 0, y: 0 });

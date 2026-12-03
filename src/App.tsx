@@ -8,7 +8,6 @@ import {
 } from "react-router-dom";
 import { SiteFooter } from "./components/navigation/site-footer";
 import { SiteHeader } from "./components/navigation/site-header";
-import { OrbitalRings } from "./components/OrbitalRings";
 import { ContentStatusNotice } from "./components/shared/content-status-notice";
 import { CookieConsentProvider } from "./components/shared/cookie-consent";
 import { SocialContactLauncher } from "./components/shared/social-contact-launcher";
@@ -56,8 +55,6 @@ const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const UiKitPreview = import.meta.env.DEV
   ? lazy(() => import("./ui-kit/showcase"))
   : null;
-
-export { OrbitalRings };
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();

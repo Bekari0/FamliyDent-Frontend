@@ -1,11 +1,10 @@
 import { Button, Container, Heading, Reveal, Text } from "@/ui-kit";
-import { BackgroundVideo } from "../BackgroundVideo";
+import { HeroBackground } from "../HeroBackground";
 import { CentralLogo } from "../CentralLogo";
 import "./home-hero.css";
 
 interface HomeHeroProps {
   onOpenBooking: () => void;
-  onOpenAuth?: () => void;
 }
 
 export function HomeHero({ onOpenBooking }: HomeHeroProps) {
@@ -23,8 +22,7 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
       className="home-hero relative flex w-full flex-col justify-center overflow-hidden bg-ink text-on-dark"
       data-ui-scheme="inverse"
     >
-      {/* Background ambient video / lighting */}
-      <BackgroundVideo />
+      <HeroBackground />
 
       {/* Intro, emblem and booking action share one responsive layout. */}
       <Container className="home-hero__layout relative z-10 grid items-center">
@@ -47,7 +45,7 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
 
         {/* Center Column: Glowing Tooth Emblem */}
         <div className="home-hero__emblem flex items-center justify-center relative overflow-visible">
-          <CentralLogo colorMode="glowing-white" />
+          <CentralLogo />
         </div>
 
         {/* Right Column: Title & Action Buttons */}
