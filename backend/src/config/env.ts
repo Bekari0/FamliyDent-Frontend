@@ -1,4 +1,5 @@
 import { config as dotenv } from "dotenv";
+import { MongoClient } from "mongodb";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { isIP } from "node:net";
@@ -99,13 +100,14 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     );
   }
   if (value.NODE_ENV === "production") {
-    const options = new URLSearchParams(value.MONGODB_URI.split("?")[1] ?? "");
-    for (const [key, setting] of options) {
-      const name = key.toLowerCase(), flag = setting.toLowerCase();
-      if ((["tls", "ssl"].includes(name) && flag === "false") ||
-          (["tlsinsecure", "tlsallowinvalidcertificates", "tlsallowinvalidhostnames"].includes(name) && flag === "true"))
-        throw new ConfigurationError("Production MongoDB connections must not disable TLS or certificate validation");
+    let options: MongoClient["options"];
+    try {
+      options = new MongoClient(value.MONGODB_URI).options;
+    } catch {
+      throw new ConfigurationError("Invalid production MongoDB connection configuration");
     }
+    if (options.tls === false || options.rejectUnauthorized === false || options.checkServerIdentity)
+      throw new ConfigurationError("Production MongoDB connections must not disable TLS or certificate validation");
   }
   if (value.SESSION_SAME_SITE === "none" && value.NODE_ENV !== "production")
     throw new ConfigurationError("SESSION_SAME_SITE=none requires production HTTPS and Secure cookies");

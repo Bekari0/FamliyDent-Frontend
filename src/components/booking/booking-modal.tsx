@@ -31,7 +31,7 @@ export function BookingModal({
 }: BookingModalProps) {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [doctor, setDoctor] = useState(preselectedDoctor || "");
-  const [service, setService] = useState(preselectedService);
+  const service = preselectedService;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -39,7 +39,6 @@ export function BookingModal({
   const [submitError, setSubmitError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const submitting = useRef(false);
-  const doctorEdited = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -51,11 +50,8 @@ export function BookingModal({
   }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen && preselectedDoctor) setDoctor(preselectedDoctor);
+    if (isOpen) setDoctor(preselectedDoctor ?? "");
   }, [isOpen, preselectedDoctor]);
-  useEffect(() => {
-    if (isOpen && preselectedService) setService(preselectedService);
-  }, [isOpen, preselectedService]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -91,12 +87,6 @@ export function BookingModal({
       setSubmitted(false);
       setName("");
       setPhone("");
-      setDoctor("");
-      setService(undefined);
-      doctorEdited.current = false;
-    } else if (!name && !phone && !doctorEdited.current) {
-      setDoctor("");
-      setService(undefined);
     }
     onClose();
   };
@@ -201,10 +191,7 @@ export function BookingModal({
                 name="doctor"
                 disabled={isSubmitting}
                 value={doctor}
-                onChange={(e) => {
-                  doctorEdited.current = true;
-                  setDoctor(e.target.value);
-                }}
+                onChange={(e) => setDoctor(e.target.value)}
                 data-ui-scheme="default"
               >
                 <option value="">Любой свободный специалист</option>

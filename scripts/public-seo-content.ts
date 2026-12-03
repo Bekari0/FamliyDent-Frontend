@@ -1,4 +1,4 @@
-import { contentDefinitions } from "../backend/src/database/schema";
+import { projectPublishedRecord } from "../backend/src/lib/published-record";
 import type { PublishedContent, PublicCollections } from "../src/lib/published-content";
 
 type Collection = keyof PublicCollections;
@@ -21,7 +21,6 @@ export function collectionsForPage(route: string): readonly Collection[] {
 
 const collections = [...new Set(Object.values(pageCollections).flat())];
 const requiredCollections = new Set<Collection>(["doctors", "services"]);
-const dynamicCollections = new Set<Collection>(["doctors", "services", "blogPosts"]);
 
 export async function fetchPublishedContent(origin: string): Promise<PublishedContent> {
   const fallbacks = new Map<string, string>();
@@ -39,36 +38,15 @@ export async function fetchPublishedContent(origin: string): Promise<PublishedCo
     // The current public API caps responses at 500 and has no pagination.
     if (!Array.isArray(data) || data.length >= 500 || (!data.length && requiredCollections.has(key)))
       throw new Error("Invalid, empty required, or potentially truncated SEO collection: " + key);
-    const definition = contentDefinitions[key];
-    const fields = Object.entries(definition.fields);
-    const seenIds = new Set<string>();
-    const seenSlugs = new Set<string>();
+    const seenIds = new Set<unknown>();
+    const seenSlugs = new Set<unknown>();
     const projected = data.map(record => {
-      const badContent = () => new Error("Invalid published record in SEO collection: " + key);
-      if (!record || typeof record.id !== "string" || !record.id || seenIds.has(record.id))
-        throw badContent();
-      seenIds.add(record.id);
-      if (dynamicCollections.has(key)) {
-        const slug = record.slug;
-        if (typeof slug !== "string" || slug.length > 200 ||
-            !/^[a-z\d]+(?:-[a-z\d]+)*$/.test(slug) || seenSlugs.has(slug))
-          throw badContent();
-        seenSlugs.add(slug);
-      }
-      const result: Record<string, unknown> = { id: record.id };
-      for (const [field, rule] of fields) {
-        const value = record[field];
-        const required = definition.required.includes(field);
-        if (value === undefined && !required) continue;
-        if (!matchesField(value, rule)) throw badContent();
-        result[field] = value;
-      }
-      if (["doctors", "services", "blogPosts"].includes(key)) {
-        const textFields = key === "doctors" ? ["name", "specialty"]
-          : key === "services" ? ["title", "description"] : ["title", "excerpt", "content", "author"];
-        if (textFields.some(field => !(record[field] as string).trim())) throw badContent();
-      }
-      return result;
+      const row = projectPublishedRecord(key, record);
+      if (!row || seenIds.has(row.id) || (row.slug !== undefined && seenSlugs.has(row.slug)))
+        throw new Error("Invalid published record in SEO collection: " + key);
+      seenIds.add(row.id);
+      if (row.slug !== undefined) seenSlugs.add(row.slug);
+      return row;
     });
     if (payload.mediaFallbacks && typeof payload.mediaFallbacks === "object") {
       for (const [url, fallback] of Object.entries(payload.mediaFallbacks)) {
@@ -81,14 +59,6 @@ export async function fetchPublishedContent(origin: string): Promise<PublishedCo
     collections: Object.fromEntries(entries) as Partial<PublicCollections>,
     mediaFallbacks: Object.fromEntries(fallbacks),
   };
-}
-
-function matchesField(value: unknown, rule: { bsonType?: unknown; enum?: readonly unknown[] }) {
-  if (rule.enum) return rule.enum.includes(value);
-  if (rule.bsonType === "string") return typeof value === "string";
-  if (rule.bsonType === "array")
-    return Array.isArray(value) && value.every(item => typeof item === "string");
-  return typeof value === "number" && Number.isFinite(value);
 }
 
 export function contentForPage(published: PublishedContent, route: string): PublishedContent {

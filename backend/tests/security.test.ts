@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { MongoClient } from "mongodb";
+import mongoose from "mongoose";
+import { connectDatabase } from "../src/database/connection.js";
 import { readConfig, integrationUrl } from "../src/config/env.js";
 import {
   signBotBody,
@@ -136,11 +139,27 @@ test("cross-site cookies are opt-in and require production HTTPS", () => {
   assert.equal(readConfig({ ...env, NODE_ENV: "production", APP_ORIGINS: "https://frontend.example", SESSION_SAME_SITE: "none" }).SESSION_SAME_SITE, "none");
 });
 
-test("production cannot explicitly disable MongoDB transport verification", () => {
+test("production requires authenticated TLS for MongoDB with both URI schemes", async t => {
   const production = { ...env, NODE_ENV: "production", APP_ORIGINS: "https://frontend.example" };
-  for (const option of ["tls=false", "ssl=false", "tlsInsecure=true", "tlsAllowInvalidCertificates=true", "tlsAllowInvalidHostnames=true"])
-    assert.throws(() => readConfig({ ...production, MONGODB_URI: `mongodb+srv://example.invalid/?${option}` }), /TLS/);
-  assert.doesNotThrow(() => readConfig({ ...production, MONGODB_URI: "mongodb+srv://example.invalid/?retryWrites=true" }));
+  const connect = t.mock.method(mongoose, "createConnection", (uri: string, settings: mongoose.ConnectOptions) => {
+    const { tls, rejectUnauthorized, checkServerIdentity } = new MongoClient(uri, {
+      tls: settings.tls,
+      rejectUnauthorized: settings.rejectUnauthorized,
+    }).options;
+    assert.equal(tls, true);
+    assert.equal(rejectUnauthorized, true);
+    assert.equal(checkServerIdentity, undefined);
+    return { asPromise: async () => ({}) };
+  });
+  for (const scheme of ["mongodb", "mongodb+srv"]) {
+    const uri = scheme + "://example.invalid/";
+    for (const option of ["tls=false", "ssl=false", "tlsInsecure=true", "tlsAllowInvalidCertificates=true", "tlsAllowInvalidHostnames=true"])
+      assert.throws(() => readConfig({ ...production, MONGODB_URI: uri + "?" + option }), /TLS/);
+    const config = readConfig({ ...production, MONGODB_URI: uri + "?retryWrites=true" });
+    assert.equal(config.MONGODB_URI, uri + "?retryWrites=true");
+    await connectDatabase(config);
+  }
+  assert.equal(connect.mock.callCount(), 2);
 });
 
 test("database transport errors are classified without exposing raw driver messages", () => {
