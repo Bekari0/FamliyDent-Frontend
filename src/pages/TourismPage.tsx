@@ -34,7 +34,9 @@ import {
   getTourismRoadmap,
 } from "../lib/data/tourism";
 import type { Service } from "../lib/data/types";
-import { submitTourismConsultation } from "../lib/tourism-consultation";
+import { ApiError, createTourismConsultation } from "../lib/api";
+import { tourismInput } from "../../backend/src/lib/form-input";
+import { showFieldErrors } from "../lib/form-feedback";
 import "./tourism-page.css";
 
 const MotionMediaImage = motion.create(MediaImage);
@@ -157,61 +159,56 @@ function ConsultationForm({
   idPrefix = "consultation",
   onSubmitted,
   services = [],
+  servicesLoading,
 }: {
   idPrefix?: string;
   onSubmitted?: () => void;
   services?: Service[];
+  servicesLoading: boolean;
 }) {
   const generatedId = useId();
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "request-failed"
   >("idle");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [requestError, setRequestError] = useState("");
+  const submitting = useRef(false);
   const fieldId = (name: string) => `${idPrefix}-${generatedId}-${name}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === "loading") return;
+    if (submitting.current) return;
     const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form)) as Record<
-      string,
-      string
-    >;
-    const nextErrors: Record<string, string> = {};
-    if (!values.name?.trim()) nextErrors.name = "Укажите имя.";
-    if (!values.email?.trim()) nextErrors.email = "Укажите email.";
-    else if (!/^\S+@\S+\.\S+$/.test(values.email.trim()))
-      nextErrors.email = "Проверьте формат email.";
-    if (!values.phone?.trim()) nextErrors.phone = "Укажите номер телефона.";
-    if (!values.country?.trim()) nextErrors.country = "Укажите страну.";
-    if (!values.service) nextErrors.service = "Выберите направление.";
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
-
-    setStatus("loading");
-    const result = await submitTourismConsultation({
-      name: values.name.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-      telegram: values.telegram?.trim(),
-      country: values.country.trim(),
-      service: values.service,
-      message: values.message?.trim(),
-    });
-    if (!result.ok) {
-      setStatus("request-failed");
+    const values = Object.fromEntries(new FormData(form));
+    const parsed = tourismInput.safeParse({ ...values, service: values.service ?? "" });
+    setStatus("idle");
+    setRequestError("");
+    if (!parsed.success) {
+      showFieldErrors(form, parsed.error, setErrors);
       return;
     }
-    setStatus("success");
-    form.reset();
-    onSubmitted?.();
+    setErrors({});
+    submitting.current = true;
+    setStatus("loading");
+    try {
+      await createTourismConsultation(parsed.data);
+      form.reset();
+      setStatus("success");
+      onSubmitted?.();
+    } catch (error) {
+      setRequestError(error instanceof ApiError ? error.message : "Попробуйте ещё раз.");
+      setStatus("request-failed");
+    } finally {
+      submitting.current = false;
+    }
   }
 
   return (
-    <form onSubmit={submit} className="tourism-form" noValidate>
+    <form onSubmit={submit} className="tourism-form" noValidate aria-busy={status === "loading"}>
       <Field id={fieldId("name")} label="Ваше имя" error={errors.name} required>
         <Input
           name="name"
+          readOnly={status === "loading"}
           autoComplete="name"
           placeholder="Как к вам обращаться"
         />
@@ -225,6 +222,7 @@ function ConsultationForm({
         >
           <Input
             name="email"
+            readOnly={status === "loading"}
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -239,6 +237,7 @@ function ConsultationForm({
         >
           <Input
             name="phone"
+            readOnly={status === "loading"}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
@@ -247,8 +246,8 @@ function ConsultationForm({
         </Field>
       </div>
       <div className="tourism-form__row">
-        <Field id={fieldId("telegram")} label="Telegram" hint="Необязательно">
-          <Input name="telegram" autoComplete="off" placeholder="@username" />
+        <Field id={fieldId("telegram")} label="Telegram" hint="Необязательно" error={errors.telegram}>
+          <Input name="telegram" autoComplete="off" placeholder="@username" readOnly={status === "loading"} />
         </Field>
         <Field
           id={fieldId("country")}
@@ -258,6 +257,7 @@ function ConsultationForm({
         >
           <Input
             name="country"
+            readOnly={status === "loading"}
             autoComplete="country-name"
             placeholder="Откуда вы"
           />
@@ -267,9 +267,11 @@ function ConsultationForm({
         id={fieldId("service")}
         label="Направление"
         error={errors.service}
+        hint={servicesLoading ? "Загружаем направления…" :
+          services.length === 0 ? "Направления сейчас недоступны." : undefined}
         required
       >
-        <Select name="service" defaultValue="">
+        <Select name="service" defaultValue="" disabled={status === "loading"}>
           <option value="" disabled>
             Выберите услугу
           </option>
@@ -280,14 +282,15 @@ function ConsultationForm({
           ))}
         </Select>
       </Field>
-      <Field id={fieldId("message")} label="Комментарий" hint="Необязательно">
+      <Field id={fieldId("message")} label="Комментарий" hint="Необязательно" error={errors.message}>
         <Textarea
           name="message"
+          readOnly={status === "loading"}
           rows={3}
           placeholder="Коротко опишите ситуацию"
         />
       </Field>
-      <Button variant="secondary" type="submit" disabled={status === "loading"}>
+      <Button variant="secondary" type="submit" disabled={status === "loading" || !services.length}>
         {status === "loading" ? "Отправляем…" : "Отправить запрос"}{" "}
         <ArrowRight aria-hidden="true" />
       </Button>
@@ -300,7 +303,7 @@ function ConsultationForm({
         )}
         {status === "request-failed" && (
           <>
-            Не удалось отправить запрос. Позвоните по номеру{" "}
+            Не удалось отправить запрос. {requestError} Позвоните по номеру{" "}
             <a href="tel:+992446606600">+992 446 60 66 00</a>.
           </>
         )}
@@ -313,10 +316,12 @@ function ConsultationDialog({
   open,
   onClose,
   services,
+  servicesLoading,
 }: {
   open: boolean;
   onClose: () => void;
   services: Service[];
+  servicesLoading: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -356,7 +361,7 @@ function ConsultationDialog({
       <Text variant="body" className="tourism-dialog__intro">
         Координатор уточнит детали и поможет подготовить материалы для врача.
       </Text>
-      <ConsultationForm idPrefix="dialog" services={services} />
+      <ConsultationForm idPrefix="dialog" services={services} servicesLoading={servicesLoading} />
     </dialog>
   );
 }
@@ -365,6 +370,7 @@ export function TourismPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [services, setServices] = useState<Service[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
   const [comparison, setComparison] = useState<
     Awaited<ReturnType<typeof getTourismComparison>>
   >([]);
@@ -404,21 +410,19 @@ export function TourismPage() {
 
   useEffect(() => {
     document.title = "Стоматологический туризм в Душанбе | Family Dent";
+    void getServices().then(setServices).finally(() => setServicesLoading(false));
     void Promise.all([
-      getServices(),
       getTourismComparison(),
       getTourismPackages(),
       getTourismPlaces(),
       getTourismRoadmap(),
     ]).then(
       ([
-        nextServices,
         nextComparison,
         nextPackages,
         nextPlaces,
         nextRoadmap,
       ]) => {
-        setServices(nextServices);
         setComparison(nextComparison);
         setPackages(nextPackages);
         setPlaces(nextPlaces);
@@ -1019,12 +1023,13 @@ export function TourismPage() {
             </Text>
           </Reveal>
           <Reveal className="tourism-conversion__form" delay={0.08}>
-            <ConsultationForm idPrefix="section" services={services} />
+            <ConsultationForm idPrefix="section" services={services} servicesLoading={servicesLoading} />
           </Reveal>
         </div>
       </section>
 
       <ConsultationDialog
+        servicesLoading={servicesLoading}
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         services={services}

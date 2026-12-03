@@ -92,9 +92,11 @@ export default function App() {
     undefined,
   );
   const [authOpen, setAuthOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState<string>();
 
-  const handleOpenBooking = (doctorName?: string) => {
+  const handleOpenBooking = (doctorName?: string, serviceName?: string) => {
     setSelectedDoctor(doctorName);
+    setSelectedService(serviceName);
     setBookingOpen(true);
   };
 
@@ -166,7 +168,7 @@ export default function App() {
                   path="/services/:slug"
                   element={
                     <ServiceDetailPage
-                      onOpenBooking={() => handleOpenBooking()}
+                      onOpenBooking={serviceName => handleOpenBooking(undefined, serviceName)}
                     />
                   }
                 />
@@ -194,6 +196,7 @@ export default function App() {
             isOpen={bookingOpen}
             onClose={() => setBookingOpen(false)}
             preselectedDoctor={selectedDoctor}
+            preselectedService={selectedService}
           />
 
           <AuthDialog isOpen={authOpen} onClose={() => setAuthOpen(false)} />

@@ -10,6 +10,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -70,7 +71,7 @@ async function request<T>(path: string, init?: RequestInit, currentSession?: Ses
       ...init?.headers,
     },
   });
-  let payload: { error?: string; ok?: boolean };
+  let payload: { error?: string; ok?: boolean; code?: string };
   try { payload = await response.json(); }
   catch {
     if (response.ok) throw new ApiError("Некорректный ответ сервера", 502);
@@ -79,8 +80,10 @@ async function request<T>(path: string, init?: RequestInit, currentSession?: Ses
   if (!response.ok) {
     const message = response.status >= 500
       ? "Сервис временно недоступен. Повторите попытку позже с теми же данными."
-      : typeof payload?.error === "string" ? payload.error : "Ошибка запроса";
-    throw new ApiError(message, response.status);
+      : response.status === 429
+        ? "Слишком много запросов. Повторите попытку позже с теми же данными."
+        : typeof payload?.error === "string" ? payload.error : "Ошибка запроса";
+    throw new ApiError(message, response.status, typeof payload?.code === "string" ? payload.code : undefined);
   }
   if (!payload || typeof payload !== "object" || (mutation && payload.ok !== true))
     throw new ApiError("Некорректный ответ сервера", 502);
@@ -110,7 +113,16 @@ export async function loadContent<T>(type: string): Promise<T[]> {
 
 // Keep only hashed identities in memory; no patient payloads or tokens in storage.
 // A lost response must not turn a retry into a second application/outbox event.
-const uncertainSubmissions = new Map<string, { key: string; subject: string }>();
+const uncertainSubmissions = new Map<string, {
+  key: string;
+  subject: string;
+  startedAt: number;
+}>();
+const activeSubmissions = new Map<string, Promise<void>>();
+const preWriteErrors = new Set([
+  "VALIDATION_ERROR", "JSON_REQUIRED", "INVALID_JSON", "PAYLOAD_TOO_LARGE",
+  "ORIGIN_FORBIDDEN", "CSRF_INVALID", "RATE_LIMITED",
+]);
 async function hashIdentity(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -118,25 +130,48 @@ async function hashIdentity(value: string): Promise<string> {
 async function submitApplication(path: string, payload: object): Promise<void> {
   const canonical = JSON.stringify(Object.fromEntries(Object.entries(payload).sort(([a], [b]) => a.localeCompare(b))));
   const identity = await hashIdentity(`${path}:${canonical}`);
+  const active = activeSubmissions.get(identity);
+  if (active) return active;
+  const submission = sendApplication(path, canonical, identity);
+  activeSubmissions.set(identity, submission);
+  try {
+    await submission;
+  } finally {
+    activeSubmissions.delete(identity);
+  }
+}
+
+async function sendApplication(path: string, body: string, identity: string): Promise<void> {
   const session = await sessionContext();
   const subject = await hashIdentity(session.subject);
   let pending = uncertainSubmissions.get(identity);
   if (pending && pending.subject !== subject)
     throw new ApiError("Аккаунт изменился. Проверьте статус предыдущей заявки; для новой отправки обновите страницу", 409);
+  // The backend may create a new application once the previous key expires.
+  if (pending && Date.now() - pending.startedAt >= 86_400_000)
+    throw new ApiError("Срок безопасного повтора истёк. Уточните статус заявки по телефону.", 409);
+  const firstAttempt = !pending;
   if (!pending) {
     if (uncertainSubmissions.size >= 50)
       throw new ApiError("Проверьте статус предыдущих заявок перед новой отправкой", 409);
-    pending = { key: idempotencyKey(), subject };
+    pending = { key: idempotencyKey(), subject, startedAt: Date.now() };
     uncertainSubmissions.set(identity, pending);
   }
-  const result = await request<{ id?: unknown }>(path, {
-    method: "POST",
-    headers: { "Idempotency-Key": pending.key },
-    body: JSON.stringify(payload),
-  }, session);
-  if (typeof result.id !== "string" || !result.id)
-    throw new ApiError("Некорректный ответ сервера", 502);
-  if (uncertainSubmissions.get(identity) === pending) uncertainSubmissions.delete(identity);
+  try {
+    const result = await request<{ id?: unknown }>(path, {
+      method: "POST",
+      headers: { "Idempotency-Key": pending.key },
+      body,
+    }, session);
+    if (typeof result.id !== "string" || !result.id)
+      throw new ApiError("Некорректный ответ сервера", 502);
+    uncertainSubmissions.delete(identity);
+  } catch (error) {
+    if (firstAttempt && error instanceof ApiError && error.code &&
+        error.status >= 400 && error.status < 500 && preWriteErrors.has(error.code))
+      uncertainSubmissions.delete(identity);
+    throw error;
+  }
 }
 
 export async function createBooking(payload: {
@@ -149,9 +184,15 @@ export async function createBooking(payload: {
   await submitApplication("/api/bookings", payload);
 }
 
-export async function createTourismConsultation(
-  payload: Record<string, string | undefined>,
-): Promise<void> {
+export async function createTourismConsultation(payload: {
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+  service: string;
+  telegram?: string;
+  message?: string;
+}): Promise<void> {
   await submitApplication("/api/tourism-consultations", payload);
 }
 

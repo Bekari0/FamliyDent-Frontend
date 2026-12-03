@@ -6,23 +6,7 @@ import type { AuthService, AuthIdentity } from "./service.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { HttpError, mongoCode } from "../../lib/errors.js";
 import { persistentLimiter } from "../../middleware/rate-limit.js";
-
-const email = z
-  .string()
-  .trim()
-  .email()
-  .max(200)
-  .transform((v) => v.toLowerCase());
-const loginInput = z
-  .object({ email, password: z.string().min(1).max(200) })
-  .strict();
-const registerInput = z
-  .object({
-    name: z.string().trim().min(1).max(120),
-    email,
-    password: z.string().min(12).max(200),
-  })
-  .strict();
+import { loginInput, registerInput } from "../../lib/form-input.js";
 
 export function authRoutes(
   models: Models,

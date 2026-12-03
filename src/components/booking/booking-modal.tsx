@@ -9,8 +9,10 @@ import {
   Text,
 } from "@/ui-kit";
 import { Calendar, CheckCircle2, Phone, User, X } from "lucide-react";
-import React, { useEffect, useState } from "react";
-import { createBooking } from "../../lib/api";
+import React, { useEffect, useRef, useState } from "react";
+import { ApiError, createBooking } from "../../lib/api";
+import { bookingInput } from "../../../backend/src/lib/form-input";
+import { showFieldErrors } from "../../lib/form-feedback";
 import { getDoctors } from "../../lib/data/doctors";
 import type { Doctor } from "../../lib/data/types";
 
@@ -18,55 +20,84 @@ interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   preselectedDoctor?: string;
+  preselectedService?: string;
 }
 
 export function BookingModal({
   isOpen,
   onClose,
   preselectedDoctor,
+  preselectedService,
 }: BookingModalProps) {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [doctor, setDoctor] = useState(preselectedDoctor || "");
+  const [service, setService] = useState(preselectedService);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const submitting = useRef(false);
+  const doctorEdited = useRef(false);
 
   useEffect(() => {
-    async function fetchDocs() {
-      const docs = await getDoctors();
-      setDoctors(docs);
-    }
-    fetchDocs();
-  }, []);
+    if (!isOpen) return;
+    let active = true;
+    void getDoctors().then(docs => {
+      if (active) setDoctors(docs);
+    });
+    return () => { active = false; };
+  }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen) setDoctor(preselectedDoctor ?? "");
+    if (isOpen && preselectedDoctor) setDoctor(preselectedDoctor);
   }, [isOpen, preselectedDoctor]);
+  useEffect(() => {
+    if (isOpen && preselectedService) setService(preselectedService);
+  }, [isOpen, preselectedService]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSubmitting) return;
-    if (!phone || !name) return;
-    setIsSubmitting(true);
+    if (submitting.current) return;
     setSubmitError("");
+    const parsed = bookingInput.safeParse({
+      name, phone, doctor: doctor || undefined, service,
+    });
+    if (!parsed.success) {
+      showFieldErrors(e.currentTarget, parsed.error, setErrors);
+      return;
+    }
+    setErrors({});
+    submitting.current = true;
+    setIsSubmitting(true);
     try {
-      await createBooking({ name, phone, doctor: doctor || undefined });
+      await createBooking({
+        name: parsed.data.name, phone: parsed.data.phone,
+        doctor: parsed.data.doctor, service: parsed.data.service,
+      });
       setSubmitted(true);
-    } catch {
-      setSubmitError(
-        "Не удалось отправить заявку. Позвоните нам или попробуйте ещё раз.",
-      );
+    } catch (error) {
+      setSubmitError("Не удалось отправить заявку. " +
+        (error instanceof ApiError ? error.message : "Позвоните нам или попробуйте ещё раз."));
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
 
-  const handleReset = () => {
-    setSubmitted(false);
-    setName("");
-    setPhone("");
+  const handleClose = () => {
+    if (submitted) {
+      setSubmitted(false);
+      setName("");
+      setPhone("");
+      setDoctor("");
+      setService(undefined);
+      doctorEdited.current = false;
+    } else if (!name && !phone && !doctorEdited.current) {
+      setDoctor("");
+      setService(undefined);
+    }
     onClose();
   };
 
@@ -75,11 +106,11 @@ export function BookingModal({
   return (
     <Dialog
       label="Запись на приём"
-      onClose={onClose}
+      onClose={handleClose}
       className="max-w-md p-6 sm:p-8"
     >
       <IconButton
-        onClick={onClose}
+        onClick={handleClose}
         className="absolute top-4 right-4"
         aria-label="Закрыть"
         data-ui-scheme="default"
@@ -100,7 +131,8 @@ export function BookingModal({
             для подтверждения времени записи.
           </Text>
           <button
-            onClick={handleReset}
+            onClick={handleClose}
+            autoFocus
             className="type-button inline-flex min-h-11 items-center justify-center rounded-pill bg-ink text-paper px-6 py-2.5 hover:bg-accent hover:text-accent-ink transition duration-[var(--dur-micro)] cursor-pointer"
             data-ui-scheme="inverse"
           >
@@ -125,12 +157,17 @@ export function BookingModal({
             времени.
           </Text>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Field label="Ваше имя" required>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={isSubmitting}>
+            {service && <Text variant="body-sm">{service}</Text>}
+            {errors.service && <Text variant="body-sm" role="alert">{errors.service}</Text>}
+            <Field label="Ваше имя" error={errors.name} required>
               <div className="relative">
                 <User className="w-4 h-4 text-brand-text absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   type="text"
+                  name="name"
+                  autoComplete="name"
+                  readOnly={isSubmitting}
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -141,11 +178,14 @@ export function BookingModal({
               </div>
             </Field>
 
-            <Field label="Номер телефона" required>
+            <Field label="Номер телефона" error={errors.phone} required>
               <div className="relative">
                 <Phone className="w-4 h-4 text-brand-text absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   type="tel"
+                  name="phone"
+                  autoComplete="tel"
+                  readOnly={isSubmitting}
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -156,13 +196,19 @@ export function BookingModal({
               </div>
             </Field>
 
-            <Field label="Врач (необязательно)">
+            <Field label="Врач (необязательно)" error={errors.doctor}>
               <Select
+                name="doctor"
+                disabled={isSubmitting}
                 value={doctor}
-                onChange={(e) => setDoctor(e.target.value)}
+                onChange={(e) => {
+                  doctorEdited.current = true;
+                  setDoctor(e.target.value);
+                }}
                 data-ui-scheme="default"
               >
                 <option value="">Любой свободный специалист</option>
+                {doctor && !doctors.some(d => d.name === doctor) && <option value={doctor}>{doctor}</option>}
                 {doctors.map((d) => (
                   <option key={d.id} value={d.name}>
                     {d.name} ({d.specialty})

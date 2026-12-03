@@ -92,5 +92,62 @@ test("unavailable API and HTML responses cannot report a successful booking", as
     await dialog.getByRole("button", { name: /Записаться/ }).click();
     await expect(dialog.getByText("Не удалось отправить заявку.", { exact: false })).toBeVisible();
     await expect(dialog.getByText("Заявка принята!", { exact: true })).toHaveCount(0);
+    await expect(dialog.getByLabel("Ваше имя", { exact: false })).toHaveValue("Isolated failure fixture");
   }
+});
+
+test("booking from a service keeps the draft on close and focuses the invalid field", async ({ page }) => {
+  await openPage(page, "/services/therapy");
+  const title = await page.locator("main h1").innerText();
+  const opener = page.locator("main").getByRole("button", { name: /^Записаться/ }).first();
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Запись на приём" });
+  const name = dialog.getByLabel("Ваше имя", { exact: false });
+  const phone = dialog.getByLabel(/телефона/i);
+  const submit = dialog.getByRole("button", { name: /Записаться/ });
+  await expect(dialog.getByText(title, { exact: true })).toBeVisible();
+  await name.fill("Fixture from service");
+  await phone.fill("+ (---)");
+  await submit.click();
+  await expect(phone).toBeFocused();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(name).toHaveValue("Fixture from service");
+  let requests = 0;
+  await page.route("**/api/bookings", async route => {
+    requests++;
+    expect(route.request().postDataJSON().service).toBe(title);
+    await route.fulfill({ json: { ok: true, id: "fixture-receipt" } });
+  });
+  await phone.fill("+992000000013");
+  await submit.click();
+  await expect(dialog.getByText("Заявка принята!")).toBeVisible();
+  expect(requests).toBe(1);
+  await page.keyboard.press("Escape");
+  await opener.click();
+  await expect(name).toHaveValue("");
+});
+
+test("tourism dialog focuses an invalid field and keeps a draft after closing", async ({ page }) => {
+  await openPage(page, "/tourism");
+  const opener = page.getByRole("button", { name: /Обсудить направление/ }).first();
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Расскажите о задаче" });
+  const name = dialog.getByLabel("Ваше имя", { exact: false });
+  const email = dialog.getByLabel("Email", { exact: false });
+  const comment = dialog.getByLabel("Комментарий", { exact: false });
+  await name.fill("Tourism fixture");
+  await email.fill("invalid");
+  await comment.fill("Keep this draft");
+  await dialog.getByRole("button", { name: /Отправить запрос/ }).click();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(name).toHaveValue("Tourism fixture");
+  await expect(comment).toHaveValue("Keep this draft");
 });
