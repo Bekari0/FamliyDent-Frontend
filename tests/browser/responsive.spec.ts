@@ -93,7 +93,7 @@ test("tablet hero uses the available width and regular sections share a compact 
 }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await openPage(page, "/");
-  const hero = await page.locator(".home-hero").boundingBox();
+  const hero = await page.getByRole("region", { name: /Современная стоматология/ }).boundingBox();
   expect(hero!.height).toBeLessThanOrEqual(700);
   const heading = page.locator("main h1");
   expect(
@@ -112,7 +112,7 @@ test("tourism hero keeps all text on a short landscape screen", async ({
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await openPage(page, "/tourism");
-  const bounds = await page.locator(".tourism-hero").boundingBox();
+  const bounds = await page.getByRole("region", { name: "Душанбе", exact: true }).boundingBox();
   const title = await page.locator("main h1").boundingBox();
   expect(title!.y).toBeGreaterThanOrEqual(bounds!.y);
   expect(title!.y + title!.height).toBeLessThanOrEqual(

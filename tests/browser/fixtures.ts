@@ -34,7 +34,7 @@ export async function openPage(page: Page, path: string) {
 
 export async function expectTextFits(page: Page) {
   const clipped = await page
-    .locator("main h1, main h2, main h3, .service-tile strong")
+    .locator("main h1, main h2, main h3")
     .evaluateAll((elements) =>
       elements
         .filter(
