@@ -1,10 +1,8 @@
-import { usePublishedContent } from "../lib/published-content";
+import { usePublicContent } from "../lib/published-content";
 import { Container, RevealGroup } from "@/ui-kit";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { TreatmentCaseCard } from "../components/results/treatment-case-card";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
-import { getTreatmentCases } from "../lib/data/treatment-cases";
-import type { TreatmentCase } from "../lib/data/types";
 
 const CATEGORIES = [
   { id: "all", label: "Все кейсы" },
@@ -16,16 +14,8 @@ const CATEGORIES = [
 ];
 
 export function ResultsPage() {
-  const [allCases, setAllCases] = useState<TreatmentCase[]>(usePublishedContent("treatmentCases") ?? []);
+  const { data: allCases = [] } = usePublicContent("treatmentCases");
   const [activeCategory, setActiveCategory] = useState<string>("all");
-
-  useEffect(() => {
-    async function loadCases() {
-      const data = await getTreatmentCases();
-      setAllCases(data);
-    }
-    loadCases();
-  }, []);
 
   const filteredCases =
     activeCategory === "all"

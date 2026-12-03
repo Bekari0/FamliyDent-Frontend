@@ -1,4 +1,4 @@
-import { usePublishedContent } from "../../lib/published-content";
+import { usePublicContent } from "../../lib/published-content";
 import { MediaVideo, MediaImage } from "../shared/media";
 import {
   Container,
@@ -11,7 +11,7 @@ import {
 } from "@/ui-kit";
 import { useInView, useReducedMotion } from "motion/react";
 import React, { useEffect, useRef, useState } from "react";
-import { getClinicMetrics, type ClinicMetric } from "../../lib/data/metrics";
+import type { ClinicMetric } from "../../lib/data/types";
 import { Pause, Play } from "lucide-react";
 
 const VIDEO_SRC = "/videos/familydent.mp4";
@@ -20,7 +20,7 @@ const VIDEO_DELAY_MS = 1200;
 const SLOW_CONNECTION_TYPES = ["slow-2g", "2g", "3g"];
 
 export function ClinicMetricsSection() {
-  const [metrics, setMetrics] = useState<ClinicMetric[]>(usePublishedContent("metrics") ?? []);
+  const { data: metrics = [] } = usePublicContent("metrics");
   const [isVideoMounted, setIsVideoMounted] = useState(false);
   const [isVideoVisible, setIsVideoVisible] = useState(false);
   const [videoError, setVideoError] = useState(false);
@@ -49,12 +49,6 @@ export function ClinicMetricsSection() {
       setEffectiveType(connection?.effectiveType);
     };
 
-    async function loadMetrics() {
-      const data = await getClinicMetrics();
-      setMetrics(data);
-    }
-
-    loadMetrics();
     updateConnectionState();
 
     connection?.addEventListener("change", updateConnectionState);

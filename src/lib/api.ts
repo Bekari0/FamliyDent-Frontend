@@ -87,13 +87,17 @@ async function readContent<T>(type: string): Promise<T[]> {
   return result.data;
 }
 
+export function reportContentUnavailable() {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("familydent:content-unavailable"));
+}
+
 // An empty published collection stays empty; failed requests never resurrect bootstrap content.
 export async function loadContent<T>(type: string): Promise<T[]> {
   try {
     return await getContent<T>(type);
   } catch {
-    if (typeof window !== "undefined")
-      window.dispatchEvent(new Event("familydent:content-unavailable"));
+    reportContentUnavailable();
     return [];
   }
 }

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App, { publicPageModules, type PublicPageName } from "./App.tsx";
 import { registerMediaFallbacks } from "./lib/media";
-import { PublishedContentContext, type PublishedContent } from "./lib/published-content";
+import { PublishedContentProvider, type PublishedContent } from "./lib/published-content";
 import "./index.css";
 
 async function start() {
@@ -22,9 +22,9 @@ async function start() {
       <MotionConfig reducedMotion="user">
         <LazyMotion features={() => import("./lib/motion-features").then(module => module.default)} strict>
           <BrowserRouter>
-            <PublishedContentContext.Provider value={published?.collections ?? {}}>
+            <PublishedContentProvider collections={published?.collections}>
               <App initialPage={page && entry ? { [page]: entry.default } : undefined} />
-            </PublishedContentContext.Provider>
+            </PublishedContentProvider>
           </BrowserRouter>
         </LazyMotion>
       </MotionConfig>

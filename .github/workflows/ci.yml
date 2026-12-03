@@ -34,6 +34,7 @@ jobs:
       - run: npm test
       - run: npm run test:integration
       - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:seo
       - name: Ensure FFmpeg for synthetic browser fixtures
         run: |
           if ! command -v ffmpeg >/dev/null; then
