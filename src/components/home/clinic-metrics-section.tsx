@@ -2,7 +2,6 @@ import { usePublicContent } from "../../lib/published-content";
 import { MediaVideo, MediaImage } from "../shared/media";
 import {
   Container,
-  Heading,
   IconButton,
   readCssMilliseconds,
   Reveal,
@@ -10,7 +9,7 @@ import {
   RevealHeading,
 } from "@/ui-kit";
 import { useInView, useReducedMotion } from "motion/react";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClinicMetric } from "../../lib/data/types";
 import { Pause, Play } from "lucide-react";
 
@@ -29,9 +28,9 @@ export function ClinicMetricsSection() {
   const [effectiveType, setEffectiveType] = useState<string | undefined>(
     undefined,
   );
-  const sectionRef = useRef<HTMLElement>(null);
+  const presentationRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.25 });
+  const isInView = useInView(presentationRef, { once: false, amount: 0.25 });
   const shouldReduceMotion = useReducedMotion();
   const timeoutRef = useRef<number | null>(null);
 
@@ -98,14 +97,19 @@ export function ClinicMetricsSection() {
 
   return (
     <section
-      ref={sectionRef}
-      className="relative z-10 flex min-h-[var(--hero-min-height)] w-full flex-col justify-between gap-12 overflow-hidden section-space-compact text-on-dark"
+      aria-labelledby="clinic-presentation-title"
+      className="flex min-h-(--clinic-presentation-min-height) flex-col bg-ink text-on-dark"
+      data-ui-scheme="inverse"
     >
-      {/* 1. FULL-SCREEN BACKGROUND VIDEO / POSTER WITH OVERLAY */}
-      <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <MediaImage src={VIDEO_POSTER} alt="" aria-hidden="true" loading="lazy"
-          decoding="async" fetchPriority="low" className="absolute inset-0 h-full w-full object-cover object-center" />
-
+      <div ref={presentationRef} className="relative isolate flex flex-1 flex-col justify-between gap-6 section-space-compact">
+        <MediaImage
+          src={VIDEO_POSTER}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          className="absolute inset-0 -z-10 size-full object-cover"
+        />
         {shouldLoadVideo && isVideoMounted && !videoError && (
           <MediaVideo
             ref={videoRef}
@@ -120,93 +124,83 @@ export function ClinicMetricsSection() {
             onCanPlay={() => setIsVideoVisible(true)}
             onLoadedData={() => setIsVideoVisible(true)}
             onError={() => setVideoError(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none z-0"
-            style={{
-              opacity: isVideoVisible ? 1 : 0,
-              transition: "opacity 0.6s ease-in-out",
-            }}
+            className={`absolute inset-0 -z-10 size-full object-cover transition-opacity duration-600 ${isVideoVisible ? "opacity-100" : "opacity-0"}`}
           />
         )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-ink/90 via-ink/60 to-ink/25"
+        />
 
-        <div className="absolute inset-0 bg-overlay/30 pointer-events-none z-[1]" />
-      </div>
-      {shouldLoadVideo && isVideoVisible && !videoError && (
-        <IconButton
-          className="absolute bottom-4 right-4 z-20 bg-ink/80 text-paper"
-          aria-label={videoPaused ? "Возобновить фоновое видео" : "Приостановить фоновое видео"}
-          onClick={() => setVideoPaused(value => !value)}
-        >
-          {videoPaused ? <Play aria-hidden="true" size={18} /> : <Pause aria-hidden="true" size={18} />}
-        </IconButton>
-      )}
-
-      {/* 2. TOP HEADER & COMPACT TEXT CONTENT */}
-      <Container className="relative z-10">
-        {/* Category Badge & Section Title */}
-        <div className="flex items-center justify-between gap-4 mb-4 sm:mb-5">
-          <Reveal
-            as="div"
-            className="type-overline inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-surface/10 backdrop-blur-md uppercase text-on-dark/90"
-          >
-            О КЛИНИКЕ
-          </Reveal>
-
-          <span
-            style={{ opacity: 0.65 }}
-            className="type-overline uppercase text-on-dark/65 hidden sm:inline-block"
-          >
-            ABOUT US
-          </span>
-        </div>
-
-        {/* Headline + Paragraph */}
-        <div className="max-w-2xl">
+        <Container as="header">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+            <Reveal
+              as="span"
+              className="type-overline rounded-pill bg-surface/10 px-3 py-1 uppercase text-on-dark backdrop-blur-md"
+            >
+              О КЛИНИКЕ
+            </Reveal>
+            <span className="type-overline hidden uppercase text-on-dark/80 sm:inline">
+              ABOUT US
+            </span>
+          </div>
           <RevealHeading
             level={2}
             variant="heading-3"
-            className=" text-on-dark drop-shadow-sm max-w-[660px]"
+            id="clinic-presentation-title"
+            className="max-w-(--container-readable) text-balance"
           >
             Раскройте совершенство. <br />
             Откройте для себя стандарт{" "}
-            <span className="text-accent-soft font-bold">Family Dent</span>.
+            <span className="font-bold text-accent-soft">Family Dent</span>.
           </RevealHeading>
-
-          <Reveal
-            as="p"
-            className="type-body-sm mt-3 sm:mt-4 text-on-dark/80 max-w-[540px] drop-shadow-sm"
-          >
+          <Reveal as="p" className="type-body-sm mt-4 max-w-lg text-pretty text-on-dark">
             В Family Dent мы верим, что ваша улыбка заслуживает экспертной
             заботы и безупречного качества. Наша команда докторов с
             международной сертификацией предлагает премиальный комфорт в
             сочетании с передовой цифровой 3D-диагностикой.
           </Reveal>
-        </div>
-      </Container>
+        </Container>
 
-      {/* 3. HORIZONTAL GLASS STATISTICAL CARDS ROW */}
-      <Container className="relative z-10 pt-4 pb-1 sm:pt-6">
-        <RevealGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 sm:gap-4 desktop:gap-5 items-stretch">
-          {metrics.map((item) => (
-            <StatGlassCard
-              key={item.id}
-              metric={item}
-              shouldReduceMotion={!!shouldReduceMotion}
-            />
-          ))}
-        </RevealGroup>
-      </Container>
+        {shouldLoadVideo && isVideoVisible && !videoError && (
+          <Container className="flex justify-end">
+            <IconButton
+              className="bg-ink/80 text-paper hover:bg-ink"
+              aria-label={videoPaused ? "Возобновить фоновое видео" : "Приостановить фоновое видео"}
+              onClick={() => setVideoPaused(value => !value)}
+            >
+              {videoPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+            </IconButton>
+          </Container>
+        )}
+      </div>
+
+      {metrics.length > 0 && (
+        <div className="border-t border-paper/15 bg-ink-2 py-4 desktop:py-6">
+          <Container>
+            <RevealGroup as="dl" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4 desktop:gap-6">
+              {metrics.map((metric) => (
+                <StatGlassCard
+                  key={metric.id}
+                  metric={metric}
+                  shouldReduceMotion={!!shouldReduceMotion}
+                />
+              ))}
+            </RevealGroup>
+          </Container>
+        </div>
+      )}
     </section>
   );
 }
 
 interface StatGlassCardProps {
-  key?: React.Key;
   metric: ClinicMetric;
   shouldReduceMotion: boolean;
 }
 
 function StatGlassCard({ metric, shouldReduceMotion }: StatGlassCardProps) {
-  const countRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef<HTMLElement>(null);
   const isInView = useInView(countRef, { once: true });
   const [displayValue, setDisplayValue] = useState(metric.value);
 
@@ -249,32 +243,14 @@ function StatGlassCard({ metric, shouldReduceMotion }: StatGlassCardProps) {
   }, [isInView, metric.value, shouldReduceMotion]);
 
   return (
-    <Reveal
-      as="div"
-      className="bg-surface/10 backdrop-blur-md border border-on-dark/15 rounded-2xl p-4 sm:p-6 text-on-dark shadow-xl transition-all duration-300 hover:bg-surface/15 hover:border-on-dark/25 hover:-translate-y-0.5 flex flex-col justify-between"
-    >
-      <div ref={countRef}>
-        <div className="flex items-baseline gap-1">
-          {metric.prefix && (
-            <span className="type-heading-3 text-on-dark">{metric.prefix}</span>
-          )}
-          <span className="type-heading-2 text-on-dark">
-            <span aria-hidden="true">
-              {shouldReduceMotion ? metric.value : displayValue}
-            </span>
-            <span className="sr-only">{metric.value}</span>
-          </span>
-          {metric.suffix && (
-            <span className="type-heading-3 relative top-1 text-accent-soft self-baseline ml-0.5">
-              {metric.suffix}
-            </span>
-          )}
-        </div>
-
-        <Heading level={3} variant="heading-6" className="text-on-dark/80 mt-3">
-          {metric.label}
-        </Heading>
-      </div>
+    <Reveal className="flex min-w-0 flex-col gap-2 rounded-lg border border-paper/15 bg-paper/10 p-4 desktop:p-6">
+      <dt className="type-heading-6 text-paper/80 wrap-anywhere">{metric.label}</dt>
+      <dd ref={countRef} className="type-heading-2 order-first text-paper wrap-anywhere">
+        {metric.prefix}
+        <span aria-hidden="true">{shouldReduceMotion ? metric.value : displayValue}</span>
+        <span className="sr-only">{metric.value}</span>
+        <span className="type-heading-3 text-accent-soft">{metric.suffix}</span>
+      </dd>
     </Reveal>
   );
 }

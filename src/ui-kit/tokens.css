@@ -343,9 +343,11 @@
   --hero-emblem-size: 10rem;
   --hero-y: clamp(2rem, 6svh, 4rem);
   --hero-min-height: min(42rem, calc(100svh - var(--header-height)));
+  --home-hero-min-height: clamp(32.5rem, 64svh, 37.5rem);
+  --clinic-presentation-min-height: clamp(26.25rem, 54svh, 32.5rem);
   --header-height: 4rem;
   --layer-dialog: 90;
-  --control-height-sm: 2.5rem;
+  --control-height-sm: 2.75rem;
   --control-height-md: 3rem;
   --control-height-lg: 3.5rem;
   --focus-ring: 0 0 0 3px
@@ -569,6 +571,7 @@
 
   @variant tablet {
     --hero-emblem-size: 20rem;
+    --clinic-presentation-min-height: clamp(30rem, 54svh, 35rem);
     --section-y: var(--section-y-tablet);
     --section-y-compact: var(--section-y-compact-tablet);
     --section-heading-gap: var(--section-heading-gap-tablet);
@@ -593,6 +596,8 @@
   }
   @variant desktop {
     --hero-emblem-size: 24rem;
+    --home-hero-min-height: clamp(37.5rem, 68svh, 40rem);
+    --clinic-presentation-min-height: clamp(35rem, 62svh, 40rem);
     --section-y: var(--section-y-desktop);
     --section-y-compact: var(--section-y-compact-desktop);
     --section-heading-gap: var(--section-heading-gap-desktop);

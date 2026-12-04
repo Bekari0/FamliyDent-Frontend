@@ -31,6 +31,22 @@ test("clinic video plays from its VPS fallback when R2 is blocked", async ({ pag
   await video.evaluate((element: HTMLVideoElement) => element.pause());
 });
 
+test("the homepage clinic presentation plays its fallback and keeps pause and resume available", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openPage(page, "/");
+  const presentation = page.getByRole("region", { name: /Раскройте совершенство/ });
+  await presentation.getByRole("heading").first().scrollIntoViewIfNeeded();
+  const video = presentation.locator("video");
+  await expect(video).toHaveAttribute("src", "/fallback/videos/familydent.mp4", { timeout: 15_000 });
+  const pause = presentation.getByRole("button", { name: "Приостановить фоновое видео" });
+  await expect(pause).toBeVisible();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
+  await pause.click();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+  await presentation.getByRole("button", { name: "Возобновить фоновое видео" }).click();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false);
+});
+
 test("video falls back if playback stops progressing after metadata without a media error", async ({ page }) => {
   let cloudLoads = 0;
   await page.route(/^https:\/\/[^/]+\/videos\/about-family-dent\.mp4$/, route => {
