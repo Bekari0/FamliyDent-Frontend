@@ -98,10 +98,10 @@ export function ClinicMetricsSection() {
   return (
     <section
       aria-labelledby="clinic-presentation-title"
-      className="flex min-h-(--clinic-presentation-min-height) flex-col bg-ink text-on-dark"
+      className="flex flex-col bg-ink text-on-dark"
       data-ui-scheme="inverse"
     >
-      <div ref={presentationRef} className="relative isolate flex flex-1 flex-col justify-between gap-6 section-space-compact">
+      <div ref={presentationRef} className="relative isolate flex min-h-(--clinic-presentation-min-height) flex-col justify-between gap-6 section-space-compact">
         <MediaImage
           src={VIDEO_POSTER}
           alt=""
@@ -162,8 +162,8 @@ export function ClinicMetricsSection() {
           </Reveal>
         </Container>
 
-        {shouldLoadVideo && isVideoVisible && !videoError && (
-          <Container className="flex justify-end">
+        <Container className="flex min-h-(--control-height-md) justify-end">
+          {shouldLoadVideo && isVideoVisible && !videoError && (
             <IconButton
               className="bg-ink/80 text-paper hover:bg-ink"
               aria-label={videoPaused ? "Возобновить фоновое видео" : "Приостановить фоновое видео"}
@@ -171,8 +171,8 @@ export function ClinicMetricsSection() {
             >
               {videoPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
             </IconButton>
-          </Container>
-        )}
+          )}
+        </Container>
       </div>
 
       {metrics.length > 0 && (

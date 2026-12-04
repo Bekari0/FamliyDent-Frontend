@@ -16,8 +16,9 @@ test("prerenders the clinic poster and metrics before mounting the background vi
     </StaticRouter>,
   );
 
-  assert.match(markup, /<section[^>]*aria-labelledby="clinic-presentation-title"/);
-  assert.match(markup, /min-h-\(--clinic-presentation-min-height\)/);
+  assert.match(markup, /<section[^>]*aria-labelledby="clinic-presentation-title"[^>]*><div class="[^"]*min-h-\(--clinic-presentation-min-height\)/);
+  assert.doesNotMatch(markup, /<section[^>]*min-h-\(--clinic-presentation-min-height\)/);
+  assert.match(markup, /<div class="[^"]*min-h-\(--control-height-md\)[^"]*"><\/div>/);
   assert.doesNotMatch(markup, /--hero-min-height|bg-\[url|<video\b/);
   assert.match(markup, /<img[^>]*src="\/fallback\/clinics\/clinic-exterior-poster.webp"/);
   assert.equal((markup.match(/bg-linear-to-b from-ink\/90/g) ?? []).length, 1);
