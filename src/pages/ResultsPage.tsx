@@ -53,7 +53,7 @@ export function ResultsPage() {
           ))}
         </div>
 
-        <RevealGroup className="grid grid-cols-1 tablet:grid-cols-2 gap-8 my-8">
+        <RevealGroup className="my-8 grid grid-cols-1 gap-6 tablet:grid-cols-2">
           {filteredCases.map((caseItem) => (
             <TreatmentCaseCard key={caseItem.id} treatmentCase={caseItem} />
           ))}

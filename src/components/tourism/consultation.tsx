@@ -1,6 +1,6 @@
-import { Button, Field, IconButton, Input, RevealHeading, Select, Text, Textarea } from "@/ui-kit";
+import { Button, Dialog, Field, IconButton, Input, RevealHeading, Select, Text, Textarea } from "@/ui-kit";
 import { ArrowRight, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { tourismInput } from "../../../backend/src/lib/form-input";
 import { ApiError, createTourismConsultation } from "../../lib/api";
 import type { Service } from "../../lib/data/types";
@@ -8,12 +8,10 @@ import { showFieldErrors } from "../../lib/form-feedback";
 
 export function ConsultationForm({
   idPrefix,
-  className = "",
   services,
   servicesLoading,
 }: {
   idPrefix: string;
-  className?: string;
   services: Service[];
   servicesLoading: boolean;
 }) {
@@ -58,7 +56,7 @@ export function ConsultationForm({
       method="post"
       inert={typeof document === "undefined"}
       onSubmit={submit}
-      className={`grid gap-5 ${className}`}
+      className="grid gap-4 tablet:gap-6"
       noValidate
       aria-label="Заявка на консультацию"
       aria-busy={status === "loading"}
@@ -71,7 +69,7 @@ export function ConsultationForm({
           placeholder="Как к вам обращаться"
         />
       </Field>
-      <div className="grid grid-cols-1 gap-[0.55rem] tablet:grid-cols-[1fr_1fr] tablet:gap-4">
+      <div className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
         <Field
           id={fieldId("email")}
           label="Email"
@@ -103,7 +101,7 @@ export function ConsultationForm({
           />
         </Field>
       </div>
-      <div className="grid grid-cols-1 gap-[0.55rem] tablet:grid-cols-[1fr_1fr] tablet:gap-4">
+      <div className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
         <Field id={fieldId("telegram")} label="Telegram" hint="Необязательно" error={errors.telegram}>
           <Input name="telegram" autoComplete="off" placeholder="@username" readOnly={status === "loading"} />
         </Field>
@@ -148,7 +146,7 @@ export function ConsultationForm({
           placeholder="Коротко опишите ситуацию"
         />
       </Field>
-      <Button variant="secondary" type="submit" disabled={status === "loading" || !services.length}>
+      <Button variant="secondary" size="lg" type="submit" disabled={status === "loading" || !services.length}>
         {status === "loading" ? "Отправляем…" : "Отправить запрос"}{" "}
         <ArrowRight aria-hidden="true" />
       </Button>
@@ -183,26 +181,14 @@ export function ConsultationDialog({
   services: Service[];
   servicesLoading: boolean;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="tourism-dialog max-h-[90svh] w-[min(43rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-xl border-0 bg-paper-2 p-0 text-ink shadow-(--shadow-card)"
-      aria-labelledby="tourism-dialog-title"
+    <Dialog
+      label="Расскажите о задаче"
+      open={open}
       onClose={onClose}
-      onCancel={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      className="max-w-2xl p-6 sm:p-8"
     >
-      <div className="flex justify-between gap-8 px-5 pt-5 tablet:px-8 tablet:pt-8">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <Text
             variant="overline"
@@ -218,15 +204,14 @@ export function ConsultationDialog({
           <X aria-hidden="true" />
         </IconButton>
       </div>
-      <Text variant="body" className="px-5 text-muted tablet:px-8">
+      <Text variant="body" className="mt-2 mb-6 text-muted">
         Координатор уточнит детали и поможет подготовить материалы для врача.
       </Text>
       <ConsultationForm
         idPrefix="dialog"
-        className="px-5 pt-4 pb-6 tablet:px-8 tablet:pb-8"
         services={services}
         servicesLoading={servicesLoading}
       />
-    </dialog>
+    </Dialog>
   );
 }

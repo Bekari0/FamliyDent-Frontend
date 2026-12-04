@@ -18,21 +18,20 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
 
   return (
     <section
-      className="relative flex min-h-(--hero-min-height) w-full flex-col justify-center overflow-hidden bg-ink pt-(--hero-y) pb-[calc(var(--hero-y)+var(--space-lg))] text-on-dark"
+      className="relative isolate flex min-h-(--home-hero-min-height) w-full flex-col justify-center overflow-clip bg-ink pt-(--hero-y) pb-[calc(var(--hero-y)+var(--space-lg))] text-on-dark"
       data-ui-scheme="inverse"
       aria-labelledby="home-hero-title"
     >
       <HeroBackground />
 
-      <Container className="relative z-10 grid grid-cols-1 items-center gap-4 tablet:grid-cols-2 tablet:gap-10 desktop:grid-cols-3 desktop:gap-6">
-        <Reveal className="flex flex-col items-start text-left">
-          <Heading level={1} variant="hero" id="home-hero-title" className="text-on-dark">
+      <Container className="relative z-10 grid grid-cols-1 items-center gap-4 tablet:grid-cols-2 tablet:gap-6 xl:grid-cols-3">
+        <Reveal className="flex min-w-0 flex-col items-start">
+          <Heading level={1} variant="hero" id="home-hero-title" className="wrap-anywhere text-on-dark">
             Современная
             <br />
             стоматология
             <br />
             для всей семьи
-            <br />
           </Heading>
 
           <Text variant="body-sm" className="mt-4 text-on-dark/70 max-w-sm">
@@ -41,29 +40,26 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
           </Text>
         </Reveal>
 
-        <div className="relative flex items-center justify-center tablet:col-start-2 tablet:row-[1/3] desktop:col-auto desktop:row-auto">
+        <div className="relative min-w-0 tablet:col-start-2 tablet:row-[1/3] xl:col-auto xl:row-auto">
           <CentralLogo />
         </div>
 
-        <Reveal className="flex w-full min-w-0 flex-col items-start text-left tablet:col-start-1 tablet:row-start-2 desktop:col-auto desktop:row-auto">
-          <Heading level={2} className="text-on-dark mb-4 w-full max-w-full">
+        <Reveal className="flex min-w-0 flex-col items-start gap-4 tablet:col-start-1 tablet:row-start-2 xl:col-auto xl:row-auto">
+          <Heading level={2} className="wrap-anywhere text-on-dark">
             <span className="block">Без боли.</span>
             <span className="block">Без спешки.</span>
             <span className="block">Без компромиссов.</span>
           </Heading>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" size="lg" onClick={scrollToBooking}>
-              Записаться
-            </Button>
-          </div>
+          <Button size="lg" onClick={scrollToBooking}>
+            Записаться
+          </Button>
         </Reveal>
       </Container>
 
-      {/* Large Bottom Background Watermark positioned at bottom border */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 left-1/2 w-full -translate-x-1/2 translate-y-[0.12em] overflow-hidden px-4 text-center z-10 select-none pointer-events-none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 overflow-clip px-4 text-center select-none"
       >
         <span className="type-wordmark block text-on-dark/10 uppercase whitespace-nowrap">
           FAMILY DENT<span className="hidden sm:inline"> • ДУШАНБЕ</span>

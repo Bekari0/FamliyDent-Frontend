@@ -2,27 +2,26 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom";
+import { PublishedContentProvider } from "../../lib/published-content";
 import { ClinicMetricsSection } from "./clinic-metrics-section";
 
-test("renders the existing clinic video below one translucent overlay", () => {
+test("prerenders the clinic poster and metrics before mounting the background video", () => {
   const markup = renderToStaticMarkup(
     <StaticRouter location="/">
-      <ClinicMetricsSection />
+      <PublishedContentProvider collections={{
+        metrics: [{ id: "fixture", label: "Лет работы клиники", value: 7, suffix: "+" }],
+      }}>
+        <ClinicMetricsSection />
+      </PublishedContentProvider>
     </StaticRouter>,
   );
 
-  assert.match(
-    markup,
-    /<section[^>]*class="[^"]*relative[^"]*overflow-hidden[^"]*"/,
-  );
-  assert.doesNotMatch(markup, /<section[^>]*class="[^"]*bg-\[#1A1A1A\][^"]*"/);
-  assert.doesNotMatch(markup, /<video[^>]*>/);
-  assert.match(markup, /<img[^>]*class="absolute inset-0 h-full w-full object-cover object-center"[^>]*src="\/fallback\/clinics\/clinic-exterior-poster.webp"/);
-  assert.doesNotMatch(markup, /bg-\[url/);
-  assert.match(
-    markup,
-    /<div class="absolute inset-0 bg-overlay\/30 pointer-events-none z-\[1\]"><\/div>/,
-  );
-  assert.equal((markup.match(/pointer-events-none z-\[1\]/g) ?? []).length, 1);
-  assert.ok((markup.match(/relative z-10/g) ?? []).length >= 2);
+  assert.match(markup, /<section[^>]*aria-labelledby="clinic-presentation-title"[^>]*><div class="[^"]*min-h-\(--clinic-presentation-min-height\)/);
+  assert.doesNotMatch(markup, /<section[^>]*min-h-\(--clinic-presentation-min-height\)/);
+  assert.match(markup, /<div class="[^"]*min-h-\(--control-height-md\)[^"]*"><\/div>/);
+  assert.doesNotMatch(markup, /--hero-min-height|bg-\[url|<video\b/);
+  assert.match(markup, /<img[^>]*src="\/fallback\/clinics\/clinic-exterior-poster.webp"/);
+  assert.equal((markup.match(/bg-linear-to-b from-ink\/90/g) ?? []).length, 1);
+  assert.match(markup, /<header[\s\S]*id="clinic-presentation-title"[\s\S]*<\/header>[\s\S]*<dl\b/);
+  assert.match(markup, /<dt[^>]*>Лет работы клиники<\/dt><dd[^>]*>.*<span class="sr-only">7<\/span>/);
 });

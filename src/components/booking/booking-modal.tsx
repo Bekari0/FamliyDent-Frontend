@@ -120,14 +120,9 @@ export function BookingModal({
             Администратор клиники Family Dent свяжется с вами в течение 15 минут
             для подтверждения времени записи.
           </Text>
-          <button
-            onClick={handleClose}
-            autoFocus
-            className="type-button inline-flex min-h-11 items-center justify-center rounded-pill bg-ink text-paper px-6 py-2.5 hover:bg-accent hover:text-accent-ink transition duration-[var(--dur-micro)] cursor-pointer"
-            data-ui-scheme="inverse"
-          >
+          <Button variant="secondary" onClick={handleClose} autoFocus>
             Отлично
-          </button>
+          </Button>
         </div>
       ) : (
         <div>
@@ -147,7 +142,7 @@ export function BookingModal({
             времени.
           </Text>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={isSubmitting}>
+          <form onSubmit={handleSubmit} className="grid gap-4" noValidate aria-busy={isSubmitting}>
             {service && <Text variant="body-sm">{service}</Text>}
             {errors.service && <Text variant="body-sm" role="alert">{errors.service}</Text>}
             <Field label="Ваше имя" error={errors.name} required>

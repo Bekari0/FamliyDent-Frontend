@@ -11,8 +11,10 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-dialog);
   }
-  .ui-dialog[open] {
-    animation: dialog-in var(--dur-short) var(--ease-out);
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-dialog[open] {
+      animation: dialog-in var(--dur-short) var(--ease-out);
+    }
   }
   .ui-dialog::backdrop {
     background: color-mix(in oklch, var(--color-overlay) 50%, transparent);
@@ -72,7 +74,7 @@
     background: var(--color-error-ink);
   }
   .ui-button--sm {
-    min-height: max(2.75rem, var(--control-height-sm));
+    min-height: var(--control-height-sm);
     padding: var(--space-xs) var(--space-md);
   }
   .ui-button--lg {
@@ -125,6 +127,9 @@
     color: var(--color-ink);
     transition: border-color var(--dur-short) var(--ease-out);
   }
+  .ui-select {
+    padding-block: var(--space-xs);
+  }
   .ui-input::placeholder {
     color: var(--color-muted);
     opacity: 1;
@@ -147,5 +152,29 @@
   .ui-textarea {
     min-height: 8rem;
     resize: vertical;
+  }
+}
+
+.ui-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .ui-disclosure::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      interpolate-size: allow-keywords;
+      transition:
+        block-size var(--dur-short) var(--ease-out),
+        opacity var(--dur-short) var(--ease-out),
+        content-visibility var(--dur-short) allow-discrete;
+    }
+
+    .ui-disclosure[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
   }
 }
