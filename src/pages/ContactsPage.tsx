@@ -19,7 +19,7 @@ export function ContactsPage() {
         className="my-8 grid grid-cols-1 gap-8 tablet:grid-cols-2"
       >
         <Reveal
-          className="bg-surface border border-rule rounded-3xl p-8 shadow-card flex flex-col gap-6"
+          className="bg-surface border border-rule rounded-xl p-5 shadow-card desktop:p-8 flex flex-col gap-6"
           data-ui-scheme="default"
         >
           <Heading level={2} variant="heading-4" className="text-ink mb-2">
@@ -96,7 +96,7 @@ export function ContactsPage() {
         </Reveal>
 
         <Reveal
-          className="bg-surface border border-rule rounded-3xl p-6 shadow-card flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[300px]"
+          className="bg-surface border border-rule rounded-xl p-5 shadow-card desktop:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden"
           data-ui-scheme="default"
         >
           <MapPin className="mb-3 size-12 text-brand-text motion-safe:animate-bounce" aria-hidden="true" />

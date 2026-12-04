@@ -141,7 +141,7 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
           </Text>
 
           {filteredDoctors.length > 0 ? (
-            <RevealGroup className="grid grid-cols-1 gap-5 sm:grid-cols-2 desktop:grid-cols-3 xl:grid-cols-4">
+            <RevealGroup className="grid grid-cols-1 gap-6 tablet:grid-cols-2 desktop:grid-cols-3">
               {filteredDoctors.map((doctor) => (
                 <DoctorCard
                   key={doctor.id}

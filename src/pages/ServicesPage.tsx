@@ -38,7 +38,7 @@ export function ServiceTile({
       className={`min-w-0 scroll-mt-24 motion-reduce:[transform:none]! motion-reduce:opacity-100!${!related && (index === 0 || index === 7) ? " desktop:col-span-2" : ""}`}
     >
       <Link
-        className="group relative flex size-full min-h-full items-end overflow-hidden rounded-md bg-ink px-4 pb-4 pt-16 text-paper no-underline max-tablet:px-3 max-tablet:pb-3 max-tablet:pt-14"
+        className="group relative flex size-full min-h-full items-end overflow-hidden rounded-lg bg-ink px-4 pb-4 pt-16 text-paper no-underline max-tablet:px-4 max-tablet:pb-4 max-tablet:pt-14"
         to={`/services/${service.slug}`}
         aria-label={`${number} ${service.shortTitle}`}
       >
@@ -140,7 +140,7 @@ export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
               записаться на консультацию.
             </Text>
           </header>
-          <RevealGroup as="ul" role="list" className="grid list-none auto-rows-[minmax(10rem,auto)] grid-cols-2 gap-2 pt-6 tablet:auto-rows-[minmax(clamp(10rem,14vw,12rem),auto)] tablet:grid-cols-[repeat(3,1fr)] tablet:gap-3 desktop:grid-cols-4">
+          <RevealGroup as="ul" role="list" className="grid list-none auto-rows-[minmax(10rem,auto)] grid-cols-2 gap-4 pt-6 tablet:auto-rows-[minmax(clamp(10rem,14vw,12rem),auto)] tablet:grid-cols-[repeat(3,1fr)] desktop:grid-cols-4">
             {services.map((service, index) => (
               <ServiceTile key={service.id} service={service} index={index} />
             ))}

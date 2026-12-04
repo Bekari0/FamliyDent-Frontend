@@ -1,5 +1,5 @@
 import { MediaImage } from "../components/shared/media";
-import { Reveal, RevealHeading, Text } from "@/ui-kit";
+import { Container, Reveal, RevealHeading, Text } from "@/ui-kit";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
@@ -58,7 +58,7 @@ export function BlogPostPage() {
         description={`Автор: ${post.author} • ${post.date}`}
       />
 
-      <div className="max-w-3xl mx-auto px-5 my-8 w-full">
+      <Container width="readable" className="section-space-compact">
         <Link
           to="/blog"
           className="type-caption inline-flex items-center gap-2 text-brand-text hover:text-brand-text/80 transition-colors mb-6"
@@ -67,7 +67,7 @@ export function BlogPostPage() {
           <span>Вернуться ко всем статьям</span>
         </Link>
 
-        <Reveal className="aspect-[16/9] w-full rounded-3xl overflow-hidden mb-8 border border-rule shadow-card">
+        <Reveal className="aspect-[16/9] w-full rounded-xl overflow-hidden mb-8 border border-rule shadow-card">
           <MediaImage
             src={post.image}
             alt={post.title}
@@ -78,7 +78,7 @@ export function BlogPostPage() {
         </Reveal>
 
         <Reveal
-          className="type-body-sm bg-surface border border-rule rounded-3xl p-5 sm:p-8 shadow-card space-y-4 text-muted"
+          className="type-body-sm bg-surface border border-rule rounded-xl p-5 desktop:p-8 shadow-card space-y-4 text-muted"
           data-ui-scheme="default"
         >
           <Text variant="heading-3" className="text-ink">
@@ -86,7 +86,7 @@ export function BlogPostPage() {
           </Text>
           <Text variant="body">{post.content}</Text>
         </Reveal>
-      </div>
+      </Container>
     </article>
   );
 }

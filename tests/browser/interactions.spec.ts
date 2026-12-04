@@ -1,6 +1,57 @@
 import { test, expect, openPage } from "./fixtures";
 import { loadSeedContent } from "../../backend/scripts/seeds/index";
 
+test("the full FAQ row toggles by keyboard and closes the previous question", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, "/");
+  const faq = page.getByRole("region", { name: "Часто задаваемые вопросы" });
+  const first = faq.locator("details").nth(0);
+  const second = faq.locator("details").nth(1);
+  await expect(first).toHaveAttribute("open", "");
+  const question = second.locator("summary");
+  expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+  await question.press("Enter");
+  await expect(second).toHaveAttribute("open", "");
+  await expect(first).not.toHaveAttribute("open", "");
+  await question.press("Space");
+  await expect(second).not.toHaveAttribute("open", "");
+  await expect(question).toBeFocused();
+});
+
+test("clinic contacts precede the mobile map and consent still controls the embed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, "/");
+  const footer = page.getByRole("contentinfo");
+  const address = footer.getByRole("link", { name: "Улица Айни, 45" });
+  const consent = footer.getByRole("button", { name: "Разрешить и показать карту" });
+  const map = footer.getByTitle("Яндекс Карта с двумя филиалами Family Dent в Душанбе");
+  await expect(map).toHaveCount(0);
+  expect((await address.boundingBox())!.y).toBeLessThan((await consent.boundingBox())!.y);
+  await consent.click();
+  await expect(map).toHaveCount(1);
+});
+
+test("the same service disclosure fills the side panel on desktop and follows its trigger on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPage(page, "/");
+  const catalog = page.getByRole("region", { name: "Основные услуги клиники" });
+  const trigger = catalog.getByRole("button", { expanded: false }).first();
+  const serviceName = await trigger.textContent();
+  const service = catalog.getByRole("button", { name: serviceName! });
+  await service.press("Enter");
+  const panel = catalog.getByRole("region", { name: serviceName! });
+  await expect(panel).toBeVisible();
+  const desktopTrigger = (await service.boundingBox())!;
+  expect((await panel.boundingBox())!.x).toBeGreaterThan(desktopTrigger.x + desktopTrigger.width);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileTrigger = (await service.boundingBox())!;
+  expect((await panel.boundingBox())!.y).toBeGreaterThan(mobileTrigger.y + mobileTrigger.height);
+  await service.press("Space");
+  await expect(panel).toBeHidden();
+  await expect(service).toBeFocused();
+});
+
 test("booking contains keyboard focus, closes with Escape and restores its opener", async ({
   page,
 }) => {
