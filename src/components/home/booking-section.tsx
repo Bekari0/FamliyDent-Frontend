@@ -71,12 +71,12 @@ export function BookingSection() {
     >
       <Container>
         <Reveal
-          className="grid grid-cols-1 overflow-hidden rounded-xl border border-rule bg-surface shadow-card desktop:grid-cols-12"
+          className="grid grid-cols-1 overflow-hidden rounded-3xl border border-rule bg-surface shadow-card desktop:grid-cols-12"
           data-ui-scheme="default"
         >
           {/* Left Column: Dark Info & Benefits */}
           <div
-            className="flex min-w-0 flex-col justify-between bg-(image:--gradient-dark) p-5 text-paper tablet:p-6 desktop:col-span-5 desktop:p-8"
+            className="flex min-w-0 flex-col justify-between bg-[image:radial-gradient(circle_at_top_left,color-mix(in_oklch,var(--color-accent)_10%,transparent),transparent_45%),var(--gradient-dark)] p-6 text-paper sm:p-10 desktop:col-span-5 desktop:p-12"
             data-ui-scheme="inverse"
           >
             <div>
@@ -149,7 +149,7 @@ export function BookingSection() {
 
           {/* Right Column: Clean Light Form */}
           <div
-            className="flex min-w-0 flex-col justify-center bg-surface p-5 text-ink tablet:p-6 desktop:col-span-7 desktop:p-8"
+            className="flex min-w-0 flex-col justify-center bg-surface p-6 text-ink sm:p-10 desktop:col-span-7 desktop:p-12"
             data-ui-scheme="default"
           >
             {submitted ? (
@@ -164,7 +164,7 @@ export function BookingSection() {
                   Спасибо за обращение. Мы свяжемся с вами, чтобы согласовать и
                   подтвердить время записи.
                 </Text>
-                <Button variant="secondary" onClick={() => setSubmitted(false)}>
+                <Button variant="secondary" className="px-7 py-3.5 shadow-md hover:bg-accent hover:text-accent-ink" onClick={() => setSubmitted(false)}>
                   Отправить ещё одну заявку
                 </Button>
               </div>
@@ -176,7 +176,7 @@ export function BookingSection() {
                 noValidate
                 aria-busy={isSubmitting}
                 aria-labelledby="booking-form-title"
-                className="grid gap-4 tablet:gap-6"
+                className="grid gap-5 sm:gap-6"
               >
                 <div>
                   <Heading level={3} id="booking-form-title" className="text-ink mb-2">
@@ -188,7 +188,7 @@ export function BookingSection() {
                   </Text>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                   <Field
                     label="Ваше имя и фамилия"
                     required
@@ -228,7 +228,7 @@ export function BookingSection() {
                   </Field>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                   <Field label="Направление / Услуга" error={errors.service}>
                     <Select
                       name="service"

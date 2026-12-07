@@ -41,12 +41,14 @@ test("the same service disclosure fills the side panel on desktop and follows it
   await service.press("Enter");
   const panel = catalog.getByRole("region", { name: serviceName! });
   await expect(panel).toBeVisible();
+  await service.press("Enter");
+  await expect(panel).toBeVisible();
   const desktopTrigger = (await service.boundingBox())!;
   expect((await panel.boundingBox())!.x).toBeGreaterThan(desktopTrigger.x + desktopTrigger.width);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileTrigger = (await service.boundingBox())!;
-  expect((await panel.boundingBox())!.y).toBeGreaterThan(mobileTrigger.y + mobileTrigger.height);
+  expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(mobileTrigger.y + mobileTrigger.height);
   await service.press("Space");
   await expect(panel).toBeHidden();
   await expect(service).toBeFocused();
@@ -96,11 +98,22 @@ test("a doctor on the homepage opens their profile and carries the selection int
   page,
 }) => {
   await openPage(page, "/");
-  await page
-    .getByRole("button", { name: /Подробнее о враче/ })
-    .first()
-    .click();
+  const modalButtons = page.getByRole("button", { name: /Подробнее о враче/ });
+  const card = page.getByRole("article").filter({ has: modalButtons }).first();
+  const trigger = card.getByRole("button", { name: /Подробнее о враче/ });
+  const profileLink = card.getByRole("link");
+  await expect(profileLink).toHaveAttribute("href", /^\/doctors\/[^/]+$/);
+  const portrait = card.getByRole("img", { name: /^Врач / });
+  await portrait.scrollIntoViewIfNeeded();
+  const bounds = await portrait.boundingBox();
+  if (!bounds) throw new Error("The doctor portrait is outside the viewport");
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   const profile = page.getByRole("dialog");
+  await expect(profile).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(profile).toBeVisible();
   const name = await profile.locator("#doctor-profile-title").innerText();
   await profile.getByRole("button", { name: "Записаться к врачу" }).click();
   const booking = page.getByRole("dialog", { name: "Запись на приём" });

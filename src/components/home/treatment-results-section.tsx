@@ -20,12 +20,12 @@ export function TreatmentResultsSection() {
           title="Результаты лечения «До / После»"
           description="Перемещайте ползунок влево и вправо для наглядного сравнения эстетических результатов."
           action={
-            <Link to="/results" className={buttonClass({ variant: "outline", size: "sm", className: "self-start" })}>
+            <Link to="/results" className={buttonClass({ variant: "outline", size: "sm", className: "self-start rounded-xl bg-surface shadow-2xs hover:bg-paper-2 tablet:self-auto" })}>
               Все результаты <ArrowRight aria-hidden="true" />
             </Link>
           }
         />
-        <RevealGroup className="grid grid-cols-1 gap-6 tablet:grid-cols-2">
+        <RevealGroup className="grid grid-cols-1 gap-8 tablet:grid-cols-2">
           {cases.slice(0, 2).map((treatmentCase) => (
             <TreatmentCaseCard
               key={treatmentCase.id}

@@ -20,13 +20,13 @@ export function BlogPage() {
       />
 
       <Container className="my-8">
-        <RevealGroup className="grid grid-cols-1 gap-6 tablet:grid-cols-2">
+        <RevealGroup className="grid grid-cols-1 tablet:grid-cols-2 gap-8">
           {posts.map((post) => (
             <Reveal
               as={Link}
               key={post.id}
               to={`/blog/${post.slug}`}
-              className="bg-surface border border-rule rounded-xl overflow-hidden shadow-card flex flex-col group hover:border-accent/40 transition-colors"
+              className="bg-surface border border-rule rounded-3xl overflow-hidden shadow-card flex flex-col group hover:border-accent/40 transition-colors"
               data-ui-scheme="default"
             >
               <div
@@ -42,7 +42,7 @@ export function BlogPage() {
                 />
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col justify-between p-5 desktop:p-6">
+              <div className="p-6 flex flex-col justify-between flex-1">
                 <div>
                   <span className="type-overline uppercase text-brand-text block mb-2">
                     {post.category}

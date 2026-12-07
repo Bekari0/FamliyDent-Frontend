@@ -15,10 +15,10 @@ export function SiteFooter() {
     >
       <Container className="flex flex-col gap-8 desktop:gap-10">
         <section
-          className="grid gap-4 tablet:grid-cols-2 desktop:gap-6"
+          className="grid overflow-hidden rounded-xl border border-rule/20 bg-ink-2 shadow-xl tablet:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"
           aria-labelledby="footer-contacts-title"
         >
-          <div className="flex flex-col gap-4 rounded-xl border border-paper/15 bg-ink-2 p-5 desktop:p-8">
+          <div className="flex min-w-0 flex-col justify-center gap-4 p-5 sm:p-8 tablet:col-start-2 tablet:row-start-1 desktop:p-12">
             <div>
               <Text variant="overline" tone="brand" className="uppercase">
                 Два филиала в Душанбе
@@ -89,10 +89,9 @@ export function SiteFooter() {
             </Text>
           </div>
 
-          <div className="relative grid place-items-center overflow-hidden rounded-xl border border-rule bg-paper-2" data-ui-scheme="default">
+          <div className="relative grid min-h-72 place-items-center overflow-hidden bg-paper-2 tablet:col-start-1 tablet:row-start-1 tablet:min-h-136" data-ui-scheme="default">
             {externalContentAllowed ? (
-              <div className="relative aspect-4/3 w-full self-center tablet:aspect-video">
-                <iframe
+              <iframe
                 title="Яндекс Карта с двумя филиалами Family Dent в Душанбе"
                 src="https://yandex.ru/map-widget/v1/?ll=68.782757%2C38.556142&z=13.6&l=map&pt=68.760889%2C38.548925%2Cpm2gnl~68.804625%2C38.563358%2Cpm2gnl"
                 width="640"
@@ -102,18 +101,19 @@ export function SiteFooter() {
                 allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
               />
-              </div>
             ) : (
-              <div className="flex w-full max-w-md flex-col items-center gap-4 p-5 text-center desktop:p-8">
-                <MapPin aria-hidden="true" className="size-8 text-trust" />
-                <Text variant="heading-4" tone="primary">
+              <div className="flex w-full max-w-sm flex-col items-center p-5 text-center wrap-anywhere desktop:p-8">
+                <span className="grid size-14 place-items-center rounded-full border border-rule bg-paper text-trust shadow-whisper">
+                  <MapPin aria-hidden="true" className="size-6" />
+                </span>
+                <Text variant="heading-3" tone="primary" className="mt-5">
                   Карта доступна с вашего согласия
                 </Text>
-                <Text variant="body-sm" tone="secondary">
+                <Text variant="body-sm" tone="secondary" className="mt-3">
                   Яндекс Карты могут сохранять сторонние cookie. Разрешите их
                   загрузку, чтобы увидеть оба филиала.
                 </Text>
-                <Button variant="secondary" onClick={acceptAll}>
+                <Button variant="secondary" size="sm" className="mt-6 px-6 hover:bg-trust" onClick={acceptAll}>
                   Разрешить и показать карту
                 </Button>
               </div>

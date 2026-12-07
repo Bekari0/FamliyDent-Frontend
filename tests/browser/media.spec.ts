@@ -54,7 +54,11 @@ test("the homepage clinic presentation keeps its height while fallback playback 
   const geometry = () => presentation.evaluate(element => {
     const poster = element.querySelector("img")!.getBoundingClientRect();
     const metrics = element.querySelector("dl")!.getBoundingClientRect();
-    return { videoHeight: poster.height, metricsOffset: metrics.top - poster.top };
+    return {
+      videoHeight: poster.height,
+      metricsTop: metrics.top - poster.top,
+      metricsBottom: metrics.bottom - poster.top,
+    };
   });
   let before: Awaited<ReturnType<typeof geometry>>;
   try {
@@ -64,7 +68,8 @@ test("the homepage clinic presentation keeps its height while fallback playback 
     await expect(pause).toBeHidden();
     const minimum = await geometry();
     expect(minimum.videoHeight).toBeGreaterThanOrEqual(420);
-    expect(minimum.metricsOffset).toBeGreaterThanOrEqual(minimum.videoHeight);
+    expect(minimum.metricsTop).toBeGreaterThan(0);
+    expect(minimum.metricsBottom).toBeLessThan(minimum.videoHeight);
 
     // Exercise a stage that grows beyond its minimum when the copy takes more space.
     await presentation.locator("header").evaluate(header => {

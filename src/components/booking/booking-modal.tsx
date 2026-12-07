@@ -120,7 +120,7 @@ export function BookingModal({
             Администратор клиники Family Dent свяжется с вами в течение 15 минут
             для подтверждения времени записи.
           </Text>
-          <Button variant="secondary" onClick={handleClose} autoFocus>
+          <Button variant="secondary" size="sm" className="px-6 hover:bg-accent hover:text-accent-ink" onClick={handleClose} autoFocus>
             Отлично
           </Button>
         </div>

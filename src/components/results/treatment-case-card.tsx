@@ -11,34 +11,43 @@ export function TreatmentCaseCard({
   headingLevel?: 2 | 3;
   showCaseMetadata?: boolean;
 }) {
+  const comparison = (
+    <BeforeAfterSlider
+      beforeImage={treatmentCase.beforeImage}
+      afterImage={treatmentCase.afterImage}
+      title={treatmentCase.title}
+      disclaimer={treatmentCase.disclaimer}
+    />
+  );
+
   return (
     <Reveal
       as="article"
-      className="flex min-w-0 flex-col gap-4 rounded-xl border border-rule bg-surface p-5 shadow-whisper transition-colors hover:border-accent/40 desktop:p-6"
+      className={`flex min-w-0 flex-col border border-rule bg-surface ${showCaseMetadata ? "justify-between gap-6 rounded-3xl p-6 shadow-whisper sm:p-7" : "gap-4 rounded-2xl p-5 shadow-card transition-colors hover:border-accent/40"}`}
       data-ui-scheme="default"
     >
-      {showCaseMetadata && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Text as="span" variant="caption" className="rounded-md border border-rule bg-accent-soft px-3 py-1 uppercase text-brand-text">
-            {treatmentCase.category}
-          </Text>
-          <Text as="span" variant="caption" tone="secondary">Цифровая протоколизация</Text>
-        </div>
-      )}
+      {!showCaseMetadata && comparison}
       <div>
-        <Heading level={headingLevel} variant="heading-5" className="mb-2 wrap-anywhere text-ink">
+        {showCaseMetadata && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <Text as="span" variant="caption" className="min-w-0 rounded-md border border-rule bg-accent-soft px-2.5 py-1 wrap-anywhere uppercase text-brand-text">
+              {treatmentCase.category}
+            </Text>
+            <Text as="span" variant="caption" tone="secondary">Цифровая протоколизация</Text>
+          </div>
+        )}
+        <Heading
+          level={headingLevel}
+          variant={showCaseMetadata ? "heading-5" : "heading-6"}
+          className={`wrap-anywhere text-ink ${showCaseMetadata ? "mb-2" : "mb-1"}`}
+        >
           {treatmentCase.title}
         </Heading>
         <Text variant="body-sm" tone="secondary">
           {treatmentCase.shortDescription}
         </Text>
       </div>
-      <BeforeAfterSlider
-        beforeImage={treatmentCase.beforeImage}
-        afterImage={treatmentCase.afterImage}
-        title={treatmentCase.title}
-        disclaimer={treatmentCase.disclaimer}
-      />
+      {showCaseMetadata && comparison}
     </Reveal>
   );
 }

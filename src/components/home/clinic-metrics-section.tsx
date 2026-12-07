@@ -28,7 +28,7 @@ export function ClinicMetricsSection() {
   const [effectiveType, setEffectiveType] = useState<string | undefined>(
     undefined,
   );
-  const presentationRef = useRef<HTMLDivElement>(null);
+  const presentationRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const isInView = useInView(presentationRef, { once: false, amount: 0.25 });
   const shouldReduceMotion = useReducedMotion();
@@ -97,98 +97,90 @@ export function ClinicMetricsSection() {
 
   return (
     <section
+      ref={presentationRef}
       aria-labelledby="clinic-presentation-title"
-      className="flex flex-col bg-ink text-on-dark"
+      className="relative isolate flex min-h-(--clinic-presentation-min-height) flex-col justify-between gap-12 bg-ink pt-(--section-y-compact) pb-[max(var(--section-y-compact),calc(var(--control-height-md)+var(--space-md)))] text-on-dark"
       data-ui-scheme="inverse"
     >
-      <div ref={presentationRef} className="relative isolate flex min-h-(--clinic-presentation-min-height) flex-col justify-between gap-6 section-space-compact">
-        <MediaImage
-          src={VIDEO_POSTER}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          fetchPriority="low"
-          className="absolute inset-0 -z-10 size-full object-cover"
-        />
-        {shouldLoadVideo && isVideoMounted && !videoError && (
-          <MediaVideo
-            ref={videoRef}
-            autoPlay={!videoPaused}
-            muted
-            loop
-            playsInline
-            aria-hidden="true"
-            preload="none"
-            poster={VIDEO_POSTER}
-            src={VIDEO_SRC}
-            onCanPlay={() => setIsVideoVisible(true)}
-            onLoadedData={() => setIsVideoVisible(true)}
-            onError={() => setVideoError(true)}
-            className={`absolute inset-0 -z-10 size-full object-cover transition-opacity duration-600 ${isVideoVisible ? "opacity-100" : "opacity-0"}`}
-          />
-        )}
-        <div
+      <MediaImage
+        src={VIDEO_POSTER}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        fetchPriority="low"
+        className="pointer-events-none absolute inset-0 -z-10 size-full object-cover"
+      />
+      {shouldLoadVideo && isVideoMounted && !videoError && (
+        <MediaVideo
+          ref={videoRef}
+          autoPlay={!videoPaused}
+          muted
+          loop
+          playsInline
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-ink/90 via-ink/60 to-ink/25"
+          preload="none"
+          poster={VIDEO_POSTER}
+          src={VIDEO_SRC}
+          onCanPlay={() => setIsVideoVisible(true)}
+          onLoadedData={() => setIsVideoVisible(true)}
+          onError={() => setVideoError(true)}
+          className={`pointer-events-none absolute inset-0 -z-10 size-full object-cover motion-safe:transition-opacity motion-safe:duration-600 ${isVideoVisible ? "opacity-100" : "opacity-0"}`}
         />
+      )}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-overlay/30" />
 
-        <Container as="header">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-            <Reveal
-              as="span"
-              className="type-overline rounded-pill bg-surface/10 px-3 py-1 uppercase text-on-dark backdrop-blur-md"
-            >
-              О КЛИНИКЕ
-            </Reveal>
-            <span className="type-overline hidden uppercase text-on-dark/80 sm:inline">
-              ABOUT US
-            </span>
-          </div>
-          <RevealHeading
-            level={2}
-            variant="heading-3"
-            id="clinic-presentation-title"
-            className="max-w-(--container-readable) text-balance"
+      <Container as="header">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-5">
+          <Reveal
+            as="span"
+            className="type-overline rounded-pill bg-surface/10 px-3 py-1 uppercase text-on-dark/90 backdrop-blur-md sm:px-3.5 sm:py-1.5"
           >
-            Раскройте совершенство. <br />
-            Откройте для себя стандарт{" "}
-            <span className="font-bold text-accent-soft">Family Dent</span>.
-          </RevealHeading>
-          <Reveal as="p" className="type-body-sm mt-4 max-w-lg text-pretty text-on-dark">
-            В Family Dent мы верим, что ваша улыбка заслуживает экспертной
-            заботы и безупречного качества. Наша команда докторов с
-            международной сертификацией предлагает премиальный комфорт в
-            сочетании с передовой цифровой 3D-диагностикой.
+            О КЛИНИКЕ
           </Reveal>
-        </Container>
-
-        <Container className="flex min-h-(--control-height-md) justify-end">
-          {shouldLoadVideo && isVideoVisible && !videoError && (
-            <IconButton
-              className="bg-ink/80 text-paper hover:bg-ink"
-              aria-label={videoPaused ? "Возобновить фоновое видео" : "Приостановить фоновое видео"}
-              onClick={() => setVideoPaused(value => !value)}
-            >
-              {videoPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-            </IconButton>
-          )}
-        </Container>
-      </div>
+          <span className="type-overline hidden uppercase text-on-dark/65 sm:inline">
+            ABOUT US
+          </span>
+        </div>
+        <RevealHeading
+          level={2}
+          variant="heading-3"
+          id="clinic-presentation-title"
+          className="max-w-[660px] wrap-anywhere drop-shadow-sm"
+        >
+          Раскройте совершенство. <br />
+          Откройте для себя стандарт{" "}
+          <span className="font-bold text-accent-soft">Family Dent</span>.
+        </RevealHeading>
+        <Reveal as="p" className="type-body-sm mt-3 max-w-[540px] text-on-dark/80 drop-shadow-sm sm:mt-4">
+          В Family Dent мы верим, что ваша улыбка заслуживает экспертной
+          заботы и безупречного качества. Наша команда докторов с
+          международной сертификацией предлагает премиальный комфорт в
+          сочетании с передовой цифровой 3D-диагностикой.
+        </Reveal>
+      </Container>
 
       {metrics.length > 0 && (
-        <div className="border-t border-paper/15 bg-ink-2 py-4 desktop:py-6">
-          <Container>
-            <RevealGroup as="dl" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4 desktop:gap-6">
-              {metrics.map((metric) => (
-                <StatGlassCard
-                  key={metric.id}
-                  metric={metric}
-                  shouldReduceMotion={!!shouldReduceMotion}
-                />
-              ))}
-            </RevealGroup>
-          </Container>
-        </div>
+        <Container>
+          <RevealGroup as="dl" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 sm:gap-4 desktop:gap-5">
+            {metrics.map((metric) => (
+              <StatGlassCard
+                key={metric.id}
+                metric={metric}
+                shouldReduceMotion={!!shouldReduceMotion}
+              />
+            ))}
+          </RevealGroup>
+        </Container>
+      )}
+
+      {shouldLoadVideo && isVideoVisible && !videoError && (
+        <IconButton
+          className="absolute right-4 bottom-2 bg-ink/80 text-paper hover:bg-ink"
+          aria-label={videoPaused ? "Возобновить фоновое видео" : "Приостановить фоновое видео"}
+          onClick={() => setVideoPaused(value => !value)}
+        >
+          {videoPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+        </IconButton>
       )}
     </section>
   );
@@ -243,13 +235,13 @@ function StatGlassCard({ metric, shouldReduceMotion }: StatGlassCardProps) {
   }, [isInView, metric.value, shouldReduceMotion]);
 
   return (
-    <Reveal className="flex min-w-0 flex-col gap-2 rounded-lg border border-paper/15 bg-paper/10 p-4 desktop:p-6">
-      <dt className="type-heading-6 text-paper/80 wrap-anywhere">{metric.label}</dt>
-      <dd ref={countRef} className="type-heading-2 order-first text-paper wrap-anywhere">
-        {metric.prefix}
+    <Reveal className="flex min-w-0 flex-col gap-3 rounded-2xl border border-on-dark/15 bg-surface/10 p-4 text-on-dark shadow-xl backdrop-blur-md hover:border-on-dark/25 hover:bg-surface/15 motion-safe:transition motion-safe:duration-300 motion-safe:hover:-translate-y-0.5 sm:p-6">
+      <dt className="type-heading-6 wrap-anywhere text-on-dark/80">{metric.label}</dt>
+      <dd ref={countRef} className="type-heading-2 order-first wrap-anywhere">
+        {metric.prefix && <span className="type-heading-3 mr-1">{metric.prefix}</span>}
         <span aria-hidden="true">{shouldReduceMotion ? metric.value : displayValue}</span>
         <span className="sr-only">{metric.value}</span>
-        <span className="type-heading-3 text-accent-soft">{metric.suffix}</span>
+        <span className="type-heading-3 ml-1 text-accent-soft">{metric.suffix}</span>
       </dd>
     </Reveal>
   );
