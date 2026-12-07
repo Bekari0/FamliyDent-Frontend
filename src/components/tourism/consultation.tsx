@@ -56,7 +56,7 @@ export function ConsultationForm({
       method="post"
       inert={typeof document === "undefined"}
       onSubmit={submit}
-      className="grid gap-4 tablet:gap-6"
+      className="grid gap-5"
       noValidate
       aria-label="Заявка на консультацию"
       aria-busy={status === "loading"}
@@ -69,7 +69,7 @@ export function ConsultationForm({
           placeholder="Как к вам обращаться"
         />
       </Field>
-      <div className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 tablet:grid-cols-2 tablet:gap-4">
         <Field
           id={fieldId("email")}
           label="Email"
@@ -101,7 +101,7 @@ export function ConsultationForm({
           />
         </Field>
       </div>
-      <div className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 tablet:grid-cols-2 tablet:gap-4">
         <Field id={fieldId("telegram")} label="Telegram" hint="Необязательно" error={errors.telegram}>
           <Input name="telegram" autoComplete="off" placeholder="@username" readOnly={status === "loading"} />
         </Field>
@@ -146,7 +146,7 @@ export function ConsultationForm({
           placeholder="Коротко опишите ситуацию"
         />
       </Field>
-      <Button variant="secondary" size="lg" type="submit" disabled={status === "loading" || !services.length}>
+      <Button variant="secondary" type="submit" disabled={status === "loading" || !services.length}>
         {status === "loading" ? "Отправляем…" : "Отправить запрос"}{" "}
         <ArrowRight aria-hidden="true" />
       </Button>
@@ -186,9 +186,9 @@ export function ConsultationDialog({
       label="Расскажите о задаче"
       open={open}
       onClose={onClose}
-      className="max-w-2xl p-6 sm:p-8"
+      className="max-h-[90svh] max-w-172 rounded-xl border-0 p-5 pb-6 shadow-card backdrop:bg-ink/80 backdrop:backdrop-filter-none tablet:p-8"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-8">
         <div>
           <Text
             variant="overline"
@@ -204,7 +204,7 @@ export function ConsultationDialog({
           <X aria-hidden="true" />
         </IconButton>
       </div>
-      <Text variant="body" className="mt-2 mb-6 text-muted">
+      <Text variant="body" className="mb-4 text-muted">
         Координатор уточнит детали и поможет подготовить материалы для врача.
       </Text>
       <ConsultationForm

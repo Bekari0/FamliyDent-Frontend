@@ -171,7 +171,7 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
         <IconButton
           size="sm"
           onClick={() => setMenuOpen(!menuOpen)}
-          className="size-11 rounded-lg border-on-dark/10 bg-surface/5 text-on-dark xl:hidden"
+          className="size-11 rounded-xl border-on-dark/10 bg-surface/5 text-on-dark xl:hidden"
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? "mobile-navigation" : undefined}
           aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}

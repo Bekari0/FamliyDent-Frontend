@@ -31,7 +31,7 @@ export function FeaturedDoctorsSection({
           title="Врачи Family Dent"
           description="Познакомьтесь с образованием, опытом и направлениями работы наших специалистов."
           action={
-            <Link to="/doctors" className={buttonClass({ variant: "outline", size: "sm", className: "self-start" })}>
+            <Link to="/doctors" className={buttonClass({ variant: "outline", size: "sm", className: "self-start border-on-dark/20 bg-surface/10 text-on-dark shadow-whisper hover:bg-surface/20 tablet:self-auto" })}>
               Все врачи <ArrowRight aria-hidden="true" />
             </Link>
           }

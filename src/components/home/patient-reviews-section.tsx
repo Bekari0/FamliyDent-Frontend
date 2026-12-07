@@ -1,6 +1,6 @@
 import { usePublicContent } from "../../lib/published-content";
 import { MediaImage } from "../shared/media";
-import { buttonClass, Container, Heading, Text } from "@/ui-kit";
+import { Heading, Text } from "@/ui-kit";
 import { ArrowRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { PatientReview } from "../../lib/data/types";
@@ -36,7 +36,7 @@ const sourceLabels: Partial<Record<PatientReview["source"], string>> = {
 function ReviewCard({ review }: { review: PatientReview }) {
   const content = (
     <article
-      className="flex flex-col justify-between gap-4 rounded-lg bg-surface p-5 text-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 desktop:p-6"
+      className="flex min-h-52 flex-col justify-between gap-6 rounded-lg bg-surface p-6 text-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7"
       data-ui-scheme="default"
     >
       <div className="flex flex-col gap-4">
@@ -92,11 +92,11 @@ export function PatientReviewsSection() {
   return (
     <section
       aria-labelledby="patient-reviews-title"
-      className="section-space bg-paper"
+      className="section-space bg-paper px-4 sm:px-8"
       data-ui-scheme="default"
     >
-      <Container className="rounded-xl bg-paper-2 desktop:grid desktop:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-        <div className="flex min-w-0 flex-col items-start gap-6 p-5 desktop:p-8">
+      <div className="mx-auto overflow-hidden rounded-xl bg-paper-2 min-[900px]:grid min-[900px]:min-h-128 min-[900px]:max-w-7xl min-[900px]:grid-cols-[minmax(18rem,0.84fr)_minmax(0,1.16fr)]">
+        <div className="flex min-w-0 flex-col items-start px-6 py-12 sm:px-10 min-[900px]:px-12 min-[900px]:py-16 min-[1100px]:px-16">
           <Heading
             level={2}
             variant="heading-6"
@@ -106,7 +106,7 @@ export function PatientReviewsSection() {
             Что говорят наши пациенты?
           </Heading>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center gap-5">
             {platformLinks.map((platform) => (
               <a
                 key={platform.name}
@@ -128,7 +128,7 @@ export function PatientReviewsSection() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="mt-8 flex flex-col gap-2">
             <strong className="type-stat text-brand-text">4,8 / 5</strong>
             <Text variant="body" className="text-brand-text">
               Отзывы на картах
@@ -140,7 +140,7 @@ export function PatientReviewsSection() {
 
           <Text
             variant="body-sm"
-            className="max-w-sm text-pretty text-muted"
+            className="mt-7 max-w-sm text-pretty text-muted"
           >
             Реальные истории пациентов о лечении, внимании врачей и атмосфере
             Family Dent. Выберите площадку, чтобы посмотреть оригиналы отзывов.
@@ -148,7 +148,7 @@ export function PatientReviewsSection() {
 
           <Link
             to="/reviews"
-            className={buttonClass({ variant: "outline", size: "sm" })}
+            className="type-body-sm group mt-12 inline-flex min-h-11 items-center gap-3 text-ink focus-visible:outline-2 focus-visible:outline-focus"
           >
             <span>Изучить все отзывы</span>
             <ArrowRight
@@ -163,18 +163,18 @@ export function PatientReviewsSection() {
             role="region"
             aria-label="Отзывы пациентов на картах"
             tabIndex={0}
-            className="min-w-0 snap-x snap-mandatory overflow-x-auto rounded-b-xl border-t border-rule p-4 focus-visible:-outline-offset-2 desktop:max-h-144 desktop:snap-none desktop:overflow-y-auto desktop:overscroll-contain desktop:rounded-l-none desktop:rounded-r-xl desktop:border-t-0 desktop:border-l"
+            className="min-w-0 snap-x snap-mandatory overflow-x-auto border-t border-rule px-5 py-8 focus-visible:-outline-offset-2 max-[900px]:[scrollbar-width:none] min-[900px]:max-h-144 min-[900px]:snap-none min-[900px]:overflow-y-auto min-[900px]:overscroll-contain min-[900px]:border-t-0 min-[900px]:border-l min-[900px]:p-3"
           >
-            <ul role="list" className="grid auto-cols-[min(100%,var(--container-sm))] grid-flow-col items-start gap-4 desktop:auto-cols-auto desktop:grid-flow-row desktop:grid-cols-2 desktop:gap-6">
+            <ul role="list" className="grid auto-cols-[min(82vw,var(--container-sm))] grid-flow-col items-start gap-4 min-[900px]:auto-cols-auto min-[900px]:grid-flow-row min-[900px]:grid-cols-2 min-[900px]:gap-3">
               {reviews.map((review) => (
-                <li key={review.id} className="min-w-0 snap-start">
+                <li key={review.id} className="min-w-0 snap-center">
                   <ReviewCard review={review} />
                 </li>
               ))}
             </ul>
           </div>
         )}
-      </Container>
+      </div>
     </section>
   );
 }

@@ -54,7 +54,7 @@ export function BeforeAfterSlider({
           if (event.currentTarget.hasPointerCapture(event.pointerId)) updatePosition(event);
         }}
         onKeyDown={handleKeyDown}
-        className="relative aspect-4/3 w-full cursor-ew-resize touch-pan-y overflow-hidden rounded-lg border border-rule bg-ink shadow-md select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="relative aspect-4/3 w-full cursor-ew-resize touch-pan-y overflow-hidden rounded-2xl border border-rule bg-ink shadow-md select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-ui-scheme="inverse"
       >
         {/* Underneath image: AFTER */}

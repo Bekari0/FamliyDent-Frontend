@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { MediaImage } from "../shared/media";
-import { Button, Heading, Reveal, Text } from "@/ui-kit";
+import { Heading, Reveal, Text } from "@/ui-kit";
 import { ArrowUpRight, Award } from "lucide-react";
 import type { Doctor } from "../../lib/data/types";
 
@@ -54,12 +54,19 @@ export function DoctorCard({
     <Reveal
       as="article"
       id={id}
-      className="group flex min-w-0 flex-col rounded-xl border border-paper/15 bg-paper/6 transition-colors focus-within:border-accent hover:border-accent/60"
+      className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-paper/15 bg-paper/6 transition focus-within:border-accent hover:border-accent/60 motion-safe:duration-(--dur-long) motion-safe:hover:-translate-y-1"
     >
-      <div className="aspect-4/3 overflow-hidden rounded-t-xl bg-ink-2">
+      <button
+        type="button"
+        className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+        onClick={() => onOpen(doctor)}
+        aria-label={`Подробнее о враче ${doctor.name}`}
+        aria-haspopup="dialog"
+      />
+      <div className="aspect-4/3 shrink-0 overflow-hidden bg-ink-2 sm:aspect-4/5">
         <DoctorPortrait doctor={doctor} />
       </div>
-      <div className="flex flex-1 flex-col gap-4 p-5 desktop:p-6">
+      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-col gap-2">
           <Text variant="overline" className="text-accent-2">
             {doctor.specialty}
@@ -71,7 +78,7 @@ export function DoctorCard({
           >
             <Link
               to={`/doctors/${encodeURIComponent(doctor.slug)}`}
-              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+              className="relative z-20 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
               {doctor.name}
             </Link>
@@ -85,7 +92,7 @@ export function DoctorCard({
         {fact && (
           <Text
             variant="body-sm"
-            className="flex items-start gap-2 wrap-anywhere text-paper/75"
+            className="flex items-start gap-2 wrap-anywhere text-paper/65"
           >
             <Award
               className="mt-0.5 h-4 w-4 shrink-0 text-brand-text"
@@ -94,15 +101,10 @@ export function DoctorCard({
             <span>{fact}</span>
           </Text>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-auto self-start"
-          onClick={() => onOpen(doctor)}
-          aria-label={`Подробнее о враче ${doctor.name}`}
-        >
-          Подробнее <ArrowUpRight aria-hidden="true" />
-        </Button>
+        <span aria-hidden="true" className="type-body-sm mt-auto flex items-center justify-between border-t border-paper/10 pt-4 text-paper">
+          Подробнее
+          <ArrowUpRight className="size-4 motion-safe:transition-transform motion-safe:duration-(--dur-short) motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+        </span>
       </div>
     </Reveal>
   );

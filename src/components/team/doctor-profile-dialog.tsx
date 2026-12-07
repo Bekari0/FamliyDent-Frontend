@@ -211,7 +211,7 @@ export function DoctorProfile({ doctor, onBook, standalone = false }: {
         <Button
           variant="secondary"
           onClick={() => onBook(doctor.name)}
-          className="mt-auto w-full sm:w-fit"
+          className="mt-auto w-full hover:bg-trust sm:w-fit"
         >
           <Calendar className="h-4 w-4" aria-hidden="true" /> Записаться к
           врачу
@@ -233,7 +233,7 @@ export function DoctorProfileDialog({
     <Dialog
       label={doctor.name}
       onClose={onClose}
-      className="max-w-5xl rounded-xl bg-surface motion-safe:open:animate-[dialog-in_var(--dur-long)_var(--ease-out)]"
+      className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-xl bg-surface shadow-card backdrop:bg-ink/75 backdrop:backdrop-blur-sm motion-safe:open:animate-[dialog-in_var(--dur-long)_var(--ease-out)]"
     >
       <DoctorProfile doctor={doctor} onBook={onBook} />
 

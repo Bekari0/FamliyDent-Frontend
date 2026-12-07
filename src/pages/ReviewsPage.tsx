@@ -33,7 +33,7 @@ function TextReviewCard({ review }: { review: PatientReview }) {
       href={review.sourceUrl}
       target="_blank"
       rel="noreferrer"
-      className="group flex flex-col justify-between gap-4 rounded-lg border border-rule bg-surface p-5 shadow-whisper desktop:p-6 transition-all hover:-translate-y-1 hover:border-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-7"
+      className="group flex min-h-64 flex-col justify-between gap-8 rounded-lg border border-rule bg-surface p-6 shadow-whisper transition-all hover:-translate-y-1 hover:border-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-7"
       data-ui-scheme="default"
     >
       <div className="flex flex-col gap-5">
@@ -89,7 +89,7 @@ function GoogleSourceCard({
       href={source.href}
       target="_blank"
       rel="noreferrer"
-      className="group flex flex-col justify-between gap-4 rounded-lg bg-ink p-5 text-paper desktop:p-6 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-7"
+      className="group flex min-h-64 flex-col justify-between gap-8 rounded-lg bg-ink p-6 text-paper transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-7"
       data-ui-scheme="inverse"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
