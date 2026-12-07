@@ -1,5 +1,6 @@
 import { usePublicContent } from "../lib/published-content";
 import { MediaImage } from "../components/shared/media";
+import { FaqItem } from "../components/shared/faq-item";
 import { ConsultationDialog, ConsultationForm } from "../components/tourism/consultation";
 import {
   Container,
@@ -662,24 +663,13 @@ export function TourismPage() {
 
       <section className="section-space bg-surface" aria-labelledby="tourism-faq-title">
         <Container>
-          <Text
-            variant="overline"
-            className="uppercase text-trust"
-          >
-            Ответы перед поездкой
-          </Text>
+          <Text variant="overline" className="uppercase text-trust">Ответы перед поездкой</Text>
           <RevealHeading level={2} id="tourism-faq-title" className="mt-4 mb-12 text-balance">
             Часто задаваемые вопросы
           </RevealHeading>
-          <div>
+          <div className="divide-y divide-rule border-y border-rule">
             {tourismFaq.map(([question, answer]) => (
-              <details key={question} className="group border-t border-rule last:border-b">
-                <summary className="tourism-faq-summary type-label flex min-h-18 cursor-pointer list-none items-center justify-between gap-8 tablet:min-h-20">
-                  {question}
-                  <Text as="span" variant="label" className="text-trust group-open:rotate-45" aria-hidden="true">+</Text>
-                </summary>
-                <Text variant="body" className="max-w-3xl pb-6 text-muted">{answer}</Text>
-              </details>
+              <FaqItem key={question} question={question} answer={answer} appearance="line" />
             ))}
           </div>
         </Container>
@@ -792,7 +782,7 @@ export function TourismPage() {
               <a className="text-accent-2 no-underline" href="tel:+992988770009">+992 98 877 0009</a>
             </Text>
           </Reveal>
-          <Reveal className="rounded-lg bg-paper-2 p-5 text-ink shadow-(--shadow-card) max-desktop:max-w-176 tablet:p-[clamp(var(--space-lg),3vw,3rem)]" delay={0.08}>
+          <Reveal className="rounded-lg bg-paper-2 p-5 text-ink shadow-card max-desktop:max-w-176 tablet:p-[clamp(var(--space-lg),3vw,3rem)]" delay={0.08}>
             <ConsultationForm idPrefix="section" services={services} servicesLoading={servicesLoading} />
           </Reveal>
         </Container>
