@@ -19,7 +19,7 @@ function DoctorPortrait({ doctor }: { doctor: Doctor }) {
         alt={`Врач ${doctor.name}`}
         loading="lazy"
         decoding="async"
-        className="h-full w-full object-cover transition-transform duration-[var(--dur-long)] ease-out group-hover:scale-[1.035]"
+        className="size-full object-cover motion-safe:transition-transform motion-safe:duration-(--dur-long) motion-safe:group-hover:scale-[1.035]"
         style={{ objectPosition: doctor.imagePosition ?? "center top" }}
       />
     );
@@ -54,9 +54,16 @@ export function DoctorCard({
     <Reveal
       as="article"
       id={id}
-      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-paper/15 bg-paper/[0.06] transition duration-[var(--dur-long)] hover:-translate-y-1 hover:border-accent/60 focus-within:border-accent"
+      className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-paper/15 bg-paper/6 transition focus-within:border-accent hover:border-accent/60 motion-safe:duration-(--dur-long) motion-safe:hover:-translate-y-1"
     >
-      <div className="aspect-[4/3] w-full sm:aspect-[4/5] shrink-0 overflow-hidden bg-ink-2">
+      <button
+        type="button"
+        className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+        onClick={() => onOpen(doctor)}
+        aria-label={`Подробнее о враче ${doctor.name}`}
+        aria-haspopup="dialog"
+      />
+      <div className="aspect-4/3 shrink-0 overflow-hidden bg-ink-2 sm:aspect-4/5">
         <DoctorPortrait doctor={doctor} />
       </div>
       <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
@@ -67,11 +74,11 @@ export function DoctorCard({
           <Heading
             level={headingLevel}
             variant="heading-4"
-            className="text-pretty text-paper"
+            className="text-pretty wrap-anywhere text-paper"
           >
             <Link
               to={`/doctors/${encodeURIComponent(doctor.slug)}`}
-              className="relative z-10 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+              className="relative z-20 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
               {doctor.name}
             </Link>
@@ -85,7 +92,7 @@ export function DoctorCard({
         {fact && (
           <Text
             variant="body-sm"
-            className="flex items-start gap-2 text-paper/65"
+            className="flex items-start gap-2 wrap-anywhere text-paper/65"
           >
             <Award
               className="mt-0.5 h-4 w-4 shrink-0 text-brand-text"
@@ -94,20 +101,11 @@ export function DoctorCard({
             <span>{fact}</span>
           </Text>
         )}
-        <span className="type-body-sm mt-auto inline-flex items-center justify-between border-t border-paper/10 pt-4 text-paper">
+        <span aria-hidden="true" className="type-body-sm mt-auto flex items-center justify-between border-t border-paper/10 pt-4 text-paper">
           Подробнее
-          <ArrowUpRight
-            className="h-4 w-4 transition-transform duration-[var(--dur-short)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            aria-hidden="true"
-          />
+          <ArrowUpRight className="size-4 motion-safe:transition-transform motion-safe:duration-(--dur-short) motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
         </span>
       </div>
-      <button
-        type="button"
-        onClick={() => onOpen(doctor)}
-        className="absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
-        aria-label={`Подробнее о враче ${doctor.name}`}
-      />
     </Reveal>
   );
 }

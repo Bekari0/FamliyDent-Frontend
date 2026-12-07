@@ -36,7 +36,7 @@ const sourceLabels: Partial<Record<PatientReview["source"], string>> = {
 function ReviewCard({ review }: { review: PatientReview }) {
   const content = (
     <article
-      className="flex min-h-52 flex-col justify-between gap-6 rounded-lg bg-surface p-6 text-ink transition-transform duration-300 hover:-translate-y-1 sm:p-7"
+      className="flex min-h-52 flex-col justify-between gap-6 rounded-lg bg-surface p-6 text-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7"
       data-ui-scheme="default"
     >
       <div className="flex flex-col gap-4">
@@ -57,7 +57,7 @@ function ReviewCard({ review }: { review: PatientReview }) {
           {review.text}
         </Text>
       </div>
-      <footer className="flex items-end justify-between gap-4">
+      <footer className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <Heading level={3} variant="heading-6">
             {review.authorName}
@@ -89,17 +89,14 @@ function ReviewCard({ review }: { review: PatientReview }) {
 export function PatientReviewsSection() {
   const { data: reviews = [] } = usePublicContent("reviews");
 
-  const firstColumn = reviews.filter((_, index) => index % 2 === 0);
-  const secondColumn = reviews.filter((_, index) => index % 2 !== 0);
-
   return (
     <section
       aria-labelledby="patient-reviews-title"
-      className="bg-paper px-4 section-space sm:px-8"
+      className="section-space bg-paper px-4 sm:px-8"
       data-ui-scheme="default"
     >
-      <div className="mx-auto overflow-hidden rounded-xl bg-paper-2 min-[900px]:grid min-[900px]:min-h-[32rem] min-[900px]:max-w-7xl min-[900px]:grid-cols-[minmax(18rem,0.84fr)_minmax(0,1.16fr)]">
-        <div className="flex flex-col items-start px-6 py-12 sm:px-10 min-[900px]:px-12 min-[900px]:py-16 min-[1100px]:px-16">
+      <div className="mx-auto overflow-hidden rounded-xl bg-paper-2 min-[900px]:grid min-[900px]:min-h-128 min-[900px]:max-w-7xl min-[900px]:grid-cols-[minmax(18rem,0.84fr)_minmax(0,1.16fr)]">
+        <div className="flex min-w-0 flex-col items-start px-6 py-12 sm:px-10 min-[900px]:px-12 min-[900px]:py-16 min-[1100px]:px-16">
           <Heading
             level={2}
             variant="heading-6"
@@ -151,7 +148,7 @@ export function PatientReviewsSection() {
 
           <Link
             to="/reviews"
-            className="type-body-sm group mt-12 inline-flex min-h-11 items-center gap-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="type-body-sm group mt-12 inline-flex min-h-11 items-center gap-3 text-ink focus-visible:outline-2 focus-visible:outline-focus"
           >
             <span>Изучить все отзывы</span>
             <ArrowRight
@@ -161,36 +158,22 @@ export function PatientReviewsSection() {
           </Link>
         </div>
 
-        <div className="border-t border-rule min-[900px]:border-l min-[900px]:border-t-0">
-          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 py-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[900px]:hidden">
-            {reviews.map((review) => (
-              <div
-                key={review.id}
-                className="w-[82vw] max-w-sm shrink-0 snap-center"
-              >
-                <ReviewCard review={review} />
-              </div>
-            ))}
-          </div>
-
+        {reviews.length > 0 && (
           <div
             role="region"
             aria-label="Отзывы пациентов на картах"
             tabIndex={0}
-            className="hidden max-h-[36rem] grid-cols-2 gap-3 overflow-y-auto overscroll-contain p-3 focus-visible:outline-offset-[-3px] min-[900px]:grid"
+            className="min-w-0 snap-x snap-mandatory overflow-x-auto border-t border-rule px-5 py-8 focus-visible:-outline-offset-2 max-[900px]:[scrollbar-width:none] min-[900px]:max-h-144 min-[900px]:snap-none min-[900px]:overflow-y-auto min-[900px]:overscroll-contain min-[900px]:border-t-0 min-[900px]:border-l min-[900px]:p-3"
           >
-            <div className="flex flex-col gap-3">
-              {firstColumn.map((review, index) => (
-                <ReviewCard key={`${review.id}-${index}`} review={review} />
+            <ul role="list" className="grid auto-cols-[min(82vw,var(--container-sm))] grid-flow-col items-start gap-4 min-[900px]:auto-cols-auto min-[900px]:grid-flow-row min-[900px]:grid-cols-2 min-[900px]:gap-3">
+              {reviews.map((review) => (
+                <li key={review.id} className="min-w-0 snap-center">
+                  <ReviewCard review={review} />
+                </li>
               ))}
-            </div>
-            <div className="flex flex-col gap-3">
-              {secondColumn.map((review, index) => (
-                <ReviewCard key={`${review.id}-${index}`} review={review} />
-              ))}
-            </div>
+            </ul>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

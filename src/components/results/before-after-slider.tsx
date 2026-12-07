@@ -1,6 +1,6 @@
 import { MediaImage } from "../shared/media";
 import { Text } from "@/ui-kit";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 
 interface BeforeAfterSliderProps {
   beforeImage: string;
@@ -15,69 +15,20 @@ export function BeforeAfterSlider({
   title = "Сравнение результата до и после",
   disclaimer = "Результат лечения индивидуален и зависит от клинической ситуации.",
 }: BeforeAfterSliderProps) {
-  const [position, setPosition] = useState<number>(50); // percentage 0 - 100
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(0);
+  const [position, setPosition] = useState(50);
 
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const updateWidth = () => {
-      if (containerRef.current) {
-        setContainerWidth(containerRef.current.clientWidth);
-      }
-    };
-    updateWidth();
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
-  }, []);
-
-  const calculatePos = useCallback((clientX: number) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = clientX - rect.left;
-    let percent = (x / rect.width) * 100;
-    if (percent < 0) percent = 0;
-    if (percent > 100) percent = 100;
-    setPosition(percent);
-  }, []);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    setIsDragging(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    calculatePos(e.clientX);
+  const updatePosition = (event: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    if (width > 0) setPosition(Math.max(0, Math.min(100, (event.clientX - left) / width * 100)));
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    calculatePos(e.clientX);
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    setIsDragging(false);
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // pointer release fallback
-    }
-  };
-
-  const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    setIsDragging(false);
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
       e.preventDefault();
     }
-    if (e.key === "ArrowLeft") {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
       setPosition((prev) => Math.max(0, prev - 5));
-    } else if (e.key === "ArrowRight") {
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
       setPosition((prev) => Math.min(100, prev + 5));
     } else if (e.key === "Home") {
       setPosition(0);
@@ -89,19 +40,21 @@ export function BeforeAfterSlider({
   return (
     <figure className="flex w-full flex-col gap-2">
       <div
-        ref={containerRef}
         role="slider"
         tabIndex={0}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(position)}
         aria-label={title}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          updatePosition(event);
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) updatePosition(event);
+        }}
         onKeyDown={handleKeyDown}
-        className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden select-none cursor-ew-resize touch-pan-y border border-rule bg-ink shadow-md focus:outline-none focus:ring-2 focus:ring-accent"
+        className="relative aspect-4/3 w-full cursor-ew-resize touch-pan-y overflow-hidden rounded-2xl border border-rule bg-ink shadow-md select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-ui-scheme="inverse"
       >
         {/* Underneath image: AFTER */}
@@ -113,22 +66,14 @@ export function BeforeAfterSlider({
           className="absolute inset-0 w-full h-full object-cover pointer-events-none"
         />
 
-        {/* Top image: BEFORE (clipped) */}
-        <div
-          className="absolute inset-y-0 left-0 overflow-hidden pointer-events-none"
-          style={{ width: `${position}%` }}
-        >
-          <MediaImage
-            src={beforeImage}
-            alt="До лечения"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-y-0 left-0 max-w-none h-full object-cover"
-            style={{
-              width: containerWidth > 0 ? `${containerWidth}px` : "100%",
-            }}
-          />
-        </div>
+        <MediaImage
+          src={beforeImage}
+          alt="До лечения"
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+          style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
+        />
 
         {/* Divider line and handle */}
         <div

@@ -107,6 +107,28 @@ test("tablet hero uses the available width and regular sections share a compact 
   ).toBe("64px");
 });
 
+test("home hero and doctor cards use the intended column counts at layout breakpoints", async ({ page }) => {
+  await openPage(page, "/");
+  const hero = page.getByRole("region", { name: /Современная стоматология/ });
+  const doctors = page.getByRole("region", { name: "Врачи Family Dent" }).getByRole("article");
+
+  for (const [width, heroColumns, doctorColumns] of [
+    [390, 1, 1],
+    [768, 2, 2],
+    [1024, 2, 3],
+    [1280, 3, 3],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => hero.locator(".page-container").evaluate(element =>
+      getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    )).toBe(heroColumns);
+    await expect.poll(() => doctors.evaluateAll(cards =>
+      new Set(cards.map(card => Math.round(card.getBoundingClientRect().left))).size,
+    )).toBe(doctorColumns);
+    await expectTextFits(page);
+  }
+});
+
 test("tourism hero keeps all text on a short landscape screen", async ({
   page,
 }) => {

@@ -3,20 +3,22 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 interface DialogProps {
   label: string;
   onClose: () => void;
+  open?: boolean;
   children: ReactNode;
   className?: string;
 }
 
-/** Mount while open. Native modality provides focus containment, inertness and restoration. */
 export function Dialog({
   label,
   onClose,
+  open = true,
   children,
   className = "",
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
+    if (!open) return;
     const dialog = ref.current!;
     const previousOverflow = document.body.style.overflow;
     dialog.showModal();
@@ -25,7 +27,7 @@ export function Dialog({
       dialog.close();
       document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [open]);
 
   return (
     <dialog
