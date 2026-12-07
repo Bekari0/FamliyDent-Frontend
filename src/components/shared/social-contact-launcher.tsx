@@ -1,6 +1,6 @@
 import { MediaImage } from "./media";
 import { Text } from "@/ui-kit";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MessageCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

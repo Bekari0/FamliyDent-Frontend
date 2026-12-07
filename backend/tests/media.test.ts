@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ObjectId } from "mongodb";
-import { localMediaFallback, mediaBaseUrl, objectUrl, resolveMediaSource, safeObjectKey } from "../src/lib/media-policy.js";
+import { localMediaFallback, mediaBaseUrl, objectUrl, resolveMediaSource, safeObjectKey } from "@familydent/contracts/media-policy";
 import { probePublicMedia } from "../src/lib/media-probe.js";
 import { deserialize, planHash, serialize, validatePlan, type MigrationPlan } from "../scripts/lib/media-migration.js";
 

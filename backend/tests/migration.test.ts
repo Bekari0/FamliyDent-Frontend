@@ -1,3 +1,6 @@
+import { isContentType } from "@familydent/contracts/content-fields";
+import { projectPublishedRecord } from "@familydent/contracts/published-record";
+import { loadSeedContent } from "../scripts/seeds/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ObjectId } from "mongodb";
@@ -12,7 +15,7 @@ import {
   contentDefinitions,
 } from "../src/database/schema.js";
 import { replaceMedia } from "../src/modules/content/service.js";
-import { calendarDate } from "../src/lib/calendar-date.js";
+import { calendarDate } from "@familydent/contracts/calendar-date";
 import { hashPassword, verifyPassword } from "../src/modules/auth/password.js";
 
 test("migration creates a flat document, preserving IDs, ordering, and BSON dates", () => {
@@ -174,4 +177,13 @@ test("passwords use salted hashes and reject incorrect credentials", async () =>
     await verifyPassword("incorrect", first.passwordSalt, first.passwordHash),
     false,
   );
+});
+
+test("bootstrap content retains compatibility with the shared public projection", async () => {
+  for (const [type, records] of Object.entries(await loadSeedContent())) {
+    assert.ok(isContentType(type), type);
+    for (const [index, record] of records.entries()) {
+      assert.ok(projectPublishedRecord(type, { id: `fixture-${index}`, ...record }), `${type} record ${index}`);
+    }
+  }
 });

@@ -15,8 +15,7 @@ import { authRoutes } from "./modules/auth/routes.js";
 import { applicationRoutes } from "./modules/applications/routes.js";
 import { botRoutes } from "./modules/bot/routes.js";
 import { adminRoutes } from "./modules/admin/routes.js";
-import { isContentType } from "./database/schema.js";
-import { readPublicContent } from "./modules/content/service.js";
+import { contentRoutes } from "./modules/content/routes.js";
 import { persistentLimiter } from "./middleware/rate-limit.js";
 import { readinessProbe } from "./lib/readiness.js";
 import { createLogger } from "./lib/logger.js";
@@ -94,6 +93,11 @@ export function createApp({
     );
     next();
   });
+  app.use("/api/content", (_request, response, next) => {
+    // Shared caches must vary even when CORS declines an Origin or none is sent.
+    response.vary("Origin");
+    next();
+  });
   app.use(
     cors({
       origin: (origin, callback) =>
@@ -130,23 +134,7 @@ export function createApp({
       throw new HttpError(503, "DEPENDENCY_UNAVAILABLE", "Сервис временно недоступен");
     next();
   });
-  const contentLimit = persistentLimiter(models, config.SESSION_SECRET, "content", 300, 60_000);
-  app.get("/api/content/:type", contentLimit, async (request, response) => {
-    const type = String(request.params.type);
-    if (!isContentType(type))
-      throw new HttpError(404, "CONTENT_NOT_FOUND", "Неизвестный тип контента");
-    const fallbacks = new Map<string, string>();
-    const data = await readPublicContent(models, type, {
-      baseUrl: config.MEDIA_BASE_URL,
-      legacyOrigins: config.mediaLegacyOrigins,
-      fallbacks,
-    });
-    response.removeHeader("RateLimit");
-    response.removeHeader("RateLimit-Policy");
-    response
-      .set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
-      .json({ data, mediaFallbacks: Object.fromEntries(fallbacks) });
-  });
+  app.use(contentRoutes(models, config));
   app.use(
     "/api",
     persistentLimiter(models, config.SESSION_SECRET, "global", 300, 60_000),

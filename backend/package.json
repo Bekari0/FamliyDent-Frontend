@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || ^24.0.0",
+    "npm": "^11.19.1"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -35,7 +36,8 @@
     "mongodb": "^7.7.0",
     "mongoose": "^9.12.2",
     "pino": "^10.4.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@familydent/contracts": "1.0.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

@@ -1,4 +1,4 @@
-import type { Doctor } from "../../src/types/content.js";
+import type { Doctor } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 const rawDoctorsData: Doctor[] = [

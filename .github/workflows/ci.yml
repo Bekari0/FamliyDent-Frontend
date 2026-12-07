@@ -5,8 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NPM_VERSION: 11.19.1
+
 jobs:
-  verify:
+  frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -14,25 +21,27 @@ jobs:
       MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
+      - run: npm install --global "npm@$NPM_VERSION"
       - name: Configure temporary test paths
         run: |
           echo "PLAYWRIGHT_OUTPUT_DIR=$RUNNER_TEMP/familydent-playwright" >> "$GITHUB_ENV"
           echo "MEDIA_FALLBACK_DIR=$RUNNER_TEMP/familydent-test-fallback" >> "$GITHUB_ENV"
-      - run: npm install --global npm@11.19.1
-      - run: node --version && npm --version
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/mongodb
           key: mongodb-8.0.17-${{ runner.os }}-${{ runner.arch }}
       - run: npm ci --ignore-scripts
-      - run: npm run build
+      - run: npm run check:architecture
+      - run: npm run typecheck:web
+      - run: npm run test:web
+      - run: npm run build:web
       - run: npm run lint:browser
-      - run: npm test
-      - run: npm run test:integration
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:seo
       - name: Ensure FFmpeg for synthetic browser fixtures
@@ -49,11 +58,49 @@ jobs:
           name: browser-failures
           path: ${{ runner.temp }}/familydent-playwright/
           retention-days: 7
-      - run: npm audit --audit-level=high
-      - run: npm audit --omit=dev --audit-level=high
-  container:
+
+  backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --global "npm@$NPM_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/mongodb
+          key: mongodb-8.0.17-${{ runner.os }}-${{ runner.arch }}
+      - run: npm ci --workspace @familydent/backend --workspace @familydent/contracts --include-workspace-root=false --ignore-scripts
+      - run: npm run typecheck --workspace @familydent/backend
+      - run: npm test --workspace @familydent/backend
+      - run: npm run test:integration
+      - run: npm run build:backend
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global "npm@$NPM_VERSION"
+      - run: npm audit --audit-level=high
+      - run: npm audit --omit=dev --audit-level=high
+        if: ${{ !cancelled() }}
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,13 +110,35 @@ jobs:
         with:
           context: .
           file: backend/Dockerfile
+          target: api
+          push: false
+          load: true
+          tags: familydent-api:ci
+          cache-from: type=gha,scope=familydent-api
+          cache-to: type=gha,mode=max,scope=familydent-api
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build-combined
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: combined
           push: false
           load: true
           tags: familydent-backend:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Scan runtime image with Trivy
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+          cache-from: type=gha,scope=familydent-combined
+          cache-to: type=gha,mode=max,scope=familydent-combined
+      - name: Scan API image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: familydent-api:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan combined image with Trivy
+        if: ${{ !cancelled() && steps.build-combined.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
           image-ref: familydent-backend:ci
@@ -77,3 +146,21 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [frontend, backend, dependencies, container]
+    if: ${{ always() }}
+    steps:
+      - name: Require every verification job to succeed
+        env:
+          FRONTEND: ${{ needs.frontend.result }}
+          BACKEND: ${{ needs.backend.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+          CONTAINER: ${{ needs.container.result }}
+        run: |
+          test "$FRONTEND" = success \
+            && test "$BACKEND" = success \
+            && test "$DEPENDENCIES" = success \
+            && test "$CONTAINER" = success

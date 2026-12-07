@@ -3,8 +3,6 @@ import { z } from "zod";
 import type { Models } from "../../models/index.js";
 import type { AppConfig } from "../../config/env.js";
 import type { AuthService, AuthIdentity } from "./service.js";
-import { hashPassword, verifyPassword } from "./password.js";
-import { HttpError } from "../../lib/errors.js";
 import { persistentLimiter } from "../../middleware/rate-limit.js";
 const loginInput = z.object({
   email: z.string().trim().email().max(200).toLowerCase(),
@@ -26,34 +24,12 @@ export function authRoutes(
   );
   router.post("/login", limit, async (request, response) => {
     const input = loginInput.parse(request.body);
-    const user = await models.users
-      .findOne({ email: input.email })
-      .select("+passwordHash +passwordSalt")
-      .lean();
-    const valid = await verifyPassword(
-      input.password,
-      user?.passwordSalt ?? "0".repeat(32),
-      user?.passwordHash ?? "0".repeat(128),
-      user?.passwordVersion ?? 1,
-    );
-    if (!user || !valid || user.status === "disabled" ||
-        (user.role !== "staff" && user.role !== "admin"))
-      throw new HttpError(
-        401,
-        "INVALID_CREDENTIALS",
-        "Неверный email или пароль",
-      );
-    if ((user.passwordVersion ?? 1) === 1) {
-      await models.users.updateOne(
-        { _id: user._id, passwordHash: user.passwordHash },
-        { $set: await hashPassword(input.password) },
-      );
-    }
+    const user = await auth.authenticate(input.email, input.password);
     const csrfToken = await auth.createSession(
       user._id,
       response,
       response.locals.auth ? request.cookies?.[auth.cookieName] : undefined,
-      user.sessionVersion ?? 0,
+      user.sessionVersion,
     );
     response.json({
       ok: true,
@@ -88,23 +64,8 @@ export function authRoutes(
     response.json({ ok: true });
   });
   router.post("/logout-all", auth.requireUser, async (_request, response) => {
-    await models.users.db.transaction(async (session) => {
-      await models.users.updateOne(
-        { _id: response.locals.auth.userId },
-        { $inc: { sessionVersion: 1 } },
-        { session },
-      );
-      await models.sessions.deleteMany(
-        { userId: response.locals.auth.userId },
-        { session },
-      );
-    });
-    response.clearCookie(auth.cookieName, {
-      path: "/",
-      httpOnly: true,
-      secure: config.NODE_ENV === "production",
-      sameSite: config.SESSION_SAME_SITE,
-    });
+    await auth.revokeAllSessions(response.locals.auth.userId);
+    auth.clearSessionCookie(response);
     response.json({ ok: true });
   });
   router.post(
@@ -119,45 +80,16 @@ export function authRoutes(
         })
         .strict()
         .parse(request.body);
-      const user = await models.users
-        .findById(response.locals.auth.userId)
-        .select("+passwordHash +passwordSalt")
-        .lean();
-      if (
-        !user ||
-        !(await verifyPassword(
-          input.currentPassword,
-          user.passwordSalt,
-          user.passwordHash,
-          user.passwordVersion ?? 1,
-        ))
-      ) {
-        throw new HttpError(
-          401,
-          "INVALID_CREDENTIALS",
-          "Неверный текущий пароль",
-        );
-      }
-      const password = await hashPassword(input.newPassword);
-      await models.users.db.transaction(async (session) => {
-        const result = await models.users.updateOne(
-          { _id: user._id, passwordHash: user.passwordHash },
-          { $set: password, $inc: { sessionVersion: 1 } },
-          { session },
-        );
-        if (!result.modifiedCount)
-          throw new HttpError(
-            409,
-            "PASSWORD_CHANGED",
-            "Пароль уже изменён, войдите заново",
-          );
-        await models.sessions.deleteMany({ userId: user._id }, { session });
-      });
+      const version = await auth.changePassword(
+        response.locals.auth.userId,
+        input.currentPassword,
+        input.newPassword,
+      );
       const csrfToken = await auth.createSession(
-        user._id,
+        response.locals.auth.userId,
         response,
         undefined,
-        (user.sessionVersion ?? 0) + 1,
+        version,
       );
       response.json({ ok: true, csrfToken });
     },

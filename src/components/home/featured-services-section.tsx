@@ -13,7 +13,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Clock, Sparkles } from "lucide-
 import { m as motion, useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import type { Service } from "../../lib/data/types";
+import type { Service } from "@familydent/contracts/content-types";
 import { usePublicContent } from "../../lib/published-content";
 import { MediaImage } from "../shared/media";
 

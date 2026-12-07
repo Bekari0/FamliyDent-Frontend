@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { calendarDate } from "./calendar-date.js";
+import { calendarDate } from "./calendar-date.ts";
 
 const maxLength = (max: number) => z.maxLength(max, `Максимум ${max} символов.`);
 const text = (max: number, required: string) =>
@@ -30,3 +30,6 @@ export const tourismInput = z.strictObject({
   service: text(120, "Выберите направление."),
   message: z.optional(z.string().check(z.trim(), maxLength(2000))),
 });
+
+export type BookingRequest = z.input<typeof bookingInput>;
+export type TourismRequest = z.input<typeof tourismInput>;

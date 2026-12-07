@@ -1,4 +1,4 @@
-import type { BlogPost } from "../../src/types/content.js";
+import type { BlogPost } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 /* Mock data for Family Dent blog posts */

@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
-import { MEDIA_FALLBACK_PATHS, MEDIA_VIDEO_POSTERS } from "../backend/src/lib/media-fallback-manifest";
+import { MEDIA_FALLBACK_PATHS, MEDIA_VIDEO_POSTERS } from "@familydent/contracts/media-fallback-manifest";
 
 const input = process.env.MEDIA_FALLBACK_DIR;
 if (!input || !path.isAbsolute(input)) throw new Error("Set absolute MEDIA_FALLBACK_DIR");

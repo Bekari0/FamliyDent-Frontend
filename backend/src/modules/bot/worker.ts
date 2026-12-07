@@ -4,6 +4,7 @@ import type { Models } from "../../models/index.js";
 import type { AppConfig } from "../../config/env.js";
 import { boundedJson } from "../../lib/http-client.js";
 import { signBotBody } from "./signature.js";
+import { applicationCollection } from "../applications/service.js";
 
 class DeliveryFailure extends Error {
   constructor(
@@ -46,8 +47,9 @@ export async function deliverNext(
   if (!job) return false;
   if (job.status === "dead") return true;
   try {
-    const collection =
-      job.kind === "booking.created" ? "bookings" : "tourism_consultations";
+    const collection = applicationCollection(
+      job.kind === "booking.created" ? "booking" : "tourism_consultation",
+    );
     const application = await models[collection]
       .findById(job.resourceId)
       .select(

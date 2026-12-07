@@ -1,7 +1,7 @@
 import { MediaImage } from "../shared/media";
 import { Button, Dialog, Heading, IconButton, Text } from "@/ui-kit";
 import { Calendar, GraduationCap, Stethoscope, X } from "lucide-react";
-import type { Doctor } from "../../lib/data/types";
+import type { Doctor } from "@familydent/contracts/content-types";
 
 interface DoctorProfileDialogProps {
   doctor: Doctor | null;

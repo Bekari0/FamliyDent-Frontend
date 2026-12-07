@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { BSON, ObjectId, type Db, type Document } from "mongodb";
 import { isDeepStrictEqual } from "node:util";
 import { assertWebsiteDatabase } from "../../src/database/schema.js";
-import { isLocalMediaPath, objectUrl, mediaBaseUrl, type MediaManifest } from "../../src/lib/media-policy.js";
+import { isLocalMediaPath, objectUrl, mediaBaseUrl, type MediaManifest } from "@familydent/contracts/media-policy";
 import { probePublicMedia, type MediaProbe } from "../../src/lib/media-probe.js";
 
 export type MappingState = { cloudUrl?: unknown; status?: unknown; updatedAt?: unknown; references?: unknown };

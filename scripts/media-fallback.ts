@@ -3,7 +3,7 @@ import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import { FALLBACK_PUBLIC_PATHS } from "../backend/src/lib/media-fallback-manifest";
+import { FALLBACK_PUBLIC_PATHS } from "@familydent/contracts/media-fallback-manifest";
 
 // Local dev/preview only. Production serves the same allowlisted bundle through Caddy.
 export function mediaFallbackPlugin(directory: string): Plugin {
