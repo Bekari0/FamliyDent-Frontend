@@ -31,6 +31,67 @@ test("clinic video plays from its VPS fallback when R2 is blocked", async ({ pag
   await video.evaluate((element: HTMLVideoElement) => element.pause());
 });
 
+test("the homepage clinic presentation keeps its height while fallback playback becomes available", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/content/metrics", route => route.fulfill({ json: {
+    data: Array.from({ length: 6 }, (_, index) => ({
+      id: `clinic-metric-${index}`,
+      label: "Подпись показателя с длинным текстом для проверки переноса строки",
+      value: index + 10,
+    })),
+  } }));
+  let releaseVideo!: () => void;
+  const videoReady = new Promise<void>(resolve => { releaseVideo = resolve; });
+  await page.route("**/fallback/videos/familydent.mp4", async route => {
+    await videoReady;
+    await route.continue();
+  });
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const presentation = page.getByRole("region", { name: /Раскройте совершенство/ });
+  const pause = presentation.getByRole("button", { name: "Приостановить фоновое видео" });
+  const geometry = () => presentation.evaluate(element => {
+    const poster = element.querySelector("img")!.getBoundingClientRect();
+    const metrics = element.querySelector("dl")!.getBoundingClientRect();
+    return {
+      videoHeight: poster.height,
+      metricsTop: metrics.top - poster.top,
+      metricsBottom: metrics.bottom - poster.top,
+    };
+  });
+  let before: Awaited<ReturnType<typeof geometry>>;
+  try {
+    await presentation.getByRole("heading").first().scrollIntoViewIfNeeded();
+    await expect(presentation.locator("dt")).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(pause).toBeHidden();
+    const minimum = await geometry();
+    expect(minimum.videoHeight).toBeGreaterThanOrEqual(420);
+    expect(minimum.metricsTop).toBeGreaterThan(0);
+    expect(minimum.metricsBottom).toBeLessThan(minimum.videoHeight);
+
+    // Exercise a stage that grows beyond its minimum when the copy takes more space.
+    await presentation.locator("header").evaluate(header => {
+      header.style.minHeight = "var(--clinic-presentation-min-height)";
+    });
+    before = await geometry();
+    expect(before.videoHeight).toBeGreaterThan(minimum.videoHeight);
+  } finally {
+    releaseVideo();
+  }
+
+  const video = presentation.locator("video");
+  await expect(video).toHaveAttribute("src", "/fallback/videos/familydent.mp4", { timeout: 15_000 });
+  await expect(pause).toBeVisible();
+  expect(await geometry()).toEqual(before);
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
+  await pause.click();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+  await presentation.getByRole("button", { name: "Возобновить фоновое видео" }).click();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false);
+});
+
 test("video falls back if playback stops progressing after metadata without a media error", async ({ page }) => {
   let cloudLoads = 0;
   await page.route(/^https:\/\/[^/]+\/videos\/about-family-dent\.mp4$/, route => {

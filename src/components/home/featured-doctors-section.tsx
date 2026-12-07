@@ -1,5 +1,5 @@
 import { usePublicContent } from "../../lib/published-content";
-import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
+import { buttonClass, Container, RevealGroup, SectionHeader } from "@/ui-kit";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -22,31 +22,22 @@ export function FeaturedDoctorsSection({
     <section
       className="w-full border-b border-on-dark/10 bg-ink section-space text-paper"
       data-ui-scheme="inverse"
+      aria-labelledby="featured-doctors-title"
     >
       <Container>
-        <Reveal className="flex flex-col tablet:flex-row tablet:items-end justify-between section-heading-gap gap-4">
-          <div>
-            <span className="type-overline uppercase text-brand-text mb-2 block">
-              Врачи клиники
-            </span>
-            <Heading level={2} className="text-on-dark">
-              Врачи Family Dent
-            </Heading>
-            <Text variant="body-sm" className="text-on-dark/70 mt-1">
-              Познакомьтесь с образованием, опытом и направлениями работы наших
-              специалистов.
-            </Text>
-          </div>
-          <Link
-            to="/doctors"
-            className="type-caption inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-pill bg-surface/10 text-on-dark border border-on-dark/20 hover:bg-surface/20 transition-all self-start tablet:self-auto group shadow-whisper"
-          >
-            <span>Все врачи</span>
-            <ArrowRight className="w-4 h-4 text-brand-text group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </Reveal>
+        <SectionHeader
+          id="featured-doctors-title"
+          eyebrow="Врачи клиники"
+          title="Врачи Family Dent"
+          description="Познакомьтесь с образованием, опытом и направлениями работы наших специалистов."
+          action={
+            <Link to="/doctors" className={buttonClass({ variant: "outline", size: "sm", className: "self-start border-on-dark/20 bg-surface/10 text-on-dark shadow-whisper hover:bg-surface/20 tablet:self-auto" })}>
+              Все врачи <ArrowRight aria-hidden="true" />
+            </Link>
+          }
+        />
 
-        <RevealGroup className="grid grid-cols-1 tablet:grid-cols-3 gap-6 items-stretch">
+        <RevealGroup className="grid grid-cols-1 gap-6 tablet:grid-cols-2 desktop:grid-cols-3">
           {featuredDoctors.map((doctor) => (
             <DoctorCard
               key={doctor.id}

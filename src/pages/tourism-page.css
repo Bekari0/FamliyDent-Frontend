@@ -84,9 +84,6 @@
       transparent 65%
     );
   }
-  .tourism-dialog::backdrop {
-    background: color-mix(in oklch, var(--color-ink) 80%, transparent);
-  }
   @media (width < theme(--breakpoint-tablet)) {
     .tourism-hero__overlay {
       background: linear-gradient(
@@ -126,8 +123,5 @@
     .tourism-place img {
       transform: none !important;
     }
-  }
-  .tourism-faq-summary::-webkit-details-marker {
-    display: none;
   }
 }
