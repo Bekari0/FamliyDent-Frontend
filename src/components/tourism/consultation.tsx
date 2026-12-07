@@ -1,9 +1,9 @@
 import { Button, Dialog, Field, IconButton, Input, RevealHeading, Select, Text, Textarea } from "@/ui-kit";
 import { ArrowRight, X } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { tourismInput } from "../../../backend/src/lib/form-input";
+import { tourismInput } from "@familydent/contracts/applications";
 import { ApiError, createTourismConsultation } from "../../lib/api";
-import type { Service } from "../../lib/data/types";
+import type { Service } from "@familydent/contracts/content-types";
 import { showFieldErrors } from "../../lib/form-feedback";
 
 export function ConsultationForm({

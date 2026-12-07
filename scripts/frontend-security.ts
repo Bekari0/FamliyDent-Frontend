@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
 import { normalizeApiBaseUrl } from "../src/lib/api-url";
-import { mediaBaseUrl } from "../backend/src/lib/media-policy";
+import { mediaBaseUrl } from "@familydent/contracts/media-policy";
 
 export interface FrontendSecurityOptions {
   apiBase: string;

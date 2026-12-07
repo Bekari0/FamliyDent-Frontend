@@ -86,8 +86,9 @@ SMOKE_BASE_URL=https://ваш-домен npm run db:smoke
 Без Docker: настроить такую же раздачу `/fallback/` внешним HTTPS-прокси;
 backend сам fallback-папку не раздаёт. Затем `npm run build` и
 `NODE_ENV=production SERVE_FRONTEND=true npm start` за HTTPS-прокси.
-Нужны Node 22.12+ и production-зависимости workspace; FRONTEND_DIST=../dist
-считается относительно backend/. Прямой HTTP не подходит для production cookie.
+Use Node 24 (or Node 22.18+ from the Node 22 line) and workspace production
+dependencies. `FRONTEND_DIST=../dist` is relative to `backend/`. Production
+session cookies require HTTPS.
 
 ## Интеграции и наблюдаемость
 
@@ -133,6 +134,19 @@ WORKER_ENABLED=false. Экземпляры используют общую Mongo
 [политика хранения и восстановления](../../docs/OPERATIONS.md).
 
 ## Netlify + Northflank
+
+From the repository root, build the independently deployable API image:
+
+```bash
+docker build --file backend/Dockerfile --target api --tag familydent-api:local .
+```
+
+The `api` image runs as a non-root user and installs production dependencies
+from the backend and contracts workspaces. It expects runtime environment
+settings and serves the API. On an approved Northflank build configuration,
+use the repository root build context, `backend/Dockerfile`, and the `api`
+target. The default `combined` target remains the Caddy/VPS option. Keep the
+existing API origin and compatible HTTP contract when switching images.
 
 Frontend на Netlify получает `VITE_API_URL` (HTTPS origin Northflank без `/api`)
 и публичные media origins только на этапе сборки. При `NETLIFY=true` этот origin

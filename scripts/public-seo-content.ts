@@ -1,5 +1,6 @@
-import { projectPublishedRecord } from "../backend/src/lib/published-record";
-import type { PublishedContent, PublicCollections } from "../src/lib/published-content";
+import { projectPublishedRecord } from "@familydent/contracts/published-record";
+import type { PublicCollections } from "@familydent/contracts/content-types";
+import type { PublishedContent } from "../src/lib/published-content";
 
 type Collection = keyof PublicCollections;
 

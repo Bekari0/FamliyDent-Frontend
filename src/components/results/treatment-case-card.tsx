@@ -1,5 +1,5 @@
 import { Heading, Reveal, Text } from "@/ui-kit";
-import type { TreatmentCase } from "../../lib/data/types";
+import type { TreatmentCase } from "@familydent/contracts/content-types";
 import { BeforeAfterSlider } from "./before-after-slider";
 
 export function TreatmentCaseCard({

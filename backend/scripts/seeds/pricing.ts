@@ -1,4 +1,4 @@
-import type { PricingItem } from "../../src/types/content.js";
+import type { PricingItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 /* Mock data for Family Dent prices */

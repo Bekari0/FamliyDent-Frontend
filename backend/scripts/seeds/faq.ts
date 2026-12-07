@@ -1,4 +1,4 @@
-import type { FaqItem } from "../../src/types/content.js";
+import type { FaqItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 /* Mock data for Family Dent FAQ */

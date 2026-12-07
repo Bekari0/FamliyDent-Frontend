@@ -118,7 +118,7 @@ test("video falls back if playback stops progressing after metadata without a me
 test("all public routes decode media with R2 blocked and never request retired originals", async ({ page }) => {
   test.setTimeout(180_000);
   const { loadSeedContent } = await import("../../backend/scripts/seeds/index");
-  const { MEDIA_MANIFEST } = await import("../../backend/src/lib/media-manifest");
+  const { MEDIA_MANIFEST } = await import("@familydent/contracts/media-manifest");
   const content = await loadSeedContent();
   const retired: string[] = [];
   page.on("request", request => {
@@ -153,7 +153,7 @@ test("both R2 and VPS unavailable terminate at a neutral image without retry loo
 
 test("all mapped fallback files decode, videos play and seek, and private manifest paths are denied", async ({ page, request }) => {
   test.setTimeout(90_000);
-  const { FALLBACK_PUBLIC_PATHS } = await import("../../backend/src/lib/media-fallback-manifest");
+  const { FALLBACK_PUBLIC_PATHS } = await import("@familydent/contracts/media-fallback-manifest");
   for (const file of ["/fallback/fallback-manifest.json", "/fallback/README.md", "/fallback/unknown.webp"]) {
     expect((await request.get(file)).status()).toBe(404);
   }

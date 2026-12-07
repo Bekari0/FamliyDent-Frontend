@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config as dotenv } from "dotenv";
 import { contentDefinitions } from "../../backend/src/database/schema";
-import { MEDIA_MANIFEST } from "../../backend/src/lib/media-manifest";
+import { MEDIA_MANIFEST } from "@familydent/contracts/media-manifest";
 
 const base = process.env.MEDIA_VERIFY_BASE_URL?.replace(/\/$/, "");
 if (!base || !/^https:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base))

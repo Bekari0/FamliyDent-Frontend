@@ -1,7 +1,7 @@
 import { MediaVideo } from "../shared/media";
 import { Button, Heading, Reveal, Text } from "@/ui-kit";
 import { ExternalLink, Play, ShieldCheck } from "lucide-react";
-import type { PatientReview } from "../../lib/data/types";
+import type { PatientReview } from "@familydent/contracts/content-types";
 import { useCookieConsent } from "../shared/cookie-consent";
 
 interface VideoReviewCardProps {

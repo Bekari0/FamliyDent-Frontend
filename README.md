@@ -1,7 +1,9 @@
 # Family Dent
 
 Сайт на React/Vite и отдельный Node.js backend на Express 5, TypeScript и Mongoose.
-Весь серверный код, MongoDB, миграции, интеграции и конфигурация прода находятся в
+Корневой пакет собирает frontend. Публичные DTO, валидаторы форм и правила
+медиа находятся в `packages/contracts/`. Серверные модули, MongoDB, миграции,
+интеграции и конфигурация API находятся в
 [`backend/`](backend/README.md). Клиническая система `FamilyDent` остаётся отдельной;
 сайт использует самостоятельную базу `familydent_web`.
 
@@ -12,7 +14,8 @@
 
 ## Запуск
 
-Node.js 22.12+ или 24 LTS, npm и MongoDB replica set / Atlas.
+Node.js 24 LTS (see `.nvmrc`), npm 11.19.1, and a MongoDB replica set or Atlas.
+Node.js 22.18+ from the Node 22 line is also supported.
 
 ```bash
 npm ci
@@ -33,8 +36,9 @@ cp backend/.env.example backend/.env
 
 ## Сборка на Netlify
 
-`netlify.toml` задаёт Node 24, npm 11.19.1, команду `npm run build` и каталог
-публикации `dist`. У проекта один `package-lock.json`. API разворачивается отдельно.
+Netlify uses Node 24 and npm 11.19.1. It installs the locked website dependency
+graph with `npm ci`, checks frontend types, builds the site and publishes
+`dist/`. The API is deployed separately.
 В Netlify задайте `VITE_API_URL=https://your-api.code.run` (без `/api`) и
 `VITE_MEDIA_BASE_URL` — HTTPS origin R2/CDN. При `NETLIFY=true` Vite генерирует
 `dist/_redirects`. Браузер использует собственный `/api`, поэтому cookie
@@ -73,8 +77,12 @@ Netlify-сборка читает опубликованный контент и
 обязателен. `robots.txt` разрешает обход страниц, чтобы робот видел `noindex`.
 JSON API продолжает отдавать `X-Robots-Tag: noindex`.
 
-`npm run build` включает проверку типов frontend и backend. Отдельно её можно
-запустить через `npm run typecheck`.
+From the repository root, `npm run build:web` and `npm run build:backend` build
+each application independently. `npm run typecheck:web` checks website types,
+and `npm run typecheck --workspace @familydent/backend` checks backend types.
+`npm run build` checks architecture and types before building both apps.
+The backend Dockerfile has an independent `api` target. See the
+[deployment runbook](backend/docs/PRODUCTION.md).
 
 ## Проверки
 
@@ -83,6 +91,7 @@ npm run lint
 npm test
 npm run test:integration
 npm run build
+npm run test:seo
 npx playwright install --with-deps chromium firefox webkit
 MEDIA_FALLBACK_DIR=/absolute/path/to/familydent-media-fallback npm run test:browser
 ```

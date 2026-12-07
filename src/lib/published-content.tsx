@@ -1,22 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { getContent, reportContentUnavailable } from "./api";
-import type * as Content from "./data/types";
-
-export interface PublicCollections {
-  doctors: Content.Doctor[];
-  services: Content.Service[];
-  blogPosts: Content.BlogPost[];
-  reviews: Content.PatientReview[];
-  clinicSpaces: Content.ClinicSpace[];
-  faq: Content.FaqItem[];
-  metrics: Content.ClinicMetric[];
-  treatmentCases: Content.TreatmentCase[];
-  tourismRoadmap: Content.TourismStep[];
-  tourismComparison: Content.TourismComparison[];
-  tourismPackages: Content.TourismPackage[];
-  tourismPlaces: Content.TourismPlace[];
-}
+import type { PublicCollections } from "@familydent/contracts/content-types";
 
 export interface PublishedContent {
   collections: Partial<PublicCollections>;
@@ -49,8 +34,8 @@ export function usePublicContent<K extends keyof PublicCollections>(key: K) {
   useEffect(() => {
     let active = true;
     setResult(undefined);
-    void getContent<PublicCollections[K][number]>(key).then(data => {
-      if (active) setResult({ key, pathname, data: data as PublicCollections[K] });
+    void getContent(key).then(data => {
+      if (active) setResult({ key, pathname, data });
     }, () => {
       if (!active) return;
       reportContentUnavailable();

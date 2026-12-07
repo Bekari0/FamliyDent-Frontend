@@ -1,12 +1,12 @@
 [build]
   base = "."
-  command = "npm run build"
+  command = "npm ci --workspace @familydent/contracts --include-workspace-root --ignore-scripts && npm run typecheck:web && npm run build:web"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "24"
   NPM_VERSION = "11.19.1"
-  NPM_FLAGS = "--include=dev --ignore-scripts"
+  NPM_FLAGS = "--include=dev --ignore-scripts --workspace=@familydent/contracts --include-workspace-root"
 
 [build.processing.html]
   pretty_urls = false

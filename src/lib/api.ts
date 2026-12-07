@@ -1,3 +1,6 @@
+import type { BookingRequest, TourismRequest } from "@familydent/contracts/applications";
+import type { ContentType } from "@familydent/contracts/content-fields";
+import type { PublicCollections, PublicContentResponse } from "@familydent/contracts/content-types";
 import { normalizeApiBaseUrl } from "./api-url";
 import { registerMediaFallbacks } from "./media";
 
@@ -63,12 +66,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-const pendingContent = new Map<string, Promise<unknown[]>>();
+const pendingContent = new Map<ContentType, Promise<PublicCollections[ContentType]>>();
 
-export async function getContent<T>(type: string): Promise<T[]> {
+export async function getContent<K extends ContentType>(type: K): Promise<PublicCollections[K]> {
   const pending = pendingContent.get(type);
-  if (pending) return pending as Promise<T[]>;
-  const load = readContent<T>(type);
+  if (pending) return pending as Promise<PublicCollections[K]>;
+  const load = readContent(type);
   pendingContent.set(type, load);
   try {
     return await load;
@@ -77,8 +80,8 @@ export async function getContent<T>(type: string): Promise<T[]> {
   }
 }
 
-async function readContent<T>(type: string): Promise<T[]> {
-  const result = await request<{ data: T[]; mediaFallbacks?: Record<string, string> }>(
+async function readContent<K extends ContentType>(type: K): Promise<PublicCollections[K]> {
+  const result = await request<PublicContentResponse<K>>(
     `/api/content/${encodeURIComponent(type)}`,
   );
   if (!Array.isArray(result.data))
@@ -93,9 +96,9 @@ export function reportContentUnavailable() {
 }
 
 // An empty published collection stays empty; failed requests never resurrect bootstrap content.
-export async function loadContent<T>(type: string): Promise<T[]> {
+export async function loadContent<K extends ContentType>(type: K): Promise<PublicCollections[K]> {
   try {
-    return await getContent<T>(type);
+    return await getContent(type);
   } catch {
     reportContentUnavailable();
     return [];
@@ -160,24 +163,10 @@ async function sendApplication(path: string, body: string, identity: string): Pr
   }
 }
 
-export async function createBooking(payload: {
-  name: string;
-  phone: string;
-  doctor?: string;
-  service?: string;
-  preferredDate?: string;
-}): Promise<void> {
+export async function createBooking(payload: BookingRequest): Promise<void> {
   await submitApplication("/api/bookings", payload);
 }
 
-export async function createTourismConsultation(payload: {
-  name: string;
-  email: string;
-  phone: string;
-  country: string;
-  service: string;
-  telegram?: string;
-  message?: string;
-}): Promise<void> {
+export async function createTourismConsultation(payload: TourismRequest): Promise<void> {
   await submitApplication("/api/tourism-consultations", payload);
 }

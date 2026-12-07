@@ -384,6 +384,18 @@ describe(
       await agent.get("/api/admin/applications").expect(401);
     });
 
+    test("public content cache varies by origin for both CORS variants", async () => {
+      const app = createApp({ config, connection }).app;
+      for (const originHeader of [undefined, "https://untrusted.example", origin]) {
+        const get = request(app).get("/api/content/faq");
+        if (originHeader) get.set("Origin", originHeader);
+        const result = await get.expect(200);
+        assert.match(result.headers.vary, /(?:^|,\s*)Origin(?:,|$)/i);
+        assert.match(result.headers["cache-control"], /^public/);
+        assert.equal(result.headers["access-control-allow-origin"], originHeader === origin ? origin : undefined);
+      }
+    });
+
     test("CORS permits exact frontend origins and all mutation headers without wildcard credentials", async () => {
       const app = createApp({ config, connection }).app;
       const preflight = await request(app).options("/api/bookings")

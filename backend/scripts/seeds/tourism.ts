@@ -1,4 +1,4 @@
-import type { TourismFeature } from "../../src/types/content.js";
+import type { TourismFeature } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 export const tourismRoadmap = [

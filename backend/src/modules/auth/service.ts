@@ -4,6 +4,7 @@ import type { AppConfig } from "../../config/env.js";
 import type { Models } from "../../models/index.js";
 import { hmac, safeEqual, sha256 } from "../../lib/crypto.js";
 import { HttpError } from "../../lib/errors.js";
+import { hashPassword, verifyPassword } from "./password.js";
 
 export type AuthIdentity = {
   userId: string;
@@ -44,6 +45,91 @@ export function authService(models: Models, config: AppConfig) {
     response.cookie(cookieName, token, { ...cookieOptions, maxAge: lifetime });
     return csrfToken(token);
   }
+  async function authenticate(email: string, password: string) {
+    const user = await models.users
+      .findOne({ email })
+      .select("+passwordHash +passwordSalt")
+      .lean();
+    const valid = await verifyPassword(
+      password,
+      user?.passwordSalt ?? "0".repeat(32),
+      user?.passwordHash ?? "0".repeat(128),
+      user?.passwordVersion ?? 1,
+    );
+    if (!user || !valid || user.status === "disabled" ||
+        (user.role !== "staff" && user.role !== "admin"))
+      throw new HttpError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Неверный email или пароль",
+      );
+    if ((user.passwordVersion ?? 1) === 1) {
+      await models.users.updateOne(
+        { _id: user._id, passwordHash: user.passwordHash },
+        { $set: await hashPassword(password) },
+      );
+    }
+    return {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      sessionVersion: user.sessionVersion ?? 0,
+    };
+  }
+  async function revokeAllSessions(userId: string) {
+    await models.users.db.transaction(async (session) => {
+      await models.users.updateOne(
+        { _id: userId },
+        { $inc: { sessionVersion: 1 } },
+        { session },
+      );
+      await models.sessions.deleteMany(
+        { userId },
+        { session },
+      );
+    });
+  }
+  async function changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await models.users
+      .findById(userId)
+      .select("+passwordHash +passwordSalt")
+      .lean();
+    if (
+      !user ||
+      !(await verifyPassword(
+        currentPassword,
+        user.passwordSalt,
+        user.passwordHash,
+        user.passwordVersion ?? 1,
+      ))
+    ) {
+      throw new HttpError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Неверный текущий пароль",
+      );
+    }
+    const password = await hashPassword(newPassword);
+    await models.users.db.transaction(async (session) => {
+      const result = await models.users.updateOne(
+        { _id: user._id, passwordHash: user.passwordHash },
+        { $set: password, $inc: { sessionVersion: 1 } },
+        { session },
+      );
+      if (!result.modifiedCount)
+        throw new HttpError(
+          409,
+          "PASSWORD_CHANGED",
+          "Пароль уже изменён, войдите заново",
+        );
+      await models.sessions.deleteMany({ userId: user._id }, { session });
+    });
+    return (user.sessionVersion ?? 0) + 1;
+  }
+  function clearSessionCookie(response: Response) {
+    response.clearCookie(cookieName, cookieOptions);
+  }
   async function optional(
     request: Request,
     response: Response,
@@ -58,7 +144,10 @@ export function authService(models: Models, config: AppConfig) {
       .findOne({ tokenHash: sha256(token), expiresAt: { $gt: new Date() } })
       .lean();
     if (session) {
-      const user = await models.users.findById(session.userId).lean();
+      const user = await models.users
+        .findById(session.userId)
+        .select("name email role status sessionVersion")
+        .lean();
       if (
         user &&
         (user.role === "staff" || user.role === "admin") &&
@@ -74,7 +163,7 @@ export function authService(models: Models, config: AppConfig) {
         } satisfies AuthIdentity;
       }
     }
-    if (!response.locals.auth) response.clearCookie(cookieName, cookieOptions);
+    if (!response.locals.auth) clearSessionCookie(response);
     next();
   }
   function requireUser(
@@ -115,11 +204,15 @@ export function authService(models: Models, config: AppConfig) {
     const token = request.cookies?.[cookieName];
     if (typeof token === "string")
       await models.sessions.deleteOne({ tokenHash: sha256(token) });
-    response.clearCookie(cookieName, cookieOptions);
+    clearSessionCookie(response);
   }
   return {
     cookieName,
     createSession,
+    authenticate,
+    revokeAllSessions,
+    changePassword,
+    clearSessionCookie,
     optional,
     requireUser,
     requireRole,

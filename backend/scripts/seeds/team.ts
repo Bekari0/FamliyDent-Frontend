@@ -1,4 +1,4 @@
-import type { TeamMember } from "../../src/types/content.js";
+import type { TeamMember } from "@familydent/contracts/content-types";
 import { getDoctors } from "./doctors.js";
 import { getContentOrFallback } from "./local.js";
 

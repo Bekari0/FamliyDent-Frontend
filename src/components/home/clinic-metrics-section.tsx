@@ -10,7 +10,7 @@ import {
 } from "@/ui-kit";
 import { useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import type { ClinicMetric } from "../../lib/data/types";
+import type { ClinicMetric } from "@familydent/contracts/content-types";
 import { Pause, Play } from "lucide-react";
 
 const VIDEO_SRC = "/videos/familydent.mp4";
