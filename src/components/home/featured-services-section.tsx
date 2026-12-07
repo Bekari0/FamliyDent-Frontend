@@ -53,7 +53,7 @@ function ServicePreview({
         </Text>
       </div>
       <div>
-        <Heading level={3} variant="heading-4" className="sr-only wrap-anywhere desktop:not-sr-only desktop:mb-3">{service.title}</Heading>
+        <Heading level={3} variant="heading-4" className="hidden wrap-anywhere desktop:mb-3 desktop:block">{service.title}</Heading>
         <Text variant="body-sm" tone="secondary">{service.description}</Text>
       </div>
       {!!service.details?.length && (
@@ -113,7 +113,7 @@ export function FeaturedServicesSection({ onOpenBooking }: { onOpenBooking: () =
 
         {!!services.length && (
           <RevealGroup
-            className="grid content-start desktop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desktop:grid-rows-[repeat(var(--service-count),auto)] desktop:gap-x-8"
+            className="flex flex-col desktop:grid desktop:content-start desktop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desktop:grid-rows-[repeat(var(--service-count),auto)] desktop:gap-x-8"
             style={{ "--service-count": services.length } as CSSProperties}
           >
             {services.map((service, index) => {
