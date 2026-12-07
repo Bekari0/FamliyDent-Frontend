@@ -47,8 +47,15 @@ test("the same service disclosure fills the side panel on desktop and follows it
   expect((await panel.boundingBox())!.x).toBeGreaterThan(desktopTrigger.x + desktopTrigger.width);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileTrigger = (await service.boundingBox())!;
-  expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(mobileTrigger.y + mobileTrigger.height);
+  await expect.poll(() => service.evaluate((trigger) => {
+    const panelId = trigger.getAttribute("aria-controls");
+    const panel = panelId && document.getElementById(panelId);
+    if (!panel) return false;
+
+    const triggerBounds = trigger.getBoundingClientRect();
+    const panelBounds = panel.getBoundingClientRect();
+    return panelBounds.height > 0 && panelBounds.top >= triggerBounds.bottom;
+  }), { message: "the expanded panel follows its trigger in the mobile layout" }).toBe(true);
   await service.press("Space");
   await expect(panel).toBeHidden();
   await expect(service).toBeFocused();

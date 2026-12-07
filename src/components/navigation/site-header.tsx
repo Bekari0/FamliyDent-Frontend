@@ -22,7 +22,7 @@ const bookingButton = "shrink-0 border-paper bg-paper text-ink shadow-md hover:b
 
 export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
+  const [visibility, setVisibility] = useState<"top" | "visible" | "hidden">("top");
   const location = useLocation();
   const currentPath = location.pathname;
   const lastScrollY = useRef(0);
@@ -31,17 +31,18 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
+      const headerHeight = headerRef.current?.offsetHeight ?? 0;
 
-      if (
-        currentScrollY <= 0 ||
+      // The fixed header still covers the page's reserved top space here.
+      if (currentScrollY <= headerHeight) {
+        setVisibility("top");
+      } else if (
         menuOpen ||
         headerRef.current?.contains(document.activeElement)
       ) {
-        setIsVisible(true);
-      } else if (currentScrollY > lastScrollY.current) {
-        setIsVisible(false);
+        setVisibility("visible");
       } else {
-        setIsVisible(true);
+        setVisibility(currentScrollY > lastScrollY.current ? "hidden" : "visible");
       }
 
       lastScrollY.current = currentScrollY;
@@ -54,18 +55,16 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
   const isPeopleActive = currentPath === "/doctors";
   const isAboutActive = currentPath.startsWith("/about");
   const isMoreActive = ["/reviews", "/blog", "/tourism"].includes(currentPath);
+  const isHidden = visibility === "hidden" && !menuOpen;
 
   return (
-    <motion.header
+    <header
       ref={headerRef}
-      onFocusCapture={() => setIsVisible(true)}
-      initial={false}
-      animate={{ y: isVisible ? 0 : -100, opacity: isVisible ? 1 : 0 }}
-      transition={{ duration: 0.25, ease: "easeInOut" }}
-      className="fixed inset-x-0 top-0 z-[60] w-full bg-ink/95 backdrop-blur-xl border-b border-rule/20 shadow-header text-paper"
+      onFocusCapture={() => setVisibility((current) => current === "hidden" ? "visible" : current)}
+      className={`fixed inset-x-0 top-0 z-[60] w-full border-b border-rule/20 bg-ink/95 text-paper shadow-header backdrop-blur-xl ${visibility === "top" ? "" : "motion-safe:transition-transform motion-safe:duration-(--dur-short) motion-safe:ease-in-out"} ${isHidden ? "-translate-y-full" : ""}`}
       data-ui-scheme="inverse"
     >
-      <Container className="flex h-16 items-center justify-between gap-4 sm:h-18">
+      <Container className="flex h-(--header-height) items-center justify-between gap-4">
         {/* Logo */}
         <Link
           to="/"
@@ -255,6 +254,6 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
           </motion.nav>
         )}
       </AnimatePresence>
-    </motion.header>
+    </header>
   );
 }
