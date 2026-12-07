@@ -1,4 +1,4 @@
-import { MEDIA_FALLBACK_PATHS } from "./media-fallback-manifest.js";
+import { MEDIA_FALLBACK_PATHS } from "./media-fallback-manifest.ts";
 
 export const NEUTRAL_MEDIA_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Cpath fill='%23e8e8e8' d='M0 0h16v9H0z'/%3E%3C/svg%3E";
 

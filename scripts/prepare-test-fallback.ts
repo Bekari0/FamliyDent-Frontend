@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { FALLBACK_PUBLIC_PATHS } from "../backend/src/lib/media-fallback-manifest";
+import { FALLBACK_PUBLIC_PATHS } from "@familydent/contracts/media-fallback-manifest";
 
 const target = process.env.MEDIA_FALLBACK_DIR;
 if (!target || !path.isAbsolute(target)) throw new Error("Set absolute MEDIA_FALLBACK_DIR outside this repository");

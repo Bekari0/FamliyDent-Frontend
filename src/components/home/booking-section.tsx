@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import React, { useRef, useState } from "react";
 import { ApiError, createBooking } from "../../lib/api";
-import { bookingInput } from "../../../backend/src/lib/form-input";
+import { bookingInput } from "@familydent/contracts/applications";
 import { showFieldErrors } from "../../lib/form-feedback";
 
 const initialForm = {

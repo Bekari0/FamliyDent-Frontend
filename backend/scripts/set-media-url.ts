@@ -2,8 +2,8 @@ import { MongoClient } from "mongodb";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { config } from "../src/config/env.js";
-import { MEDIA_MANIFEST } from "../src/lib/media-manifest.js";
-import { isLocalMediaPath, mediaBaseUrl } from "../src/lib/media-policy.js";
+import { MEDIA_MANIFEST } from "@familydent/contracts/media-manifest";
+import { isLocalMediaPath, mediaBaseUrl } from "@familydent/contracts/media-policy";
 import { prepareMediaPlan, applyMediaPlan, rollbackMediaPlan, serialize, deserialize, validatePlan, type MigrationPlan } from "./lib/media-migration.js";
 
 // Read-only by default. A reviewed plan, target and explicit hash are required to write.

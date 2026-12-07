@@ -1,4 +1,4 @@
-import type { PatientReview } from "../../src/types/content.js";
+import type { PatientReview } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 export const reviewSourceLinks = {

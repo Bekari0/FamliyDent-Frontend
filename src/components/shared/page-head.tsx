@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { defaultSocialImage, indexingEnabled, metadataForPath, pageSchema, seoOrigin, SITE_NAME, type PageMetadata } from "../../lib/seo";
 
-import type { Doctor } from "../../lib/data/types";
+import type { Doctor } from "@familydent/contracts/content-types";
 
 function setHeadElement<K extends keyof HTMLElementTagNameMap>(
   tag: K, identity: Record<string, string>, attributes?: Record<string, string>,

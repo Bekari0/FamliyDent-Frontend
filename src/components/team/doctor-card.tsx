@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { MediaImage } from "../shared/media";
 import { Heading, Reveal, Text } from "@/ui-kit";
 import { ArrowUpRight, Award } from "lucide-react";
-import type { Doctor } from "../../lib/data/types";
+import type { Doctor } from "@familydent/contracts/content-types";
 
 interface DoctorCardProps {
   doctor: Doctor;

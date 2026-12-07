@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mediaBaseUrl, safeObjectKey } from "./media-policy.js";
+import { mediaBaseUrl, safeObjectKey } from "@familydent/contracts/media-policy";
 
 export type MediaProbe = {
   url: string; ok: boolean; status: number; contentType: string; bytes: number;

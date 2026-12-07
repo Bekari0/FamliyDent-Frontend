@@ -4,11 +4,11 @@ import path from "node:path";
 import { createServer, type InlineConfig, type Plugin } from "vite";
 import { normalizeApiBaseUrl } from "../src/lib/api-url";
 import { aliases, dynamicSections, metadataForPath, missingPage, pages, pageSchema, SITE_NAME, type PageMetadata } from "../src/lib/seo";
-import { resolveMediaSource } from "../backend/src/lib/media-policy";
+import { resolveMediaSource } from "@familydent/contracts/media-policy";
 import { contentForPage, fetchPublishedContent } from "./public-seo-content";
 import type { PublicPageName } from "../src/App";
-import type { Doctor } from "../src/lib/data/types";
-import { MEDIA_MANIFEST } from "../backend/src/lib/media-manifest";
+import type { Doctor } from "@familydent/contracts/content-types";
+import { MEDIA_MANIFEST } from "@familydent/contracts/media-manifest";
 
 export function seoSettings(site: string, optIn: boolean, netlify: boolean, context?: string) {
   const origin = normalizeApiBaseUrl(site);

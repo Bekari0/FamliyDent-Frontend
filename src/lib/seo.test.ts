@@ -72,16 +72,21 @@ test("dynamic metadata renders canonical pages and structured data from publishe
 
 test("prerender reads public content and fails closed on upstream errors or partial data", async t => {
   const { fetchPublishedContent, contentForPage } = await import("../../scripts/public-seo-content");
-  const { loadSeedContent } = await import("../../backend/scripts/seeds");
-  const fixtures = await loadSeedContent();
+  const doctor = {
+    id: "doctor", slug: "doctor", name: "Fixture doctor", specialty: "Fixture specialty",
+    bio: [], education: [], specialties: [], image: "/images/doctor-fixture.webp",
+  };
+  const service = {
+    id: "service", slug: "service", title: "Fixture service", shortTitle: "Service",
+    category: "Fixture", description: "Published service description", priceFrom: "", image: "",
+  };
   let fault = "";
   t.mock.method(globalThis, "fetch", async (input: URL, init: RequestInit) => {
     assert.equal(input.origin, "https://api.clinic.example");
     assert.equal(init.redirect, "error");
     assert.equal(init.credentials, "omit");
     const key = input.pathname.split("/").pop()!;
-    assert.ok(Object.hasOwn(fixtures, key));
-    const data = fixtures[key].map((record, index) => ({ id: key + index, ...record }));
+    const data = key === "doctors" ? [doctor] : key === "services" ? [service] : [];
     if (fault === "503" && key === "clinicSpaces") return Response.json({}, { status: 503 });
     if (fault === "cap" && key === "services") return Response.json({ data: Array(500).fill(data[0]) });
     if (fault === "bad slug" && key === "doctors")

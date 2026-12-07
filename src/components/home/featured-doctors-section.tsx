@@ -3,7 +3,7 @@ import { Container, Heading, Reveal, RevealGroup, Text } from "@/ui-kit";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { Doctor } from "../../lib/data/types";
+import type { Doctor } from "@familydent/contracts/content-types";
 import { DoctorCard } from "../team/doctor-card";
 import { DoctorProfileDialog } from "../team/doctor-profile-dialog";
 

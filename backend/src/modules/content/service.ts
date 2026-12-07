@@ -1,8 +1,8 @@
 import type { Models } from "../../models/index.js";
 import { contentDefinitions, type ContentType } from "../../database/schema.js";
 import { isPublicMediaUrl } from "../../lib/media-url.js";
-import { resolveMediaSource, localMediaFallback } from "../../lib/media-policy.js";
-import { MEDIA_MANIFEST } from "../../lib/media-manifest.js";
+import { resolveMediaSource, localMediaFallback } from "@familydent/contracts/media-policy";
+import { MEDIA_MANIFEST } from "@familydent/contracts/media-manifest";
 
 function mediaPaths(value: unknown, paths = new Set<string>()): Set<string> {
   if (typeof value === "string" && /^\/(images|videos|icons)\//.test(value))

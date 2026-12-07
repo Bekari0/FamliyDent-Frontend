@@ -11,10 +11,10 @@ import {
 import { Calendar, CheckCircle2, Phone, User, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { ApiError, createBooking } from "../../lib/api";
-import { bookingInput } from "../../../backend/src/lib/form-input";
+import { bookingInput } from "@familydent/contracts/applications";
 import { showFieldErrors } from "../../lib/form-feedback";
 import { getDoctors } from "../../lib/data/doctors";
-import type { Doctor } from "../../lib/data/types";
+import type { Doctor } from "@familydent/contracts/content-types";
 
 interface BookingModalProps {
   isOpen: boolean;

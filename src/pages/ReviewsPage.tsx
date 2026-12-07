@@ -15,7 +15,7 @@ import {
   googleReviewSources,
   reviewSourceLinks,
 } from "../lib/data/patient-reviews";
-import type { PatientReview } from "../lib/data/types";
+import type { PatientReview } from "@familydent/contracts/content-types";
 
 type ReviewFilter = "all" | "video" | "yandex" | "google";
 

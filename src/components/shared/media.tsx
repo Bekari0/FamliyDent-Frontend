@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ImgHTMLAttributes, type VideoHTMLAttributes } from "react";
 import { localFallback, mediaUrl, videoPosterFallback } from "../../lib/media";
 
-import { NEUTRAL_MEDIA_IMAGE } from "../../../backend/src/lib/media-policy";
-export { NEUTRAL_MEDIA_IMAGE } from "../../../backend/src/lib/media-policy";
+import { NEUTRAL_MEDIA_IMAGE } from "@familydent/contracts/media-policy";
+export { NEUTRAL_MEDIA_IMAGE } from "@familydent/contracts/media-policy";
 
 // Source identity resets the failure chain; ordinary renders never reset playback.
 export function mediaCandidates(source: string, image: boolean): string[] {
