@@ -12,7 +12,7 @@ import {
 import { ArrowRight, Calendar } from "lucide-react";
 import { m as motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
-import type { Service } from "../lib/data/types";
+import type { Service } from "@familydent/contracts/content-types";
 import "./services-page.css";
 
 const MotionMediaImage = motion.create(MediaImage);

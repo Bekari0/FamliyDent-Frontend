@@ -1,3 +1,4 @@
+import { publicContentDefinitions, isContentType, type ContentType, type PublicField } from "@familydent/contracts/content-fields";
 import { extendPlatformCollections } from "./platform-schema.js";
 import type { Db, Document, IndexDescription } from "mongodb";
 
@@ -6,291 +7,59 @@ export const PLATFORM_VERSION = "004_backend_platform";
 export const DEFAULT_DATABASE = "familydent_web";
 
 const string = { bsonType: "string" };
-const strings = { bsonType: "array", items: string };
 const number = { bsonType: ["int", "long", "double", "decimal"] };
 const date = { bsonType: "date" };
 const objectId = { bsonType: "objectId" };
 const nullableString = { bsonType: ["string", "null"] };
 
-interface ContentDefinition {
-  collection: string;
-  required: string[];
-  fields: Record<string, Document>;
+const contentCollections = {
+  doctors: "doctors",
+  services: "services",
+  reviews: "reviews",
+  blogPosts: "articles",
+  clinicSpaces: "clinic_spaces",
+  concerns: "patient_concerns",
+  equipment: "equipment",
+  faq: "faqs",
+  metrics: "clinic_metrics",
+  pricing: "prices",
+  team: "team_members",
+  treatmentCases: "treatment_cases",
+  academyPrograms: "academy_programs",
+  tourismFeatures: "tourism_features",
+  tourismRoadmap: "tourism_steps",
+  tourismComparison: "tourism_comparisons",
+  tourismPackages: "tourism_packages",
+  tourismPlaces: "tourism_places",
+} as const satisfies Record<ContentType, string>;
+
+function databaseField(field: PublicField): Document {
+  if ("enum" in field) return { enum: field.enum };
+  switch (field.type) {
+    case "string": return string;
+    case "string-array": return { bsonType: "array", items: string };
+    case "string-or-number": return { bsonType: ["string", "int", "long", "double"] };
+    case "number": {
+      const { type, ...bounds } = field;
+      return { ...number, ...bounds };
+    }
+  }
 }
 
-export const contentDefinitions = {
-  doctors: {
-    collection: "doctors",
-    required: ["slug", "name", "specialty", "bio", "education", "specialties"],
-    fields: {
-      slug: string,
-      name: string,
-      specialty: string,
-      qualification: string,
-      experienceYears: string,
-      bio: strings,
-      image: string,
-      imagePosition: string,
-      education: strings,
-      specialties: strings,
-      training: strings,
-      highlights: strings,
-      commonQuestions: strings,
-      branches: strings,
-    },
-  },
-  services: {
-    collection: "services",
-    required: [
-      "slug",
-      "title",
-      "shortTitle",
-      "category",
-      "description",
-      "priceFrom",
-      "image",
-    ],
-    fields: {
-      slug: string,
-      title: string,
-      shortTitle: string,
-      category: string,
-      description: string,
-      priceFrom: string,
-      duration: string,
-      details: strings,
-      image: string,
-      imagePosition: string,
-      mobileImagePosition: string,
-    },
-  },
-  reviews: {
-    collection: "reviews",
-    required: ["authorName", "source"],
-    fields: {
-      authorName: string,
-      source: {
-        enum: ["google", "yandex", "2gis", "instagram", "whatsapp", "video"],
-      },
-      rating: { ...number, minimum: 1, maximum: 5 },
-      text: string,
-      videoUrl: string,
-      videoPoster: string,
-      publishedAt: string,
-      branch: string,
-      sourceUrl: string,
-    },
-  },
-  blogPosts: {
-    collection: "articles",
-    required: [
-      "slug",
-      "title",
-      "excerpt",
-      "content",
-      "date",
-      "author",
-      "category",
-      "image",
-    ],
-    fields: {
-      slug: string,
-      title: string,
-      excerpt: string,
-      content: string,
-      date: string,
-      author: string,
-      category: string,
-      image: string,
-    },
-  },
-  clinicSpaces: {
-    collection: "clinic_spaces",
-    required: ["slug", "title", "description", "image", "order"],
-    fields: {
-      slug: string,
-      title: string,
-      description: string,
-      image: string,
-      order: number,
-      panoramaUrl: string,
-    },
-  },
-  concerns: {
-    collection: "patient_concerns",
-    required: ["title", "serviceHref"],
-    fields: {
-      title: string,
-      serviceHref: string,
-      shortDescription: string,
-    },
-  },
-  equipment: {
-    collection: "equipment",
-    required: ["slug", "name", "description", "patientBenefit", "image"],
-    fields: {
-      slug: string,
-      name: string,
-      description: string,
-      patientBenefit: string,
-      image: string,
-    },
-  },
-  faq: {
-    collection: "faqs",
-    required: ["question", "answer"],
-    fields: {
-      question: string,
-      answer: string,
-      category: string,
-    },
-  },
-  metrics: {
-    collection: "clinic_metrics",
-    required: ["label", "value"],
-    fields: {
-      label: string,
-      value: number,
-      prefix: string,
-      suffix: string,
-      description: string,
-    },
-  },
-  pricing: {
-    collection: "prices",
-    required: ["category", "name", "price"],
-    fields: {
-      category: string,
-      name: string,
-      price: string,
-      description: string,
-    },
-  },
-  team: {
-    collection: "team_members",
-    required: ["slug", "name", "category", "position", "shortBio", "image"],
-    fields: {
-      slug: string,
-      name: string,
-      category: {
-        enum: [
-          "doctors",
-          "nurses",
-          "administrators",
-          "management",
-          "technical",
-        ],
-      },
-      position: string,
-      shortBio: string,
-      image: string,
-      experienceYears: { bsonType: ["string", "int", "long", "double"] },
-      specialties: strings,
-      education: strings,
-    },
-  },
-  treatmentCases: {
-    collection: "treatment_cases",
-    required: [
-      "slug",
-      "title",
-      "category",
-      "shortDescription",
-      "beforeImage",
-      "afterImage",
-      "disclaimer",
-    ],
-    fields: {
-      slug: string,
-      title: string,
-      category: string,
-      shortDescription: string,
-      beforeImage: string,
-      afterImage: string,
-      disclaimer: string,
-    },
-  },
-  academyPrograms: {
-    collection: "academy_programs",
-    required: ["title", "description"],
-    fields: {
-      title: string,
-      description: string,
-    },
-  },
-  tourismFeatures: {
-    collection: "tourism_features",
-    required: ["title", "description"],
-    fields: {
-      title: string,
-      description: string,
-    },
-  },
-  tourismRoadmap: {
-    collection: "tourism_steps",
-    required: ["number", "title", "description"],
-    fields: {
-      number: string,
-      title: string,
-      description: string,
-    },
-  },
-  tourismComparison: {
-    collection: "tourism_comparisons",
-    required: [
-      "service",
-      "tajikistan",
-      "russia",
-      "kazakhstan",
-      "europe",
-      "usa",
-    ],
-    fields: {
-      service: string,
-      tajikistan: string,
-      russia: string,
-      kazakhstan: string,
-      europe: string,
-      usa: string,
-    },
-  },
-  tourismPackages: {
-    collection: "tourism_packages",
-    required: [
-      "number",
-      "name",
-      "duration",
-      "audience",
-      "description",
-      "image",
-      "imageAlt",
-    ],
-    fields: {
-      number: string,
-      name: string,
-      duration: string,
-      audience: string,
-      description: string,
-      image: string,
-      imageAlt: string,
-    },
-  },
-  tourismPlaces: {
-    collection: "tourism_places",
-    required: ["name", "meta", "image", "className"],
-    fields: {
-      name: string,
-      meta: string,
-      image: string,
-      className: string,
-    },
-  },
-} satisfies Record<string, ContentDefinition>;
-
-export type ContentType = keyof typeof contentDefinitions;
-export function isContentType(value: string): value is ContentType {
-  return Object.hasOwn(contentDefinitions, value);
+function databaseContentDefinition(type: ContentType) {
+  const { required, fields } = publicContentDefinitions[type];
+  return {
+    collection: contentCollections[type],
+    required,
+    fields: Object.fromEntries(Object.entries(fields).map(([name, rule]) => [name, databaseField(rule)])),
+  };
 }
+
+export const contentDefinitions = Object.fromEntries(
+  Object.keys(contentCollections).filter(isContentType).map(type => [type, databaseContentDefinition(type)]),
+) as Record<ContentType, ReturnType<typeof databaseContentDefinition>>;
+
+export { isContentType, type ContentType };
 
 export function assertWebsiteDatabase(name: string): string {
   if (!/^familydent_web(?:_[a-z0-9_]+)?$/.test(name)) {

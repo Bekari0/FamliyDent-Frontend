@@ -1,0 +1,22 @@
+{
+  "name": "@familydent/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0"
+  },
+  "exports": {
+    "./applications": "./applications.ts",
+    "./calendar-date": "./calendar-date.ts",
+    "./content-fields": "./content-fields.ts",
+    "./content-types": "./content-types.ts",
+    "./media-fallback-manifest": "./media-fallback-manifest.ts",
+    "./media-manifest": "./media-manifest.ts",
+    "./media-policy": "./media-policy.ts",
+    "./published-record": "./published-record.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

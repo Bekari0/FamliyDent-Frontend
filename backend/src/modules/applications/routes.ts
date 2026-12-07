@@ -5,7 +5,7 @@ import type { AppConfig } from "../../config/env.js";
 import type { Models } from "../../models/index.js";
 import { persistentLimiter } from "../../middleware/rate-limit.js";
 import { createApplicationRecord } from "./service.js";
-import { bookingInput, tourismInput } from "../../lib/form-input.js";
+import { bookingInput, tourismInput } from "@familydent/contracts/applications";
 
 export function applicationRoutes(
   connection: Connection,

@@ -38,14 +38,18 @@ seed, миграции, создание admin и восстановление �
 
 ## GitHub Actions
 
-Workflow использует `ubuntu-latest`, Node 24, npm 11.19.1 и actions, закреплённые
-по SHA. Временные пути задаются внутри шага через `RUNNER_TEMP` и `GITHUB_ENV`.
-Сборка проверяет типы приложения, отдельный шаг — типы браузерных тестов.
-Workflow также запускает тесты, аудит зависимостей и сборку контейнера.
+CI uses Node 24, npm 11.19.1, `npm ci` and actions pinned by commit SHA.
+Frontend, backend, dependency audit and container jobs run on every supported
+event. Frontend includes browser and SEO tests against isolated servers.
+Backend installs only the backend and contracts workspaces and tests against
+an ephemeral MongoDB replica set. The container job scans the API and combined
+images with Trivy. The final `verify` check requires all four jobs to succeed,
+including after a job is cancelled or skipped. Superseded pull request runs
+can be cancelled. Production publishes through the configured hosting services.
 
-Если jobs не стартуют, проверьте аннотацию запуска, настройки Actions и
-доступность hosted runners. Для диагностики YAML можно использовать
-`actionlint -shellcheck= .github/workflows/ci.yml`.
+Use `actionlint -shellcheck= .github/workflows/ci.yml` to validate workflow
+syntax locally. Hosted GitHub execution and branch rules require separate
+verification in GitHub.
 
 ## Политика конфиденциальности
 

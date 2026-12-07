@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { EditorialPageHero } from "../components/shared/editorial-page-hero";
 import { DoctorCard } from "../components/team/doctor-card";
 import { DoctorProfileDialog } from "../components/team/doctor-profile-dialog";
-import type { Doctor } from "../lib/data/types";
+import type { Doctor } from "@familydent/contracts/content-types";
 import { PageHead } from "../components/shared/page-head";
 import { metadataForPath } from "../lib/seo";
 

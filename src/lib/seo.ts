@@ -1,4 +1,4 @@
-import type { BlogPost, Doctor, Service } from "./data/types";
+import type { BlogPost, Doctor, Service } from "@familydent/contracts/content-types";
 import { mediaUrl } from "./media";
 
 export interface PageMetadata {

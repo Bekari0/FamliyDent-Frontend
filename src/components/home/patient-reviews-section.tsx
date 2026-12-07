@@ -3,7 +3,7 @@ import { MediaImage } from "../shared/media";
 import { Heading, Text } from "@/ui-kit";
 import { ArrowRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { PatientReview } from "../../lib/data/types";
+import type { PatientReview } from "@familydent/contracts/content-types";
 
 const platformLinks = [
   {

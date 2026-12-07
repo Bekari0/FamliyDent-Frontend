@@ -1,3 +1,5 @@
+import type { ContentType } from "./content-fields.ts";
+
 export type TeamCategory =
   | "doctors"
   | "nurses"
@@ -185,4 +187,34 @@ export interface TourismPlace {
   meta: string;
   image: string;
   className: string;
+}
+
+export interface PublicContentByType {
+  doctors: Doctor;
+  services: Service;
+  reviews: PatientReview;
+  blogPosts: BlogPost;
+  clinicSpaces: ClinicSpace;
+  concerns: ConcernItem;
+  equipment: EquipmentItem;
+  faq: FaqItem;
+  metrics: ClinicMetric;
+  pricing: PricingItem;
+  team: TeamMember;
+  treatmentCases: TreatmentCase;
+  academyPrograms: AcademyProgram;
+  tourismFeatures: TourismFeature;
+  tourismRoadmap: TourismStep;
+  tourismComparison: TourismComparison;
+  tourismPackages: TourismPackage;
+  tourismPlaces: TourismPlace;
+}
+
+export type PublicCollections = {
+  [K in ContentType]: PublicContentByType[K][];
+};
+
+export interface PublicContentResponse<K extends ContentType> {
+  data: PublicCollections[K];
+  mediaFallbacks?: Record<string, string>;
 }

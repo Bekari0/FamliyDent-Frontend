@@ -1,4 +1,4 @@
-import type { Service } from "../../src/types/content.js";
+import type { Service } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 export const servicesData: Service[] = [

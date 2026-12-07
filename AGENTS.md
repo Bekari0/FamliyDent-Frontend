@@ -21,7 +21,8 @@ consistent with implementation; do not describe pending deployment as ready.
 - Preserve other agents' changes and untracked files. Do not rewrite history,
   force push, merge, or perform destructive Git operations without explicit
   authorization. Commit and push only when requested.
-- Use the shared exact `backend/src/lib/media-fallback-manifest.ts` contract:
+- Use the exact `@familydent/contracts/media-fallback-manifest` contract (also
+  exported by `backend/src/lib/media-fallback-manifest.ts` for compatibility):
   R2 → `/fallback/{exact manifest path}` → neutral state. Do not guess asset names
   or substitute unrelated photos. Keep fallback media external via
   `MEDIA_FALLBACK_DIR` for Vite dev/preview and the Caddy read-only mount
@@ -32,3 +33,18 @@ consistent with implementation; do not describe pending deployment as ready.
   never be deployed as patient-facing photos.
 - Report actual checks and limitations. Pending VPS fallback deployment and
   unresolved dependency problems must not be presented as production readiness.
+
+## Application boundaries
+
+- The root package owns the website and root test harness. `backend/` owns the
+  API, worker, database and operations. Keep one root lockfile and declare every
+  third-party dependency in the package that imports it.
+- Both apps use `@familydent/contracts` package exports for shared public code.
+  Keep contracts browser-safe and portable. Keep database metadata, models,
+  server configuration and credentials in the backend. Cross-application
+  source imports are reserved for the root integration test harness.
+- Put HTTP composition and cross-cutting middleware in `backend/src/app.ts`
+  and domain logic in the owning module. Validate requests on the server.
+  Keep public DTOs and persisted schemas compatible with deployed revisions.
+- Run `npm run lint` and the relevant unit, integration and build commands.
+  Preserve the always-running CI `verify` check when adjusting jobs.

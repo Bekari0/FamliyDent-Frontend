@@ -1,4 +1,4 @@
-import type { TreatmentCase } from "../../src/types/content.js";
+import type { TreatmentCase } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 const DISCLAIMER = "Результат лечения индивидуален и зависит от клинической ситуации.";

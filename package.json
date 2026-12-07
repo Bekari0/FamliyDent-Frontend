@@ -13,8 +13,8 @@
     "media:inventory": "npm run media:inventory --workspace @familydent/backend --",
     "preview": "vite preview",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\"",
-    "lint": "npm run typecheck",
-    "test": "tsx --test 'src/**/*.test.ts' 'src/**/*.test.tsx' && npm test --workspace @familydent/backend",
+    "lint": "npm run check:architecture && npm run typecheck",
+    "test": "npm run test:web && npm test --workspace @familydent/backend",
     "db:setup": "npm run db:setup --workspace @familydent/backend",
     "db:migrate": "npm run db:migrate --workspace @familydent/backend",
     "db:verify": "npm run db:verify --workspace @familydent/backend",
@@ -23,7 +23,7 @@
     "dev:web": "vite --host=0.0.0.0 --strictPort",
     "build:web": "vite build",
     "test:integration": "npm run test:integration --workspace @familydent/backend",
-    "check": "npm run lint && npm test && npm run test:integration && npm run build && npm run lint:browser && npm run test:browser",
+    "check": "npm run build && npm test && npm run test:integration && npm run lint:browser && npm run test:seo && npm run test:browser",
     "admin:create": "npm run admin:create --workspace @familydent/backend",
     "test:browser": "playwright test",
     "test:seo": "tsx --test tests/seo/build.test.ts",
@@ -31,36 +31,44 @@
     "lint:browser": "tsc --noEmit -p tests/browser/tsconfig.json",
     "test:media:fixtures": "tsx scripts/prepare-test-fallback.ts",
     "media:verify-fallback": "tsx scripts/verify-fallback.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p backend/tsconfig.json",
-    "build:backend": "tsc -p backend/tsconfig.build.json"
+    "typecheck": "npm run typecheck:web && npm run typecheck --workspace @familydent/backend",
+    "build:backend": "npm run build --workspace @familydent/backend",
+    "typecheck:web": "tsc --noEmit -p tsconfig.json",
+    "test:web": "tsx --test 'src/**/*.test.ts' 'src/**/*.test.tsx'",
+    "check:architecture": "node scripts/check-architecture.mjs"
   },
   "dependencies": {
+    "@familydent/contracts": "1.0.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "react-router-dom": "^7.18.7",
-    "zod": "^4.6.7"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.1.14",
-    "@types/node": "^22.14.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.5",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^5.0.4",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "mongodb-memory-server": "^11.3.0",
     "tailwindcss": "^4.1.14",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.15",
     "typescript": "~5.8.2",
     "vite": "^6.4.6"
   },
   "workspaces": [
-    "backend"
+    "backend",
+    "packages/contracts"
   ],
   "packageManager": "npm@11.19.1",
   "engines": {
-    "node": ">=22.12.0",
-    "npm": ">=10"
+    "node": "^22.18.0 || ^24.0.0",
+    "npm": "^11.19.1"
   }
 }

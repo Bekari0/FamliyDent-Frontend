@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isIP } from "node:net";
 import { ConfigurationError } from "../lib/errors.js";
 import { assertWebsiteDatabase, DEFAULT_DATABASE } from "../database/schema.js";
-import { mediaBaseUrl } from "../lib/media-policy.js";
+import { mediaBaseUrl } from "@familydent/contracts/media-policy";
 
 export const backendRoot = fileURLToPath(new URL("../../", import.meta.url));
 dotenv({ path: `${backendRoot}/.env`, quiet: true });

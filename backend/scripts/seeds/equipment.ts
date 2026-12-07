@@ -1,4 +1,4 @@
-import type { EquipmentItem } from "../../src/types/content.js";
+import type { EquipmentItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 /* Mock data for Family Dent advanced equipment */

@@ -1,5 +1,5 @@
 import { MediaImage } from "../shared/media";
-import type { ClinicSpace } from "@/lib/data/types";
+import type { ClinicSpace } from "@familydent/contracts/content-types";
 import { Container, Heading, Text } from "@/ui-kit";
 import { Camera } from "lucide-react";
 

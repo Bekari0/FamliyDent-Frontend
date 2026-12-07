@@ -1,4 +1,4 @@
-import type { AcademyProgram } from "../../src/types/content.js";
+import type { AcademyProgram } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 /* Mock data for Family Dent Academy directions */

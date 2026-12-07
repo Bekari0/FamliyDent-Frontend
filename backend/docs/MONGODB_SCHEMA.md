@@ -1,6 +1,9 @@
 # MongoDB schema: familydent_web
 
-The schema source of truth is `backend/src/database/schema.ts` and `backend/src/database/platform-schema.ts`. Collection validators run with
+The database schema is defined in `backend/src/database/schema.ts` and
+`backend/src/database/platform-schema.ts`. The backend adapts the portable
+public field specifications from `@familydent/contracts/content-fields` into
+BSON validators. Collection validators run with
 `validationLevel=strict` and `validationAction=error`. The API validates user input
 before insertion; MongoDB independently enforces document shape.
 

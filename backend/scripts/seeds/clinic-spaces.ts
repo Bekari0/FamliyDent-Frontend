@@ -1,4 +1,4 @@
-import type { ClinicSpace } from "../../src/types/content.js";
+import type { ClinicSpace } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 const branchPhotos = [

@@ -24,6 +24,11 @@ backend/
   docs/              API, контракты и эксплуатация
 ```
 
+Build the API from the repository root with `npm run build:backend`.
+The backend consumes browser-safe public contracts from
+`@familydent/contracts` and retains its own database schema, models and
+runtime environment. The `api` Docker target provides an independent image.
+
 ## Данные и защита
 
 MongoDB использует 18 коллекций контента и 12 служебных коллекций. Документы плоские,

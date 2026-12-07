@@ -1,4 +1,4 @@
-import type { ConcernItem } from "../../src/types/content.js";
+import type { ConcernItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
 /* Mock data for "Что вас беспокоит?" drawer */
