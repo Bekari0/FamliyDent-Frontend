@@ -10,7 +10,7 @@ import {
 import { Heading, type HeadingProps } from "../typography";
 import { observeReveal } from "./observe-reveal";
 
-type GroupElement = "div" | "section" | "ul" | "ol";
+type GroupElement = "div" | "section" | "ul" | "ol" | "dl";
 type RevealStyle = CSSProperties & { "--reveal-delay"?: string };
 
 function useReveal<T extends HTMLElement>() {
