@@ -16,10 +16,11 @@ import {
   Phone,
   ShieldCheck,
 } from "lucide-react";
-import React, { useRef, useState } from "react";
-import { ApiError, createBooking } from "../../lib/api";
-import { bookingInput } from "@familydent/contracts/applications";
+import React, { useEffect, useRef, useState } from "react";
+import { ApiError, applicationTime, createBooking } from "../../lib/api";
+import { bookingInput, clinicDate } from "@familydent/contracts/applications";
 import { showFieldErrors } from "../../lib/form-feedback";
+import { ApplicationAttemptNotice, useApplicationAttempt } from "../shared/application-attempt";
 
 const initialForm = {
   name: "", phone: "", service: "Первичный осмотр и 3D-диагностика", date: "",
@@ -31,18 +32,26 @@ export function BookingSection() {
   const [submitError, setSubmitError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState(initialForm);
+  const [minimumDate, setMinimumDate] = useState<string>();
+  const refreshMinimumDate = async () => {
+    const now = await applicationTime();
+    setMinimumDate(now && clinicDate(now));
+  };
+  useEffect(() => { void refreshMinimumDate(); }, []);
+  const attempt = useApplicationAttempt("booking");
   const submitting = useRef(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || attempt.blocked) return;
+    const form = e.currentTarget;
     setSubmitError("");
     const parsed = bookingInput.safeParse({
       name: formData.name, phone: formData.phone, service: formData.service || undefined,
       preferredDate: formData.date || undefined,
     });
     if (!parsed.success) {
-      showFieldErrors(e.currentTarget, parsed.error, setErrors);
+      showFieldErrors(form, parsed.error, setErrors);
       return;
     }
     setErrors({});
@@ -52,12 +61,16 @@ export function BookingSection() {
       await createBooking({
         ...parsed.data,
         preferredDate: formData.date || undefined,
-      });
+      }, attempt.retry);
       setFormData(initialForm);
       setSubmitted(true);
     } catch (error) {
-      setSubmitError("Не удалось отправить заявку. " +
-        (error instanceof ApiError ? error.message : "Попробуйте ещё раз или позвоните нам."));
+      if (error instanceof ApiError && error.code === "VISIT_DATE_IN_PAST") {
+        void refreshMinimumDate();
+        showFieldErrors(form, { issues: [{ path: ["preferredDate"], message: error.message }] }, setErrors);
+      } else
+        setSubmitError("Не удалось отправить заявку. " +
+          (error instanceof ApiError ? error.message : "Попробуйте ещё раз или позвоните нам."));
     } finally {
       submitting.current = false;
       setIsSubmitting(false);
@@ -255,6 +268,8 @@ export function BookingSection() {
                     <Input
                       type="date"
                       name="preferredDate"
+                      min={attempt.retry ? undefined : minimumDate}
+                      onFocus={refreshMinimumDate}
                       readOnly={isSubmitting}
                       value={formData.date}
                       onChange={(e) =>
@@ -265,11 +280,12 @@ export function BookingSection() {
                 </div>
 
                 <div className="pt-2">
+                  <ApplicationAttemptNotice kind="booking" status={attempt.status} onDiscard={() => setSubmitError("")} />
                   <Button
                     variant="secondary"
                     size="lg"
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || attempt.blocked}
                     className="w-full"
                     data-ui-scheme="inverse"
                   >
@@ -277,7 +293,7 @@ export function BookingSection() {
                     <span>
                       {isSubmitting
                         ? "Отправляем…"
-                        : "Записаться на удобное время"}
+                        : attempt.submitLabel ?? "Записаться на удобное время"}
                     </span>
                   </Button>
                   {submitError && (

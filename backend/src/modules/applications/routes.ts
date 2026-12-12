@@ -11,6 +11,7 @@ export function applicationRoutes(
   connection: Connection,
   models: Models,
   config: AppConfig,
+  clock?: () => Date,
 ) {
   const router = Router();
   const limit = persistentLimiter(
@@ -38,8 +39,9 @@ export function applicationRoutes(
         models,
         kind,
         data,
-        config.SESSION_SECRET,
+        config.APPLICATION_IDEMPOTENCY_SECRET ?? config.SESSION_SECRET,
         key,
+        clock,
       );
       response.status(201).json({
         ok: true,
