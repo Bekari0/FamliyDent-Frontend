@@ -19,11 +19,10 @@ RUN npm ci --workspace @familydent/backend --workspace @familydent/contracts \
     && mkdir -p backend/node_modules packages/contracts/node_modules
 
 FROM debian:bookworm-slim AS api
-# Install the current Bookworm security updates for the libraries in the runtime image.
+# Apply Bookworm security updates to the base image as well as the Node runtime libraries.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates libatomic1 libstdc++6 \
-        libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends ca-certificates libatomic1 libstdc++6 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 1000 node \
     && useradd --uid 1000 --gid node --shell /bin/bash --create-home node

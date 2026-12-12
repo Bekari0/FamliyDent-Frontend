@@ -6,6 +6,7 @@ import { HttpError, mongoCode } from "../../lib/errors.js";
 import {
   applicationAttemptStartedAt,
   applicationAttemptWindowMs,
+  isClocklessApplicationKey,
   visitDateError,
 } from "@familydent/contracts/applications";
 
@@ -16,6 +17,10 @@ export const applicationCollection = (kind: ApplicationKind) =>
 // Keep the unique key past its logical deadline so an API clock behind MongoDB
 // cannot see an empty slot while the attempt is still valid on that instance.
 const ttlGraceMs = 60 * 60_000;
+
+function expiredAttempt() {
+  return new HttpError(409, "IDEMPOTENCY_EXPIRED", "Срок безопасного повтора истёк. Уточните статус у клиники.");
+}
 
 export async function createApplicationRecord(
   connection: Connection,
@@ -29,18 +34,21 @@ export async function createApplicationRecord(
   const { requestIp: _requestIp, ...applicationData } = data;
   const bodyHash = sha256(JSON.stringify(applicationData));
   const startedAt = key === undefined ? undefined : applicationAttemptStartedAt(key);
+  const clockless = key !== undefined && isClocklessApplicationKey(key);
   const dedupeId = key ? hmac(secret, `${kind}:${key}`) : undefined;
   const deadline = startedAt === undefined ? undefined : startedAt + applicationAttemptWindowMs;
   function checkDeadline(now: Date) {
     if (deadline !== undefined && deadline <= now.getTime())
-      throw new HttpError(409, "IDEMPOTENCY_EXPIRED", "Срок безопасного повтора истёк. Уточните статус у клиники.");
+      throw expiredAttempt();
   }
   const replay = async () => {
     if (!dedupeId) return null;
     const existing = await models.idempotency_keys.findById(dedupeId).lean();
     const now = clock();
     checkDeadline(now);
-    if (!existing || (deadline === undefined && existing.expiresAt <= now)) return null;
+    if (!existing) return null;
+    if (clockless && existing.expiresAt.getTime() - ttlGraceMs <= now.getTime()) throw expiredAttempt();
+    if (deadline === undefined && existing.expiresAt <= now) return null;
     if (existing.bodyHash !== bodyHash)
       throw new HttpError(
         409,
@@ -51,7 +59,11 @@ export async function createApplicationRecord(
   };
   const previous = await replay();
   if (previous) return previous;
-  const resourceId = new Types.ObjectId();
+  // Without a timestamp the key cannot prove expiry after TTL cleanup. A stable
+  // _id keeps a late retry from inserting another application or outbox event.
+  const resourceId = clockless
+    ? new Types.ObjectId(sha256(`application:${kind}:${key}`).slice(0, 24))
+    : new Types.ObjectId();
   try {
     await connection.transaction(async (session) => {
       const now = clock();
@@ -59,7 +71,8 @@ export async function createApplicationRecord(
       if (startedAt !== undefined && startedAt > now.getTime() + 5 * 60_000)
         throw new HttpError(400, "IDEMPOTENCY_CLOCK", "Проверьте дату и время устройства перед отправкой.");
       if (dedupeId) {
-        if (deadline === undefined) {
+        const legacy = deadline === undefined && !clockless;
+        if (legacy) {
           await models.idempotency_keys
             .deleteOne({ _id: dedupeId, expiresAt: { $lte: now } })
             .session(session);
@@ -70,9 +83,7 @@ export async function createApplicationRecord(
               _id: dedupeId,
               bodyHash,
               resourceId,
-              expiresAt: new Date(deadline === undefined
-                ? now.getTime() + applicationAttemptWindowMs
-                : deadline + ttlGraceMs),
+              expiresAt: new Date((deadline ?? now.getTime() + applicationAttemptWindowMs) + (legacy ? 0 : ttlGraceMs)),
             },
           ],
           { session },
@@ -111,6 +122,8 @@ export async function createApplicationRecord(
     if (mongoCode(error) === 11000) {
       const previous = await replay();
       if (previous) return previous;
+      if (clockless && await models[applicationCollection(kind)].exists({ _id: resourceId }))
+        throw expiredAttempt();
     }
     throw error;
   }

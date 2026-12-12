@@ -207,6 +207,34 @@ test("failure to read server time leaves date validation to the booking API", as
   assert.equal(storage.size, 0);
 });
 
+for (const failure of ["offline", "missing", "invalid"]) {
+  test(`server time ${failure}: a skewed device cannot date the first key or change it on reload`, async t => {
+    const clock = t.mock.method(Date, "now", () => Date.parse("2099-01-01"));
+    const keys: string[] = [];
+    t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init: RequestInit = {}) => {
+      if (init.method === "HEAD") {
+        if (failure === "offline") throw new TypeError("clock unavailable");
+        return new Response(null, failure === "missing" ? {} : { headers: { Date: "invalid" } });
+      }
+      keys.push(new Headers(init.headers).get("Idempotency-Key") ?? "");
+      if (keys.length === 1) throw new TypeError("receipt lost");
+      return accepted();
+    });
+    const payload = { ...fixture, preferredDate: "2028-02-29" };
+    await assert.rejects(createBooking(payload), { status: 0 });
+    assert.match(keys[0], /^fd0_[a-f0-9]{32}$/);
+    assert.deepEqual(JSON.parse([...storage.values()][0]), {
+      version: 1, kind: "booking", key: keys[0], startedAt: null,
+    });
+    clock.mock.mockImplementation(() => Date.parse("1999-01-01"));
+    const reloaded: typeof import("./api") = await import(`./api.ts?clockless-${failure}`);
+    assert.equal(reloaded.applicationAttemptStatus("booking"), "retry");
+    await reloaded.createBooking(payload, true);
+    assert.deepEqual(keys, [keys[0], keys[0]]);
+    assert.equal(storage.size, 0);
+  });
+}
+
 for (const failure of ["SecurityError", "QuotaExceededError", "clear during POST", "clear after POST"]) {
   test(`${failure} keeps the original key in memory for retry`, async t => {
     if (failure === "SecurityError") {
@@ -216,21 +244,25 @@ for (const failure of ["SecurityError", "QuotaExceededError", "clear during POST
     }
     if (failure === "QuotaExceededError")
       t.mock.method(window.sessionStorage, "setItem", () => { throw new DOMException("quota", failure); });
+    let sendingStatus: string | undefined;
     const posts = mockApplications(t, index => {
       if (index === 1) {
+        sendingStatus = applicationAttemptStatus("booking");
         if (failure === "clear during POST") storage.clear();
         throw new TypeError("receipt lost");
       }
       return accepted();
     });
     await assert.rejects(createBooking(fixture), { status: 0 });
+    assert.equal(sendingStatus, failure.endsWith("Error") ? "sending-memory" : "sending");
     if (failure === "clear after POST") storage.clear();
     assert.equal(storage.size, 0);
-    assert.equal(applicationAttemptStatus("booking"), "retry");
+    assert.equal(applicationAttemptStatus("booking"), "retry-memory");
     await createBooking(fixture, true);
     assert.equal(posts.length, 2);
     assert.ok(posts[0].key);
     assert.equal(posts[0].key, posts[1].key);
+    assert.equal(applicationAttemptStatus("booking"), failure === "SecurityError" ? "memory" : "none");
   });
 }
 

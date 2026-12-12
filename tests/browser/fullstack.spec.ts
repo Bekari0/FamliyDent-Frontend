@@ -93,35 +93,58 @@ test("booking replays a lost committed receipt in the same page and after reload
   expect(authRequests).toEqual([]);
 });
 
-test("a blocked sessionStorage still allows a first booking and an in-page retry", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "sessionStorage", {
-      get() { throw new DOMException("Storage blocked", "SecurityError"); },
+for (const failure of ["blocked", "quota"]) {
+  test(`sessionStorage ${failure} allows a first booking and shows the in-tab retry limit`, async ({ page }, testInfo) => {
+    if (failure === "quota") {
+      await page.clock.setFixedTime(new Date("2099-01-01T12:00:00Z"));
+      await page.route("**/api/health/live", route => route.abort("failed"));
+    }
+    await page.addInitScript(mode => {
+      if (mode === "blocked") {
+        Object.defineProperty(window, "sessionStorage", {
+          get() { throw new DOMException("Storage blocked", "SecurityError"); },
+        });
+        return;
+      }
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+        if (this === window.sessionStorage && key === "familydent:application:booking")
+          throw new DOMException("Storage full", "QuotaExceededError");
+        setItem.call(this, key, value);
+      };
+    }, failure);
+    const keys: string[] = [];
+    const ids: string[] = [];
+    await page.route("**/api/bookings", async route => {
+      keys.push(route.request().headers()["idempotency-key"]);
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      ids.push((await response.json()).id);
+      if (ids.length === 1) await route.abort("failed");
+      else await route.fulfill({ response });
     });
+    await openPage(page, "/");
+    const form = page.locator("#booking form");
+    await form.getByLabel("Ваше имя", { exact: false }).fill(`Memory fixture ${testInfo.testId}`);
+    await form.getByLabel(/телефона/i).fill("+992000000029");
+    if (failure === "blocked") {
+      await expect(form.getByText(/Повтор возможен только до обновления/)).toBeVisible();
+      await form.getByRole("button", { name: "Отправить новую заявку" }).click();
+    } else {
+      await form.getByRole("button", { name: /Записаться/ }).click();
+    }
+    await expect(form.getByText(/Ключ заявки хранится только в памяти этой вкладки/)).toBeVisible();
+    await expect(retryButton(form)).toBeEnabled();
+    if (failure === "quota") expect((await browserStorage(page)).session).toEqual({});
+    await retryButton(form).click();
+    await expect(page.locator("#booking").getByText("Заявка успешно отправлена!")).toBeVisible();
+    if (failure === "quota") expect(keys[0]).toMatch(/^fd0_[a-f0-9]{32}$/);
+    else expect(keys[0]).toBeTruthy();
+    expect(keys).toEqual([keys[0], keys[0]]);
+    expect(ids).toEqual([ids[0], ids[0]]);
+    expect(await applicationState(page, "bookings", ids[0])).toMatchObject({ applications: 1, outbox: 1 });
   });
-  const keys: string[] = [];
-  const ids: string[] = [];
-  await page.route("**/api/bookings", async route => {
-    keys.push(route.request().headers()["idempotency-key"]);
-    const response = await route.fetch();
-    expect(response.status()).toBe(201);
-    ids.push((await response.json()).id);
-    if (ids.length === 1) await route.abort("failed");
-    else await route.fulfill({ response });
-  });
-  await openPage(page, "/");
-  const form = page.locator("#booking form");
-  await form.getByLabel("Ваше имя", { exact: false }).fill(`Memory fixture ${testInfo.testId}`);
-  await form.getByLabel(/телефона/i).fill("+992000000028");
-  await expect(form.getByText(/Повтор возможен только до обновления/)).toBeVisible();
-  await form.getByRole("button", { name: "Отправить новую заявку" }).click();
-  await retryButton(form).click();
-  await expect(page.locator("#booking").getByText("Заявка успешно отправлена!")).toBeVisible();
-  expect(keys[0]).toBeTruthy();
-  expect(keys).toEqual([keys[0], keys[0]]);
-  expect(ids).toEqual([ids[0], ids[0]]);
-  expect(await applicationState(page, "bookings", ids[0])).toMatchObject({ applications: 1, outbox: 1 });
-});
+}
 
 test("tourism replays after reload and keeps a committed attempt through a conflict", async ({ page }, testInfo) => {
   const authRequests: string[] = [];

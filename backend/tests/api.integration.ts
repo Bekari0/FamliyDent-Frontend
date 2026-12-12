@@ -550,6 +550,32 @@ describe(
       assert.equal(await models.outbox_events.countDocuments(), 2);
     });
 
+    test("clockless keys start on the API and cannot recreate an application after TTL cleanup", async () => {
+      const start = new Date();
+      let now = start;
+      const app = createApp({ config, connection, applicationClock: () => now }).app;
+      const key = `fd0_${randomBytes(16).toString("hex")}`;
+      const send = (body = booking) => request(app).post("/api/bookings")
+        .set("Origin", origin).set("Idempotency-Key", key).send(body);
+      const [first, parallel] = await Promise.all([send().expect(201), send().expect(201)]);
+      assert.equal(parallel.body.id, first.body.id);
+      const deadline = start.getTime() + applicationAttemptWindowMs;
+      now = new Date(deadline - 1);
+      assert.equal((await send().expect(201)).body.id, first.body.id);
+      assert.equal((await send({ ...booking, name: "Changed" }).expect(409)).body.code, "IDEMPOTENCY_CONFLICT");
+      now = new Date(deadline);
+      assert.equal((await send().expect(409)).body.code, "IDEMPOTENCY_EXPIRED");
+
+      const marker = await models.idempotency_keys.findOne().lean();
+      assert.equal(marker!.expiresAt.getTime(), deadline + 60 * 60_000);
+      now = marker!.expiresAt;
+      await models.idempotency_keys.deleteOne({ _id: marker!._id });
+      assert.equal((await send().expect(409)).body.code, "IDEMPOTENCY_EXPIRED");
+      assert.equal(await models.idempotency_keys.countDocuments(), 0);
+      assert.equal(await models.bookings.countDocuments(), 1);
+      assert.equal(await models.outbox_events.countDocuments(), 1);
+    });
+
     test("the API rejects future browser keys and keeps the original UUID replay window", async () => {
       let now = new Date();
       const app = createApp({ config, connection, applicationClock: () => now }).app;
