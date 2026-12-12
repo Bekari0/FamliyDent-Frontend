@@ -11,16 +11,17 @@ import {
 import { Calendar, CheckCircle2, Phone, User, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { ApiError, createBooking } from "../../lib/api";
-import { bookingInput } from "@familydent/contracts/applications";
+import { bookingInput, bookingServiceName } from "@familydent/contracts/applications";
 import { showFieldErrors } from "../../lib/form-feedback";
 import { getDoctors } from "../../lib/data/doctors";
-import type { Doctor } from "@familydent/contracts/content-types";
+import type { Doctor, Service } from "@familydent/contracts/content-types";
+import { ApplicationAttemptNotice, useApplicationAttempt } from "../shared/application-attempt";
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   preselectedDoctor?: string;
-  preselectedService?: string;
+  preselectedService?: Service;
 }
 
 export function BookingModal({
@@ -31,13 +32,14 @@ export function BookingModal({
 }: BookingModalProps) {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [doctor, setDoctor] = useState(preselectedDoctor || "");
-  const service = preselectedService;
+  const service = preselectedService && bookingServiceName(preselectedService);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const attempt = useApplicationAttempt("booking");
   const submitting = useRef(false);
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export function BookingModal({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || attempt.blocked) return;
     setSubmitError("");
     const parsed = bookingInput.safeParse({
       name, phone, doctor: doctor || undefined, service,
@@ -71,7 +73,7 @@ export function BookingModal({
       await createBooking({
         name: parsed.data.name, phone: parsed.data.phone,
         doctor: parsed.data.doctor, service: parsed.data.service,
-      });
+      }, attempt.retry);
       setSubmitted(true);
     } catch (error) {
       setSubmitError("Не удалось отправить заявку. " +
@@ -143,7 +145,12 @@ export function BookingModal({
           </Text>
 
           <form onSubmit={handleSubmit} className="grid gap-4" noValidate aria-busy={isSubmitting}>
-            {service && <Text variant="body-sm">{service}</Text>}
+            {preselectedService && <Text variant="body-sm" className="wrap-anywhere">{preselectedService.title}</Text>}
+            {preselectedService && !service && (
+              <Text variant="body-sm" role="status">
+                Заявка будет отправлена без названия услуги. Уточните его при звонке администратора.
+              </Text>
+            )}
             {errors.service && <Text variant="body-sm" role="alert">{errors.service}</Text>}
             <Field label="Ваше имя" error={errors.name} required>
               <div className="relative">
@@ -199,15 +206,16 @@ export function BookingModal({
               </Select>
             </Field>
 
+            <ApplicationAttemptNotice kind="booking" status={attempt.status} onDiscard={() => setSubmitError("")} />
             <Button
               variant="secondary"
               size="lg"
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || attempt.blocked}
               className="w-full"
               data-ui-scheme="inverse"
             >
-              {isSubmitting ? "Отправляем…" : "Записаться на консультацию"}
+              {isSubmitting ? "Отправляем…" : attempt.submitLabel ?? "Записаться на консультацию"}
             </Button>
 
             {submitError && (

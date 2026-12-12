@@ -5,6 +5,7 @@ import { tourismInput } from "@familydent/contracts/applications";
 import { ApiError, createTourismConsultation } from "../../lib/api";
 import type { Service } from "@familydent/contracts/content-types";
 import { showFieldErrors } from "../../lib/form-feedback";
+import { ApplicationAttemptNotice, useApplicationAttempt } from "../shared/application-attempt";
 
 export function ConsultationForm({
   idPrefix,
@@ -22,11 +23,12 @@ export function ConsultationForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [requestError, setRequestError] = useState("");
   const submitting = useRef(false);
+  const attempt = useApplicationAttempt("tourism_consultation");
   const fieldId = (name: string) => `${idPrefix}-${generatedId}-${name}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || attempt.blocked) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
     const parsed = tourismInput.safeParse({ ...values, service: values.service ?? "" });
@@ -40,7 +42,7 @@ export function ConsultationForm({
     submitting.current = true;
     setStatus("loading");
     try {
-      await createTourismConsultation(parsed.data);
+      await createTourismConsultation(parsed.data, attempt.retry);
       form.reset();
       setStatus("success");
     } catch (error) {
@@ -146,8 +148,10 @@ export function ConsultationForm({
           placeholder="Коротко опишите ситуацию"
         />
       </Field>
-      <Button variant="secondary" type="submit" disabled={status === "loading" || !services.length}>
-        {status === "loading" ? "Отправляем…" : "Отправить запрос"}{" "}
+      <ApplicationAttemptNotice kind="tourism_consultation" status={attempt.status} onDiscard={() => setStatus("idle")} />
+      <Button variant="secondary" type="submit"
+        disabled={status === "loading" || attempt.blocked || !services.length}>
+        {status === "loading" ? "Отправляем…" : attempt.submitLabel ?? "Отправить запрос"}{" "}
         <ArrowRight aria-hidden="true" />
       </Button>
       <Text variant="caption" className="text-center text-muted">

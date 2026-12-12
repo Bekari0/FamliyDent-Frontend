@@ -1,3 +1,4 @@
+import type { Service } from "@familydent/contracts/content-types";
 import { BookingSection } from "../components/home/booking-section";
 import { ClinicMetricsSection } from "../components/home/clinic-metrics-section";
 import { FeaturedDoctorsSection } from "../components/home/featured-doctors-section";
@@ -8,7 +9,7 @@ import { PatientReviewsSection } from "../components/home/patient-reviews-sectio
 import { TreatmentResultsSection } from "../components/home/treatment-results-section";
 
 interface HomePageProps {
-  onOpenBooking: (doctorName?: string) => void;
+  onOpenBooking: (doctorName?: string, service?: Service) => void;
 }
 
 export function HomePage({ onOpenBooking }: HomePageProps) {
@@ -19,7 +20,7 @@ export function HomePage({ onOpenBooking }: HomePageProps) {
     >
       <HomeHero onOpenBooking={() => onOpenBooking()} />
       <ClinicMetricsSection />
-      <FeaturedServicesSection onOpenBooking={() => onOpenBooking()} />
+      <FeaturedServicesSection onOpenBooking={service => onOpenBooking(undefined, service)} />
       <FeaturedDoctorsSection onOpenBooking={onOpenBooking} />
       <TreatmentResultsSection />
       <PatientReviewsSection />

@@ -1,3 +1,4 @@
+import type { Service } from "@familydent/contracts/content-types";
 import { MediaImage } from "../components/shared/media";
 import {
   Button,
@@ -21,7 +22,7 @@ import "./service-detail-page.css";
 const MotionMediaImage = motion.create(MediaImage);
 
 interface ServiceDetailPageProps {
-  onOpenBooking: (serviceName: string) => void;
+  onOpenBooking: (service: Service) => void;
 }
 
 export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
@@ -119,7 +120,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
               <Clock className="w-4" aria-hidden="true" />
               Длительность · {service.duration}
             </span>
-            <Button size="lg" onClick={() => onOpenBooking(service.title)}>
+            <Button size="lg" onClick={() => onOpenBooking(service)}>
               Записаться <ArrowRight aria-hidden="true" />
             </Button>
           </div>
@@ -161,7 +162,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
               Составим индивидуальный план лечения
             </RevealHeading>
           </div>
-          <Button size="lg" onClick={() => onOpenBooking(service.title)}>
+          <Button size="lg" onClick={() => onOpenBooking(service)}>
             <Calendar aria-hidden="true" />
             Записаться
           </Button>

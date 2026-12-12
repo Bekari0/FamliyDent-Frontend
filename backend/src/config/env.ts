@@ -27,6 +27,7 @@ const settings = z.object({
     .default("http://localhost:3000,http://127.0.0.1:3000"),
   TRUST_PROXY: z.string().default(""),
   SESSION_SECRET: z.string().min(32),
+  APPLICATION_IDEMPOTENCY_SECRET: z.string().min(32).optional(),
   SESSION_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
   SESSION_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   LOG_LEVEL: z
@@ -93,10 +94,12 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   if (
     value.NODE_ENV === "production" &&
     (origins.some((origin) => !origin.startsWith("https://")) ||
-      /^(change|example|development)/i.test(value.SESSION_SECRET))
+      [value.SESSION_SECRET, value.APPLICATION_IDEMPOTENCY_SECRET].some(
+        secret => secret && /^(change|example|development)/i.test(secret),
+      ))
   ) {
     throw new ConfigurationError(
-      "Production requires HTTPS origins and a unique SESSION_SECRET",
+      "Production requires HTTPS origins and non-example server secrets",
     );
   }
   if (value.NODE_ENV === "production") {

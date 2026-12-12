@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID, randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -31,6 +32,7 @@ import { hashPassword } from "../src/modules/auth/password.js";
 import { sha256 } from "../src/lib/crypto.js";
 import { applyMediaPlan, prepareMediaPlan, rollbackMediaPlan } from "../scripts/lib/media-migration.js";
 import { servicesData } from "../scripts/seeds/services.js";
+import { applicationAttemptWindowMs } from "@familydent/contracts/applications";
 
 const origin = "http://localhost:3000";
 const booking = {
@@ -38,6 +40,8 @@ const booking = {
   phone: "+992 000 000000",
   service: "Consultation",
 };
+const tourism = { ...booking, email: "patient@example.org", country: "TJ", telegram: "@example" };
+const browserKey = (now: Date) => `fd1_${now.getTime()}_${randomBytes(16).toString("hex")}`;
 let mongo: MongoMemoryReplSet,
   connection: Connection,
   config: AppConfig,
@@ -57,6 +61,7 @@ describe(
     before(async () => {
       mongo = await MongoMemoryReplSet.create({
         binary: { version: "8.0.17" },
+        instanceOpts: [{ args: ["--setParameter", "ttlMonitorSleepSecs=1"] }],
         replSet: { count: 1, storageEngine: "wiredTiger" },
       });
       config = readConfig({
@@ -464,24 +469,121 @@ describe(
       assert.equal(record!.source, "website");
     });
 
+    for (const [collection, path, payload, eventKind] of [
+      ["bookings", "/api/bookings", booking, "booking.created"],
+      ["tourism_consultations", "/api/tourism-consultations", tourism, "tourism_consultation.created"],
+    ] as const) {
+      test(`${collection} replays a browser key concurrently and after reconnect and session secret rotation`, async () => {
+        const now = new Date();
+        const key = browserKey(now);
+        const firstConnection = await connectDatabase(config);
+        const send = (app: ReturnType<typeof createApp>["app"], body = payload) =>
+          request(app).post(path).set("Origin", origin).set("Idempotency-Key", key).send(body);
+        let id: string;
+        try {
+          const firstApp = createApp({ config, connection: firstConnection }).app;
+          const [first, parallel] = await Promise.all([send(firstApp).expect(201), send(firstApp).expect(201)]);
+          id = first.body.id;
+          assert.equal(parallel.body.id, id);
+        } finally {
+          await firstConnection.close();
+        }
+        const nextConfig = {
+          ...config,
+          APPLICATION_IDEMPOTENCY_SECRET: config.SESSION_SECRET,
+          SESSION_SECRET: randomBytes(32).toString("hex"),
+        };
+        const restarted = await connectDatabase(nextConfig);
+        try {
+          const secondApp = createApp({ config: nextConfig, connection: restarted }).app;
+          const receipt = await send(secondApp).expect(201);
+          assert.equal(receipt.body.id, id);
+          const conflict = await send(secondApp, { ...payload, name: "Changed fixture" }).expect(409);
+          assert.equal(conflict.body.code, "IDEMPOTENCY_CONFLICT");
+          assert.equal(await models[collection].countDocuments(), 1);
+          assert.equal(await models.idempotency_keys.countDocuments(), 1);
+          assert.equal(await models.outbox_events.countDocuments(), 1);
+          const event = await models.outbox_events.findOne().lean();
+          assert.equal(event!.kind, eventKind);
+          assert.equal(String(event!.resourceId), id);
+          // A legacy writer can only use SESSION_SECRET. Restore its original
+          // effective key before routing active attempts back to it.
+          const rollback = createApp({ config, connection }).app;
+          assert.equal((await send(rollback).expect(201)).body.id, id);
+          assert.equal(await models[collection].countDocuments(), 1);
+          assert.equal(await models.outbox_events.countDocuments(), 1);
+        } finally {
+          await restarted.close();
+        }
+      });
+    }
+
+    test("browser expiry precedes TTL cleanup and survives a lagging API clock", async () => {
+      const start = new Date();
+      let now = start;
+      const app = createApp({ config, connection, applicationClock: () => now }).app;
+      const key = browserKey(start);
+      const send = (attempt: string) => request(app).post("/api/bookings")
+        .set("Origin", origin).set("Idempotency-Key", attempt).send(booking);
+      const first = await send(key).expect(201);
+      const deadline = start.getTime() + applicationAttemptWindowMs;
+      const marker = await models.idempotency_keys.findOne().lean();
+      assert.equal(marker!.expiresAt.getTime(), deadline + 60 * 60_000);
+      now = new Date(deadline);
+      assert.equal((await send(key).expect(409)).body.code, "IDEMPOTENCY_EXPIRED");
+      now = new Date(deadline - 500);
+      assert.equal((await send(key).expect(201)).body.id, first.body.id);
+
+      // Advance the physical TTL in this isolated collection and wait for MongoDB
+      // to remove the marker. At that point even a slow API is past the deadline.
+      now = new Date(marker!.expiresAt.getTime() - 500);
+      await models.idempotency_keys.updateOne({ _id: marker!._id }, { $set: { expiresAt: new Date(0) } });
+      const stopAt = Date.now() + 10_000;
+      while (await models.idempotency_keys.exists({ _id: marker!._id }) && Date.now() < stopAt)
+        await delay(100);
+      assert.equal(await models.idempotency_keys.countDocuments(), 0);
+      assert.equal((await send(key).expect(409)).body.code, "IDEMPOTENCY_EXPIRED");
+      assert.equal(await models.bookings.countDocuments(), 1);
+      assert.equal(await models.outbox_events.countDocuments(), 1);
+      await send(browserKey(now)).expect(201);
+      assert.equal(await models.bookings.countDocuments(), 2);
+      assert.equal(await models.outbox_events.countDocuments(), 2);
+    });
+
+    test("the API rejects future browser keys and keeps the original UUID replay window", async () => {
+      let now = new Date();
+      const app = createApp({ config, connection, applicationClock: () => now }).app;
+      const send = (key: string) => request(app).post("/api/bookings")
+        .set("Origin", origin).set("Idempotency-Key", key).send(booking);
+      const future = browserKey(new Date(now.getTime() + 5 * 60_000 + 1));
+      assert.equal((await send(future).expect(400)).body.code, "IDEMPOTENCY_CLOCK");
+      assert.equal(await models.idempotency_keys.countDocuments(), 0);
+      const key = randomUUID();
+      const first = await send(key).expect(201);
+      assert.equal((await send(key).expect(201)).body.id, first.body.id);
+      now = new Date(now.getTime() + applicationAttemptWindowMs);
+      assert.notEqual((await send(key).expect(201)).body.id, first.body.id);
+    });
+
     test("transaction rollback prevents an application without a delivery event", async () => {
       await connection.db!.command({
         collMod: "outbox_events",
         validator: { $jsonSchema: { required: ["force_failure"] } },
       });
       try {
-        await assert.rejects(
-          createApplicationRecord(
-            connection,
-            models,
-            "booking",
-            booking,
-            config.SESSION_SECRET,
-            randomUUID(),
-          ),
-        );
+        for (const [kind, data, key] of [
+          ["booking", booking, randomUUID()],
+          ["booking", booking, browserKey(new Date())],
+          ["tourism_consultation", tourism, browserKey(new Date())],
+        ] as const) {
+          await assert.rejects(createApplicationRecord(
+            connection, models, kind, data, config.SESSION_SECRET, key,
+          ));
+        }
         assert.equal(await models.bookings.countDocuments(), 0);
+        assert.equal(await models.tourism_consultations.countDocuments(), 0);
         assert.equal(await models.idempotency_keys.countDocuments(), 0);
+        assert.equal(await models.outbox_events.countDocuments(), 0);
       } finally {
         const definition = collectionDefinitions().find(
           (value) => value.name === "outbox_events",
@@ -524,7 +626,7 @@ describe(
     });
 
     test("booking preserves the preferred calendar day in UTC and accepts omitted selections", async () => {
-      const app = createApp({ config, connection }).app;
+      const app = createApp({ config, connection, applicationClock: () => new Date("2028-02-28T19:00:00Z") }).app;
       const payload = { name: "  Fixture patient ", phone: "+992 (00) 000-00-00", preferredDate: "2028-02-29" };
       await request(app).post("/api/bookings").set("Origin", origin).send(payload).expect(201);
       const record = await models.bookings.findOne().lean();
@@ -533,6 +635,35 @@ describe(
       assert.equal(record!.doctor, undefined);
       assert.equal(record!.service, undefined);
       assert.equal(record!.requestIp, undefined);
+    });
+
+    test("Dushanbe midnight rejects a new visit date but preserves an exact replay", async () => {
+      let now = new Date("2096-02-29T18:59:59.999Z");
+      const app = createApp({ config, connection, applicationClock: () => now }).app;
+      const key = browserKey(now);
+      const requestLostBeforeWrite = browserKey(now);
+      const send = (preferredDate?: string, attempt?: string, name = booking.name) => {
+        const submission = request(app).post("/api/bookings").set("Origin", origin);
+        if (attempt) submission.set("Idempotency-Key", attempt);
+        return submission.send({ ...booking, name, preferredDate });
+      };
+      const today = "2096-02-29";
+      const past = await send("2096-02-28", key).expect(400);
+      assert.equal(past.body.code, "VISIT_DATE_IN_PAST");
+      assert.equal(await models.bookings.countDocuments(), 0);
+      assert.equal(await models.idempotency_keys.countDocuments(), 0);
+      assert.equal(await models.outbox_events.countDocuments(), 0);
+      const accepted = await send(today, key).expect(201);
+      now = new Date("2096-02-29T19:00:00.000Z");
+      assert.equal((await send(today, key).expect(201)).body.id, accepted.body.id);
+      assert.equal((await send(today, key, "Changed").expect(409)).body.code, "IDEMPOTENCY_CONFLICT");
+      await send(today, requestLostBeforeWrite).expect(400);
+      await send(today).expect(400);
+      assert.equal(await models.bookings.countDocuments(), 1);
+      assert.equal(await models.outbox_events.countDocuments(), 1);
+      await send("2096-03-01").expect(201);
+      await send("2096-03-02").expect(201);
+      await send().expect(201);
     });
 
     test("tourism requests use the same atomic delivery pipeline", async () => {
@@ -626,6 +757,35 @@ describe(
       assert.equal(job.status, "dead");
       assert.equal(job.attempts, 2);
       assert.equal(job.lockToken, undefined);
+    });
+
+    test("a lost bot ACK retries the same event with the persisted service and doctor", async () => {
+      const service = servicesData[1].title;
+      const doctor = "Fixture doctor";
+      const app = createApp({ config, connection }).app;
+      const receipt = await request(app).post("/api/bookings").set("Origin", origin)
+        .send({ ...booking, service, doctor }).expect(201);
+      const saved = await models.bookings.findById(receipt.body.id).lean();
+      assert.equal(saved!.service, service);
+      assert.equal(saved!.doctor, doctor);
+      const delivered: string[] = [];
+      const bot: typeof fetch = async (_url, init) => {
+        const body = String(init!.body);
+        const event = JSON.parse(body);
+        assert.equal(event.data.service, service);
+        assert.equal(event.data.doctor, doctor);
+        assert.equal(event.data.id, receipt.body.id);
+        assert.equal(new Headers(init!.headers).get("Idempotency-Key"), event.eventId);
+        delivered.push(body);
+        if (delivered.length === 1) throw new TypeError("receipt lost after bot accepted the event");
+        return Response.json({ accepted: true });
+      };
+      await deliverNext(models, botConfig(), bot);
+      await models.outbox_events.updateOne({}, { $set: { nextAttemptAt: new Date(0) } });
+      await deliverNext(models, botConfig(), bot);
+      assert.equal(delivered.length, 2);
+      assert.equal(delivered[0], delivered[1]);
+      assert.equal(await models.outbox_events.countDocuments({ status: "sent" }), 1);
     });
 
     test("an exhausted expired bot lease is atomically marked dead without another send", async () => {

@@ -25,10 +25,12 @@ export function createApp({
   config,
   connection,
   logger = createLogger(config.LOG_LEVEL),
+  applicationClock,
 }: {
   config: AppConfig;
   connection: Connection;
   logger?: Logger;
+  applicationClock?: () => Date;
 }) {
   const app = express();
   const models = createModels(connection);
@@ -105,6 +107,7 @@ export function createApp({
       credentials: true,
       methods: ["GET", "POST", "PATCH", "OPTIONS"],
       allowedHeaders: ["Content-Type", "X-CSRF-Token", "Idempotency-Key"],
+      exposedHeaders: ["Date"],
       maxAge: 600,
     }),
   );
@@ -113,7 +116,7 @@ export function createApp({
     next();
   });
   app.get("/api/health/live", (_request, response) =>
-    response.json({ ok: true }),
+    response.set("Cache-Control", "no-store").json({ ok: true }),
   );
   const databaseReady = readinessProbe(() => connection.db!.command({ ping: 1 }, { timeoutMS: 1500 }));
   app.get(["/api/health", "/api/health/ready"], async (_request, response) => {
@@ -169,7 +172,7 @@ export function createApp({
   });
   const operatorCookies = cookieParser();
   app.use("/api/auth", operatorCookies, auth.optional, auth.csrf, authRoutes(models, config, auth));
-  app.use("/api", applicationRoutes(connection, models, config));
+  app.use("/api", applicationRoutes(connection, models, config, applicationClock));
   app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth));
   app.use("/api", (_request, _response) => {
     throw new HttpError(404, "NOT_FOUND", "API endpoint не найден");
