@@ -1,5 +1,6 @@
 import {
   applicationAttemptStartedAt,
+  isClocklessApplicationKey,
   visitDateError,
   type BookingRequest,
   type TourismRequest,
@@ -105,8 +106,8 @@ export async function loadContent<K extends ContentType>(type: K): Promise<Publi
 }
 
 export type ApplicationKind = "booking" | "tourism_consultation";
-type ApplicationAttempt = { version: 1; kind: ApplicationKind; key: string; startedAt: number };
-type AttemptStatus = "none" | "sending" | "retry" | "expired" | "unavailable" | "memory";
+type ApplicationAttempt = { version: 1; kind: ApplicationKind; key: string; startedAt: number | null };
+type AttemptStatus = "none" | "sending" | "retry" | "expired" | "unavailable" | "memory" | "sending-memory" | "retry-memory";
 type PendingAttempt = { metadata: ApplicationAttempt; identity?: string; expired?: boolean };
 const paths = { booking: "/api/bookings", tourism_consultation: "/api/tourism-consultations" };
 const applicationStorageKey = (kind: ApplicationKind) => `familydent:application:${kind}`;
@@ -128,9 +129,7 @@ function notifyAttemptChanged() {
   for (const listener of attemptListeners) listener();
 }
 
-function readAttempt(kind: ApplicationKind): PendingAttempt | "unavailable" | "memory" | null {
-  const known = attempts.get(kind);
-  if (known !== undefined) return known;
+function readStoredAttempt(kind: ApplicationKind): ApplicationAttempt | "unavailable" | "memory" | null {
   let raw: string | null;
   try {
     raw = window.sessionStorage.getItem(applicationStorageKey(kind));
@@ -141,15 +140,23 @@ function readAttempt(kind: ApplicationKind): PendingAttempt | "unavailable" | "m
   try {
     const metadata: Partial<ApplicationAttempt> = JSON.parse(raw);
     if (metadata?.version === 1 && metadata.kind === kind && typeof metadata.key === "string" &&
-        typeof metadata.startedAt === "number" && applicationAttemptStartedAt(metadata.key) === metadata.startedAt) {
-      const pending: PendingAttempt = {
-        metadata: { version: 1, kind, key: metadata.key, startedAt: metadata.startedAt },
-      };
-      attempts.set(kind, pending);
-      return pending;
+        metadata.startedAt !== undefined && (metadata.startedAt === null
+          ? isClocklessApplicationKey(metadata.key)
+          : applicationAttemptStartedAt(metadata.key) === metadata.startedAt)) {
+      return { version: 1, kind, key: metadata.key, startedAt: metadata.startedAt };
     }
   } catch { /* An unreadable marker needs an explicit reset. */ }
   return "unavailable";
+}
+
+function readAttempt(kind: ApplicationKind): PendingAttempt | "unavailable" | "memory" | null {
+  const known = attempts.get(kind);
+  if (known !== undefined) return known;
+  const metadata = readStoredAttempt(kind);
+  if (!metadata || typeof metadata === "string") return metadata;
+  const pending = { metadata };
+  attempts.set(kind, pending);
+  return pending;
 }
 
 function saveAttempt(kind: ApplicationKind, pending: PendingAttempt | null) {
@@ -165,11 +172,17 @@ function saveAttempt(kind: ApplicationKind, pending: PendingAttempt | null) {
 }
 
 export function applicationAttemptStatus(kind: ApplicationKind): AttemptStatus {
-  if (activeSubmissions.has(kind)) return "sending";
+  const sending = activeSubmissions.has(kind);
   const pending = readAttempt(kind);
-  if (typeof pending === "string") return pending;
-  if (!pending) return "none";
-  return pending.expired ? "expired" : "retry";
+  if (!pending || typeof pending === "string") {
+    if (sending) return pending === "memory" ? "sending-memory" : "sending";
+    return pending ?? "none";
+  }
+  if (pending.expired) return "expired";
+  const stored = readStoredAttempt(kind);
+  const persisted = stored && typeof stored !== "string" && stored.key === pending.metadata.key;
+  if (sending) return persisted ? "sending" : "sending-memory";
+  return persisted ? "retry" : "retry-memory";
 }
 
 export function discardApplicationAttempt(kind: ApplicationKind) {
@@ -186,7 +199,7 @@ export async function applicationTime(): Promise<Date | undefined> {
       signal: AbortSignal.timeout(2000),
     });
     const date = Date.parse(response.headers.get("Date") ?? "");
-    if (response.ok && Number.isFinite(date)) return new Date(date);
+    if (response.ok && /^\d{13}$/.test(String(date))) return new Date(date);
   } catch { /* The API still validates visit dates and key deadlines. */ }
 }
 
@@ -235,12 +248,13 @@ async function sendApplication(kind: ApplicationKind, body: string, retry: boole
       const error = visitDateError(new Date(preferredDate), now);
       if (error) throw new ApiError(error, 400, "VISIT_DATE_IN_PAST");
     }
-    const startedAt = now?.getTime() ?? Date.now();
+    const startedAt = now?.getTime() ?? null;
     const random = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
-    const timestamp = String(startedAt).padStart(13, "0");
-    pending = { metadata: { version: 1, kind, startedAt, key: `fd1_${timestamp}_${random}` }, identity };
+    const key = startedAt === null ? `fd0_${random}` : `fd1_${startedAt}_${random}`;
+    pending = { metadata: { version: 1, kind, startedAt, key }, identity };
   }
   saveAttempt(kind, pending);
+  notifyAttemptChanged();
   try {
     await request(paths[kind], {
       method: "POST",

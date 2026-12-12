@@ -68,3 +68,8 @@ export function applicationAttemptStartedAt(key: string): number | undefined {
   const match = /^fd1_(\d{13})_[a-f0-9]{32}$/.exec(key);
   return match ? Number(match[1]) : undefined;
 }
+
+// Only this reserved format uses the first server write as the browser attempt's start.
+export function isClocklessApplicationKey(key: string): boolean {
+  return /^fd0_[a-f0-9]{32}$/.test(key);
+}
