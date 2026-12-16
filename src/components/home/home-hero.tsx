@@ -62,7 +62,7 @@ export function HomeHero({ onOpenBooking }: HomeHeroProps) {
         className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-[0.12em] px-4 text-center select-none"
       >
         <span className="type-wordmark block text-on-dark/10 uppercase whitespace-nowrap">
-          FAMILY DENT<span className="hidden sm:inline"> • ДУШАНБЕ</span>
+          FamilyDent<span className="hidden sm:inline"> • ДУШАНБЕ</span>
         </span>
       </div>
     </section>

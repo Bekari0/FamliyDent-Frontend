@@ -110,7 +110,7 @@ test("tablet hero uses the available width and regular sections share a compact 
 test("home hero and doctor cards use the intended column counts at layout breakpoints", async ({ page }) => {
   await openPage(page, "/");
   const hero = page.getByRole("region", { name: /Современная стоматология/ });
-  const doctors = page.getByRole("region", { name: "Врачи Family Dent" }).getByRole("article");
+  const doctors = page.getByRole("region", { name: "Врачи FamilyDent" }).getByRole("article");
 
   for (const [width, heroColumns, doctorColumns] of [
     [390, 1, 1],

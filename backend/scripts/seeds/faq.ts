@@ -1,7 +1,7 @@
 import type { FaqItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
-/* Mock data for Family Dent FAQ */
+/* Mock data for FamilyDent FAQ */
 const faqData: FaqItem[] = [
   {
     id: "faq-1",
@@ -16,7 +16,7 @@ const faqData: FaqItem[] = [
   {
     id: "faq-3",
     question: "Предоставляется ли гарантия на лечение?",
-    answer: "Да, клиника Family Dent предоставляет официальную гарантию на все виды пломб, протезов и имплантов при соблюдении правил гигиены и регулярных плановых осмотрах."
+    answer: "Да, клиника FamilyDent предоставляет официальную гарантию на все виды пломб, протезов и имплантов при соблюдении правил гигиены и регулярных плановых осмотрах."
   },
   {
     id: "faq-4",

@@ -11,7 +11,7 @@ const clinicSpacesData: ClinicSpace[] = branchPhotos.flatMap(({ branch, count, p
     id: `space-${prefix}-${index + 1}`,
     slug: `${prefix}-${index + 1}`,
     title: branch,
-    description: `Интерьер филиала Family Dent «${branch}».`,
+    description: `Интерьер филиала FamilyDent «${branch}».`,
     image: `/images/clinic-tour/${prefix}-${index + 1}.webp`,
     order: index + 1,
   })),

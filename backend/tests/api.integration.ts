@@ -1003,10 +1003,10 @@ describe(
       try {
         await writeFile(
           path.join(directory, "index.html"),
-          "<!doctype html><title>Family Dent</title>",
+          "<!doctype html><title>FamilyDent</title>",
         );
         await mkdir(path.join(directory, "doctors"));
-        await writeFile(path.join(directory, "doctors/index.html"), "<title>Врачи Family Dent</title>");
+        await writeFile(path.join(directory, "doctors/index.html"), "<title>Врачи FamilyDent</title>");
         await writeFile(path.join(directory, "services-detail.html"), "<title>Услуги</title>");
         await writeFile(path.join(directory, "404.html"), "<title>Страница не найдена</title>");
         const app = createApp({
@@ -1014,7 +1014,7 @@ describe(
           connection,
         }).app;
         await request(app).get("/").expect(200);
-        await request(app).get("/doctors").expect(200).expect(/Врачи Family Dent/);
+        await request(app).get("/doctors").expect(200).expect(/Врачи FamilyDent/);
         await request(app).get("/services/therapy").expect(200).expect(/Услуги/);
         await request(app).get("/people").expect(301).expect("Location", "/doctors");
         await request(app).get("/doctors/example").expect(404).expect("X-Robots-Tag", "noindex, follow");

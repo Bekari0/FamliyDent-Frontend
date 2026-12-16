@@ -117,7 +117,7 @@ export function CentralLogo({
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[240%] sm:w-[280%] desktop:w-[320%] h-[240%] sm:h-[280%] desktop:h-[320%] pointer-events-none z-0"
       />
 
-      {/* Central Animated 3D Family Dent Logo (z-10) */}
+      {/* Central Animated 3D FamilyDent Logo (z-10) */}
       <motion.div
         className="relative flex items-center justify-center will-change-transform w-full h-full z-10"
         style={{

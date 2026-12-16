@@ -45,7 +45,7 @@ export function ServiceTile({
         <MediaImage
           className="absolute inset-0 size-full object-cover transition-transform duration-(--dur-long) ease-(--ease-out) group-hover:scale-103 motion-reduce:group-hover:scale-100"
           src={service.image}
-          alt={`${service.title} в клинике Family Dent`}
+          alt={`${service.title} в клинике FamilyDent`}
           loading="lazy"
           decoding="async"
           width="640"
@@ -87,7 +87,7 @@ export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
         <MotionMediaImage
           className="absolute inset-0 size-full object-cover contrast-103 object-[50%_48%] saturate-86 motion-reduce:[transform:none]! motion-reduce:opacity-100!"
           src="/images/services/DSC08274.webp"
-          alt="Цифровая диагностика в клинике Family Dent"
+          alt="Цифровая диагностика в клинике FamilyDent"
           loading="eager"
           fetchPriority="high"
           width="1440"
@@ -104,7 +104,7 @@ export function ServicesPage({ onOpenBooking }: ServicesPageProps) {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
           <Text variant="overline" className="uppercase text-brand-text">
-            Услуги Family Dent
+            Услуги FamilyDent
           </Text>
           <Heading level={1} id="services-hero-title" className="max-w-[17ch]">
             Все направления стоматологии

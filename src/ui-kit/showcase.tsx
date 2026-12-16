@@ -63,7 +63,7 @@ export default function UiKitShowcase() {
   return (
     <Container as="section" className="ui-showcase">
       <Text variant="overline" tone="brand">
-        Family Dent · UI-kit
+        FamilyDent · UI-kit
       </Text>
       <Heading level={1}>Дизайн-система</Heading>
       <Text variant="body-lg" tone="secondary">

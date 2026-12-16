@@ -10,7 +10,7 @@ export function ContactsPage() {
     >
       <EditorialPageHero
         badge="Связь с нами"
-        title="Контакты клиники Family Dent"
+        title="Контакты клиники FamilyDent"
         description="Мы находимся в самом центре Душанбе. Запишитесь на прием удобным для вас способом."
       />
 

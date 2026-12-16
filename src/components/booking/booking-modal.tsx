@@ -119,7 +119,7 @@ export function BookingModal({
             Заявка принята!
           </Heading>
           <Text variant="body-sm" className="text-muted mb-6">
-            Администратор клиники Family Dent свяжется с вами в течение 15 минут
+            Администратор клиники FamilyDent свяжется с вами в течение 15 минут
             для подтверждения времени записи.
           </Text>
           <Button variant="secondary" size="sm" className="px-6 hover:bg-accent hover:text-accent-ink" onClick={handleClose} autoFocus>

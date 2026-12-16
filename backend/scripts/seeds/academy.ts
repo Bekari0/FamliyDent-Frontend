@@ -1,7 +1,7 @@
 import type { AcademyProgram } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
-/* Mock data for Family Dent Academy directions */
+/* Mock data for FamilyDent Academy directions */
 const academyProgramsData: AcademyProgram[] = [
   {
     id: "ap-phantoms",

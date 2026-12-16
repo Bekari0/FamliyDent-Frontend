@@ -1,7 +1,7 @@
 import type { BlogPost } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
-/* Mock data for Family Dent blog posts */
+/* Mock data for FamilyDent blog posts */
 const blogPostsData: BlogPost[] = [
   {
     id: "blog-1",

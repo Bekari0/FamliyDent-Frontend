@@ -161,7 +161,7 @@ export function ConsultationForm({
       </Text>
       <div className="type-body-sm min-h-[2.4rem] text-error-ink" role="status" aria-live="polite">
         {status === "success" && (
-          <>Запрос принят. Координатор Family Dent свяжется с вами.</>
+          <>Запрос принят. Координатор FamilyDent свяжется с вами.</>
         )}
         {status === "request-failed" && (
           <>
