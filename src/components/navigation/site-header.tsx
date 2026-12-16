@@ -73,7 +73,7 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
             setMenuOpen(false);
           }}
           className="group flex min-w-0 items-center rounded-lg p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus xl:shrink-0"
-          aria-label="Family Dent Главная"
+          aria-label="FamilyDent Главная"
         >
           <SiteWordmark />
         </Link>
@@ -113,7 +113,7 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
                 : "text-on-dark/70 hover:text-on-dark"
             }`}
           >
-            Люди Family Dent
+            Люди FamilyDent
           </Link>
 
           <Link
@@ -212,7 +212,7 @@ export function SiteHeader({ onOpenBooking }: SiteHeaderProps) {
               onClick={() => setMenuOpen(false)}
               className="type-heading-5 text-paper hover:text-brand-text py-1"
             >
-              Люди Family Dent
+              Люди FamilyDent
             </Link>
 
             <Link

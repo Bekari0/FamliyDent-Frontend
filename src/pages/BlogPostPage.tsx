@@ -28,8 +28,8 @@ export function BlogPostPage() {
         data-ui-scheme="default"
       >
         {!offline && <PageHead page={{
-          title: "Статья не найдена — Family Dent",
-          description: "Вернитесь к статьям блога Family Dent.",
+          title: "Статья не найдена — FamilyDent",
+          description: "Вернитесь к статьям блога FamilyDent.",
           noindex: true,
         }} />}
         <RevealHeading level={1} className="mb-4">

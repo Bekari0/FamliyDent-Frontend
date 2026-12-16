@@ -114,7 +114,7 @@ export function PatientReviewsSection() {
                 target="_blank"
                 rel="noreferrer"
                 className="type-caption flex min-h-11 items-center gap-2 rounded-sm px-1 text-ink transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                aria-label={`Отзывы Family Dent на ${platform.name}`}
+                aria-label={`Отзывы FamilyDent на ${platform.name}`}
               >
                 <MediaImage
                   src={platform.icon}
@@ -143,7 +143,7 @@ export function PatientReviewsSection() {
             className="mt-7 max-w-sm text-pretty text-muted"
           >
             Реальные истории пациентов о лечении, внимании врачей и атмосфере
-            Family Dent. Выберите площадку, чтобы посмотреть оригиналы отзывов.
+            FamilyDent. Выберите площадку, чтобы посмотреть оригиналы отзывов.
           </Text>
 
           <Link

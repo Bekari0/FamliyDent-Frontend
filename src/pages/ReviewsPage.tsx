@@ -144,7 +144,7 @@ export function ReviewsPage() {
     >
       <EditorialPageHero
         badge="Мнения пациентов"
-        title="Отзывы о Family Dent"
+        title="Отзывы о FamilyDent"
         description="Видеоистории и отзывы с карт — с прямыми ссылками на оригинальные публикации."
       />
 

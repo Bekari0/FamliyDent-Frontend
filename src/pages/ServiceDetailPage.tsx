@@ -46,8 +46,8 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
     return (
       <div className="grid min-h-[70svh] place-items-center bg-paper p-(--page-gutter) text-ink">
         {state === "ready" && <PageHead page={{
-          title: "Услуга не найдена — Family Dent",
-          description: "Вернитесь в каталог услуг Family Dent.",
+          title: "Услуга не найдена — FamilyDent",
+          description: "Вернитесь в каталог услуг FamilyDent.",
           noindex: true,
         }} />}
         <div className="max-w-176 text-center">
@@ -82,7 +82,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
         <MotionMediaImage
           className="absolute inset-0 size-full object-cover contrast-103 saturate-88 motion-reduce:[transform:none]! motion-reduce:opacity-100!"
           src={service.image}
-          alt={`${service.title} в клинике Family Dent`}
+          alt={`${service.title} в клинике FamilyDent`}
           loading="eager"
           fetchPriority="high"
           width="1440"

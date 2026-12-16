@@ -92,7 +92,7 @@ export function SiteFooter() {
           <div className="relative grid min-h-72 place-items-center overflow-hidden bg-paper-2 tablet:col-start-1 tablet:row-start-1 tablet:min-h-136" data-ui-scheme="default">
             {externalContentAllowed ? (
               <iframe
-                title="Яндекс Карта с двумя филиалами Family Dent в Душанбе"
+                title="Яндекс Карта с двумя филиалами FamilyDent в Душанбе"
                 src="https://yandex.ru/map-widget/v1/?ll=68.782757%2C38.556142&z=13.6&l=map&pt=68.760889%2C38.548925%2Cpm2gnl~68.804625%2C38.563358%2Cpm2gnl"
                 width="640"
                 height="360"
@@ -125,7 +125,7 @@ export function SiteFooter() {
           <div className="flex flex-col gap-3 tablet:col-span-2 desktop:col-span-1">
             <Link
               to="/"
-              aria-label="Family Dent — главная"
+              aria-label="FamilyDent — главная"
               className="inline-block group focus:outline-none"
             >
               <SiteWordmark />
@@ -213,7 +213,7 @@ export function SiteFooter() {
         {/* Copyright and Legal row */}
         <div className="type-caption pt-6 border-t border-rule/20 flex flex-col desktop:flex-row items-center justify-between gap-4 text-paper/60">
           <span>
-            © {new Date().getFullYear()} Family Dent. Все права защищены.
+            © {new Date().getFullYear()} FamilyDent. Все права защищены.
           </span>
           <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-center">
             <Link to="/privacy" className="transition-colors hover:text-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">

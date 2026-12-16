@@ -14,13 +14,13 @@ export const reviewSourceLinks = {
 export const googleReviewSources = [
   {
     id: "google-family-dent",
-    name: "Family Dent",
+    name: "FamilyDent",
     branch: "улица Айни, 45",
     href: reviewSourceLinks.googleFamilyDent,
   },
   {
     id: "google-family-dent-2",
-    name: "Family Dent 2",
+    name: "FamilyDent 2",
     branch: "второй филиал",
     href: reviewSourceLinks.googleFamilyDent2,
   },
@@ -28,21 +28,21 @@ export const googleReviewSources = [
 
 const yandexReviewsUrl = reviewSourceLinks.yandex;
 
-// Public reviews verified against the Family Dent listing on Yandex Maps.
+// Public reviews verified against the FamilyDent listing on Yandex Maps.
 const patientReviewsData: PatientReview[] = [
   {
     id: "instagram-ddro6-bivc6",
-    authorName: "Видеоотзыв пациента Family Dent",
+    authorName: "Видеоотзыв пациента FamilyDent",
     source: "instagram",
-    text: "История пациента о лечении в Family Dent.",
+    text: "История пациента о лечении в FamilyDent.",
     videoUrl: "https://www.instagram.com/reel/DdRO6_BIVc6/embed/",
     sourceUrl: reviewSourceLinks.instagram,
   },
   {
     id: "instagram-dafepwma6x",
-    authorName: "Видеоотзыв пациента Family Dent",
+    authorName: "Видеоотзыв пациента FamilyDent",
     source: "instagram",
-    text: "История пациента о лечении в Family Dent.",
+    text: "История пациента о лечении в FamilyDent.",
     videoUrl: "https://www.instagram.com/p/DafePwMA6x_/embed/",
     sourceUrl: "https://www.instagram.com/p/DafePwMA6x_/",
   },
@@ -53,7 +53,7 @@ const patientReviewsData: PatientReview[] = [
     rating: 5,
     text: "Хочу отдельно поблагодарить сотрудника регистратуры Насиму за внимательное отношение! При записи на приём всё подробно объяснила, помогла выбрать удобное время и учла все мои пожелания.",
     publishedAt: "13 июля 2026",
-    branch: "Family Dent",
+    branch: "FamilyDent",
     sourceUrl: yandexReviewsUrl,
   },
   {
@@ -63,7 +63,7 @@ const patientReviewsData: PatientReview[] = [
     rating: 5,
     text: "Приём проводится по новейшей технологии, быстро, качественно, вовремя и по доступной цене. Я получила все необходимые процедуры и ответы на свои вопросы.",
     publishedAt: "1 июля 2024",
-    branch: "Family Dent",
+    branch: "FamilyDent",
     sourceUrl: yandexReviewsUrl,
   },
   {
@@ -73,7 +73,7 @@ const patientReviewsData: PatientReview[] = [
     rating: 5,
     text: "Дилшод Истамович, огромное вам спасибо, что вернули мне мою красивую улыбку. Никто не верит, что у меня импланты — настолько всё естественно.",
     publishedAt: "2 декабря 2023",
-    branch: "Family Dent",
+    branch: "FamilyDent",
     sourceUrl: yandexReviewsUrl,
   },
   {
@@ -83,7 +83,7 @@ const patientReviewsData: PatientReview[] = [
     rating: 5,
     text: "Была на консультации, всё понравилось. Видно, что специалисты своего дела. С удовольствием вернусь, если снова отправлюсь в Таджикистан.",
     publishedAt: "21 августа 2023",
-    branch: "Family Dent",
+    branch: "FamilyDent",
     sourceUrl: yandexReviewsUrl,
   },
   {
@@ -93,7 +93,7 @@ const patientReviewsData: PatientReview[] = [
     rating: 5,
     text: "Доктор Сакина — лучший детский стоматолог!",
     publishedAt: "17 сентября 2025",
-    branch: "Family Dent",
+    branch: "FamilyDent",
     sourceUrl: yandexReviewsUrl,
   },
   {
@@ -103,7 +103,7 @@ const patientReviewsData: PatientReview[] = [
     rating: 5,
     text: "Классный коллектив, хороший сервис.",
     publishedAt: "9 октября 2025",
-    branch: "Family Dent",
+    branch: "FamilyDent",
     sourceUrl: yandexReviewsUrl,
   },
 ];

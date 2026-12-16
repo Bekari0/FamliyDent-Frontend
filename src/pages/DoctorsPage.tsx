@@ -71,7 +71,7 @@ export function DoctorsPage({ onOpenBooking }: DoctorsPageProps) {
       <PageHead page={doctorsMetadata} doctors={doctors} />
       <EditorialPageHero
         dark
-        badge="Люди Family Dent"
+        badge="Люди FamilyDent"
         title="Врачи, которым доверяют улыбку"
         description="Познакомьтесь со специалистами клиники: опыт, образование и направления работы каждого врача собраны в подробном профиле."
       />

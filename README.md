@@ -1,4 +1,4 @@
-# Family Dent
+# FamilyDent
 
 Сайт на React/Vite и отдельный Node.js backend на Express 5, TypeScript и Mongoose.
 Корневой пакет собирает frontend. Публичные DTO, валидаторы форм и правила

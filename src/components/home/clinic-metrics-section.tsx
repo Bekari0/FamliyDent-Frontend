@@ -149,10 +149,10 @@ export function ClinicMetricsSection() {
         >
           Раскройте совершенство. <br />
           Откройте для себя стандарт{" "}
-          <span className="font-bold text-accent-soft">Family Dent</span>.
+          <span className="font-bold text-accent-soft">FamilyDent</span>.
         </RevealHeading>
         <Reveal as="p" className="type-body-sm mt-3 max-w-[540px] text-on-dark/80 drop-shadow-sm sm:mt-4">
-          В Family Dent мы верим, что ваша улыбка заслуживает экспертной
+          В FamilyDent мы верим, что ваша улыбка заслуживает экспертной
           заботы и безупречного качества. Наша команда докторов с
           международной сертификацией предлагает премиальный комфорт в
           сочетании с передовой цифровой 3D-диагностикой.

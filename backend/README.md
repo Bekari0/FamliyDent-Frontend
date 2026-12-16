@@ -1,4 +1,4 @@
-# Family Dent backend
+# FamilyDent backend
 
 Отдельное npm workspace `@familydent/backend`: Node.js + TypeScript, Express 5,
 Mongoose 9. Runtime работает из скомпилированного `dist/` без `tsx`.

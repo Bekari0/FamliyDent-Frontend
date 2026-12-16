@@ -39,7 +39,7 @@ const heroSlides = [
     eyebrow: "Столица Таджикистана",
     title: "Душанбе",
     description:
-      "Современная столица у подножия гор — отправная точка путешествия и место, где вас ждёт Family Dent.",
+      "Современная столица у подножия гор — отправная точка путешествия и место, где вас ждёт FamilyDent.",
   },
   {
     image: "/images/tourism/hero-iskanderkul.jpg",
@@ -139,7 +139,7 @@ const tourismFaq = [
   ],
   [
     "Что делать после возвращения домой?",
-    "Свяжитесь с координатором Family Dent. Мы остаёмся на связи для дистанционной консультации и контроля состояния.",
+    "Свяжитесь с координатором FamilyDent. Мы остаёмся на связи для дистанционной консультации и контроля состояния.",
   ],
   [
     "Как забронировать лечение?",
@@ -264,7 +264,7 @@ export function TourismPage() {
               Путешествие — тоже.
             </Heading>
             <Text variant="body" className="mt-5 max-w-3xl text-pretty text-paper/68 tablet:mx-auto">
-              Family Dent помогает собрать визит в Душанбе в понятный маршрут:
+              FamilyDent помогает собрать визит в Душанбе в понятный маршрут:
               от первого сообщения и подготовки снимков до очной диагностики и
               связи после приёма.
             </Text>
@@ -278,7 +278,7 @@ export function TourismPage() {
                 width="1536"
                 height="882"
                 loading="lazy"
-                alt="Клиника Family Dent в центре Душанбе"
+                alt="Клиника FamilyDent в центре Душанбе"
               />
               <figcaption className="absolute inset-x-6 bottom-6 z-1 flex flex-col gap-[0.35rem]">
                 <Text as="span" variant="overline" className="uppercase text-accent-2">Вас сопровождает</Text>
@@ -318,7 +318,7 @@ export function TourismPage() {
             >
               <CalendarCheck className="size-10 shrink-0 text-accent" aria-hidden="true" />
               <div className="flex min-w-0 flex-col gap-[0.45rem]">
-                <Text as="span" variant="overline" className="uppercase text-brand-strong">Family Dent</Text>
+                <Text as="span" variant="overline" className="uppercase text-brand-strong">FamilyDent</Text>
                 <Text as="strong" variant="body" className="max-w-88 text-balance">
                   Работаем в Душанбе
                   <br />с 2018 года
@@ -391,7 +391,7 @@ export function TourismPage() {
               </RevealHeading>
             </div>
             <Text variant="body" className="text-paper/66">
-              Диапазоны из презентации Family Dent показывают порядок цен в
+              Диапазоны из презентации FamilyDent показывают порядок цен в
               долларах США. Это не публичная оферта: точная стоимость зависит от
               диагноза, материалов и плана врача.
             </Text>
@@ -621,7 +621,7 @@ export function TourismPage() {
               Организация тура
             </Text>
             <RevealHeading level={2} id="support-title" className="mt-4 text-balance">
-              Что может организовать Family Dent
+              Что может организовать FamilyDent
             </RevealHeading>
             <Text variant="body" className="text-paper/65">
               Условия включения дополнительных услуг согласовываются
@@ -686,7 +686,7 @@ export function TourismPage() {
             width="4000"
             height="6000"
             loading="lazy"
-            alt="Зона ожидания Family Dent 2 в Душанбе"
+            alt="Зона ожидания FamilyDent 2 в Душанбе"
           />
           <Text as="strong" variant="heading-2" className="absolute bottom-8 left-8 z-1 uppercase text-paper">FamilyDent</Text>
         </div>

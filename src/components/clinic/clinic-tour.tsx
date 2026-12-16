@@ -28,7 +28,7 @@ export function ClinicTour({
             className="mb-3 inline-flex items-center gap-2 uppercase text-brand-text"
           >
             <Camera className="size-4" aria-hidden="true" />
-            Family Dent
+            FamilyDent
           </Text>
           <Heading
             level={2}
@@ -48,7 +48,7 @@ export function ClinicTour({
 
       <div
         className="grid grid-cols-2 gap-px bg-paper sm:grid-cols-3 desktop:grid-cols-4 2xl:grid-cols-5"
-        aria-label="Фотографии интерьера Family Dent"
+        aria-label="Фотографии интерьера FamilyDent"
         data-ui-scheme="default"
       >
         {spaces.map((space, index) => (
@@ -59,7 +59,7 @@ export function ClinicTour({
           >
             <MediaImage
               src={space.image}
-              alt={`Интерьер Family Dent, филиал «${space.title}», фотография ${index + 1}`}
+              alt={`Интерьер FamilyDent, филиал «${space.title}», фотография ${index + 1}`}
               width={900}
               height={600}
               loading={index < 5 ? "eager" : "lazy"}

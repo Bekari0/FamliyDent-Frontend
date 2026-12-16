@@ -2,7 +2,7 @@ import type { TeamMember } from "@familydent/contracts/content-types";
 import { getDoctors } from "./doctors.js";
 import { getContentOrFallback } from "./local.js";
 
-/* Mock data for non-doctor Family Dent staff */
+/* Mock data for non-doctor FamilyDent staff */
 const staffData: TeamMember[] = [
   // Nurses (Медсёстры)
   {
@@ -55,7 +55,7 @@ const staffData: TeamMember[] = [
     slug: "farhod-rahimov",
     name: "Фарход Рахимов",
     category: "management",
-    position: "Генеральный директор Family Dent",
+    position: "Генеральный директор FamilyDent",
     shortBio: "Развивает стандарты сервиса, технологическое оснащение и международное сотрудничество клиники.",
     image: "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=800",
     experienceYears: 15

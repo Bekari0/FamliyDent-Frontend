@@ -36,7 +36,7 @@ function ServicePreview({
       <div className="relative aspect-video overflow-hidden rounded-xl bg-paper-2 desktop:rounded-2xl desktop:shadow-md">
         <MediaImage
           src={service.image}
-          alt={`${service.title} в клинике Family Dent`}
+          alt={`${service.title} в клинике FamilyDent`}
           loading="lazy"
           decoding="async"
           width="900"

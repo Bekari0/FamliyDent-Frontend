@@ -24,7 +24,7 @@ test("clinic contacts precede the mobile map and consent still controls the embe
   const footer = page.getByRole("contentinfo");
   const address = footer.getByRole("link", { name: "Улица Айни, 45" });
   const consent = footer.getByRole("button", { name: "Разрешить и показать карту" });
-  const map = footer.getByTitle("Яндекс Карта с двумя филиалами Family Dent в Душанбе");
+  const map = footer.getByTitle("Яндекс Карта с двумя филиалами FamilyDent в Душанбе");
   await expect(map).toHaveCount(0);
   expect((await address.boundingBox())!.y).toBeLessThan((await consent.boundingBox())!.y);
   await consent.click();

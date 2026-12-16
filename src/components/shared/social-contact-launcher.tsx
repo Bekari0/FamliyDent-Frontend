@@ -64,7 +64,7 @@ export function SocialContactLauncher() {
           <motion.div
             id="social-contact-menu"
             role="menu"
-            aria-label="Связаться с Family Dent"
+            aria-label="Связаться с FamilyDent"
             initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 10, scale: 0.97 }}
