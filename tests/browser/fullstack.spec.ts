@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Page, Locator } from "@playwright/test";
-import { clinicDate } from "@familydent/contracts/applications";
+import { applicationAttemptStartedAt, clinicDate, isClocklessApplicationKey } from "@familydent/contracts/applications";
 import { servicesData } from "../../backend/scripts/seeds/services";
 import { getDoctors } from "../../backend/scripts/seeds/doctors";
 import { test, expect, openPage } from "./fixtures";
@@ -159,6 +159,7 @@ test("tourism replays after reload and keeps a committed attempt through a confl
     const response = await route.fetch();
     if (keys.length === 2) {
       expect(response.status()).toBe(409);
+      expect((await response.json()).code).toBe("IDEMPOTENCY_CONFLICT");
     } else {
       expect(response.status()).toBe(201);
       receipts.push((await response.json()).id);
@@ -179,9 +180,23 @@ test("tourism replays after reload and keeps a committed attempt through a confl
   await fill(patient.name);
   await tourism.getByRole("button", { name: /Отправить запрос/ }).click();
   await expect(tourism.getByText("Не удалось отправить запрос.", { exact: false })).toBeVisible();
-  const saved = await browserStorage(page);
-  for (const value of [...Object.values(patient), "+992000000008", "Fixture country", "therapy"])
-    expect(JSON.stringify(saved)).not.toContain(value);
+  const pendingStorage = async () => {
+    const storage = await browserStorage(page);
+    const serialized = JSON.stringify(storage);
+    for (const value of [...Object.values(patient), "+992000000008", "Fixture country", "therapy"])
+      expect(serialized).not.toContain(value);
+    const entry = "familydent:application:tourism_consultation";
+    expect(Object.keys(storage.session)).toEqual([entry]);
+    return { attempt: JSON.parse(storage.session[entry]), local: storage.local };
+  };
+  const saved = await pendingStorage();
+  expect(keys[0]).toBeTruthy();
+  expect(saved.attempt).toStrictEqual({
+    version: 1,
+    kind: "tourism_consultation",
+    key: keys[0],
+    startedAt: isClocklessApplicationKey(keys[0]) ? null : applicationAttemptStartedAt(keys[0]),
+  });
   await page.reload();
   await expect(retryButton(tourism)).toBeVisible();
   expect(keys).toHaveLength(1);
@@ -189,7 +204,7 @@ test("tourism replays after reload and keeps a committed attempt through a confl
   await fill(`${patient.name} changed`);
   await retryButton(tourism).click();
   await expect(tourism.getByText("Ключ повторного запроса уже использован для других данных", { exact: false })).toBeVisible();
-  expect(await browserStorage(page)).toEqual(saved);
+  expect(await pendingStorage()).toStrictEqual(saved);
   await fill(patient.name);
   await retryButton(tourism).click();
   await expect(tourism.getByRole("status")).toContainText("Запрос принят.");
