@@ -11,7 +11,7 @@ import {
 } from "@/ui-kit";
 import { ArrowRight, CheckCircle2, ChevronRight, Clock, Sparkles } from "lucide-react";
 import { m as motion, useReducedMotion } from "motion/react";
-import { Fragment, useEffect, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { Service } from "@familydent/contracts/content-types";
 import { usePublicContent } from "../../lib/published-content";
@@ -22,7 +22,7 @@ function ServicePreview({
   onOpenBooking,
 }: {
   service: Service;
-  onOpenBooking: () => void;
+  onOpenBooking: (service: Service) => void;
 }) {
   const reduceMotion = useReducedMotion();
 
@@ -36,7 +36,7 @@ function ServicePreview({
       <div className="relative aspect-video overflow-hidden rounded-xl bg-paper-2 desktop:rounded-2xl desktop:shadow-md">
         <MediaImage
           src={service.image}
-          alt={`${service.title} в клинике Family Dent`}
+          alt={`${service.title} в клинике FamilyDent`}
           loading="lazy"
           decoding="async"
           width="900"
@@ -67,12 +67,15 @@ function ServicePreview({
         </ul>
       )}
       <div className="flex flex-wrap gap-3 desktop:mt-auto desktop:border-t desktop:border-rule desktop:pt-4">
-        <Button className="w-full rounded-xl desktop:w-auto" onClick={onOpenBooking}>
+        <Button className="w-full rounded-xl desktop:w-auto" onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          onOpenBooking(service);
+        }}>
           <Sparkles className="hidden desktop:block" aria-hidden="true" />
           <span className="desktop:hidden">Записаться на консультацию</span>
           <span className="hidden desktop:inline">Записаться на этот приём</span>
         </Button>
-        <Link to="/services" className={buttonClass({ variant: "outline", className: "hidden rounded-xl desktop:inline-flex" })}>
+        <Link to={`/services/${service.slug}`} className={buttonClass({ variant: "outline", className: "hidden rounded-xl desktop:inline-flex" })}>
           Подробнее <ArrowRight aria-hidden="true" />
         </Link>
       </div>
@@ -80,10 +83,11 @@ function ServicePreview({
   );
 }
 
-export function FeaturedServicesSection({ onOpenBooking }: { onOpenBooking: () => void }) {
+export function FeaturedServicesSection({ onOpenBooking }: { onOpenBooking: (service: Service) => void }) {
   const { data: services = [] } = usePublicContent("services");
   const [selectedServiceId, setSelectedServiceId] = useState<string>();
   const activeServiceId = selectedServiceId ?? services[0]?.id;
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const desktop = window.matchMedia(`(min-width: ${readCssToken("--breakpoint-desktop")})`);
@@ -129,9 +133,14 @@ export function FeaturedServicesSection({ onOpenBooking }: { onOpenBooking: () =
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
-                    onPointerEnter={(event) => {
+                    onPointerMove={(event) => {
+                      if (event.pointerType !== "mouse") return;
+                      // Scrolling can move a different row underneath a stationary pointer.
+                      const { clientX: x, clientY: y } = event;
+                      if (lastPointer.current?.x === x && lastPointer.current.y === y) return;
+                      lastPointer.current = { x, y };
                       if (
-                        event.pointerType === "mouse" &&
+                        !isOpen &&
                         window.matchMedia(`(min-width: ${readCssToken("--breakpoint-desktop")})`).matches &&
                         !document.activeElement?.closest("[data-service-preview]")
                       ) {

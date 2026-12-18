@@ -65,7 +65,7 @@ export function AboutPage() {
     >
       <EditorialPageHero
         badge="Семейные ценности"
-        title="О клинике Family Dent"
+        title="О клинике FamilyDent"
         description="Современный медицинский центр в Душанбе, созданный для комфортного лечения всей семьи в атмосфере заботы и технологического превосходства."
         backgroundImage="/images/about-family-dent-reception.jpg"
       />
@@ -80,12 +80,12 @@ export function AboutPage() {
             id="about-story-title"
             className="max-w-4xl text-balance text-ink"
           >
-            Family Dent — стоматология, созданная с любовью к своему делу
+            FamilyDent — стоматология, созданная с любовью к своему делу
           </RevealHeading>
           <div className="mt-6 grid gap-5 tablet:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] tablet:items-center">
             <RevealGroup className="type-body-sm flex flex-col gap-5 text-muted">
               <Reveal as={Text} variant="body">
-                История Family Dent началась в 2018 году с желания создать
+                История FamilyDent началась в 2018 году с желания создать
                 клинику, где качество лечения всегда будет стоять на первом
                 месте. Основатели клиники — врачи, искренне любящие свою
                 профессию и стремящиеся постоянно развиваться. Благодаря
@@ -97,14 +97,14 @@ export function AboutPage() {
                 Мы начинали с небольшой команды и трёх стоматологических кресел.
                 Шаг за шагом развивались, внедряли современные технологии,
                 расширяли команду специалистов и создавали комфортные условия
-                для пациентов. Сегодня Family Dent — это клиника, где можно
+                для пациентов. Сегодня FamilyDent — это клиника, где можно
                 получить комплексное стоматологическое лечение для всей семьи в
                 одном месте.
               </Reveal>
             </RevealGroup>
             <MediaVideo
               src="/videos/about-family-dent.mp4"
-              aria-label="Видеоэкскурсия по клинике Family Dent"
+              aria-label="Видеоэкскурсия по клинике FamilyDent"
               className="aspect-[9/16] w-full max-w-[min(18rem,36svh)] justify-self-center rounded-xl border border-rule bg-ink object-cover shadow-card tablet:justify-self-end"
               controls
               playsInline

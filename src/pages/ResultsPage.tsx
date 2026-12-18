@@ -30,7 +30,7 @@ export function ResultsPage() {
       <EditorialPageHero
         badge="Примеры работ"
         title="Результаты лечения"
-        description="Интерактивное сравнение результатов до и после восстановления улыбки пациентам клиники Family Dent."
+        description="Интерактивное сравнение результатов до и после восстановления улыбки пациентам клиники FamilyDent."
       />
 
       <Container className="my-6">

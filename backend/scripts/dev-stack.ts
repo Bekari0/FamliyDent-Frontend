@@ -58,7 +58,7 @@ process.once("SIGTERM", () => shutdown());
 async function start() {
   const healthUrl = `http://127.0.0.1:${config.port}/api/health`;
   if (await isApiReady(healthUrl, config.databaseName))
-    console.log(`Using the running Family Dent API on port ${config.port}`);
+    console.log(`Using the running FamilyDent API on port ${config.port}`);
   else run("dev:api");
   await waitForApi(healthUrl, config.databaseName, {
     signal: controller.signal,

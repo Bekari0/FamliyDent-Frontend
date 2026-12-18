@@ -1,3 +1,4 @@
+import type { Service } from "@familydent/contracts/content-types";
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
   Navigate,
@@ -94,12 +95,12 @@ export default function App({ initialPage }: { initialPage?: Partial<PublicPages
   const [selectedDoctor, setSelectedDoctor] = useState<string | undefined>(
     undefined,
   );
-  const [selectedService, setSelectedService] = useState<string>();
+  const [selectedService, setSelectedService] = useState<Service>();
   const [bookingRequested, setBookingRequested] = useState(false);
 
-  const handleOpenBooking = (doctorName?: string, serviceName?: string) => {
+  const handleOpenBooking = (doctorName?: string, service?: Service) => {
     setSelectedDoctor(doctorName);
-    setSelectedService(serviceName);
+    setSelectedService(service);
     setBookingRequested(true);
     setBookingOpen(true);
   };
@@ -172,7 +173,7 @@ export default function App({ initialPage }: { initialPage?: Partial<PublicPages
                 path="/services/:slug"
                 element={
                   <ServiceDetailPage
-                    onOpenBooking={serviceName => handleOpenBooking(undefined, serviceName)}
+                    onOpenBooking={service => handleOpenBooking(undefined, service)}
                   />
                 }
               />

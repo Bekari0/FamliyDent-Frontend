@@ -1,7 +1,7 @@
 import type { PricingItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
-/* Mock data for Family Dent prices */
+/* Mock data for FamilyDent prices */
 const pricingData: PricingItem[] = [
   { id: "p-1", category: "Консультация", name: "Первичный осмотр и составление плана лечения", price: "Бесплатно" },
   { id: "p-2", category: "Консультация", name: "3D Компьютерная томография (КТ)", price: "200 TJS" },

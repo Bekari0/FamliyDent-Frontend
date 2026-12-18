@@ -29,7 +29,7 @@ export const clinicMetrics = [
     value: 5000,
     suffix: "+",
     label: "Установленных имплантов",
-    description: "Практический опыт команды Family Dent",
+    description: "Практический опыт команды FamilyDent",
   },
   {
     id: "doctors",

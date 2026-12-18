@@ -11,13 +11,13 @@ export const reviewSourceLinks = {
 export const googleReviewSources = [
   {
     id: "google-family-dent",
-    name: "Family Dent",
+    name: "FamilyDent",
     branch: "улица Айни, 45",
     href: reviewSourceLinks.googleFamilyDent,
   },
   {
     id: "google-family-dent-2",
-    name: "Family Dent 2",
+    name: "FamilyDent 2",
     branch: "второй филиал",
     href: reviewSourceLinks.googleFamilyDent2,
   },

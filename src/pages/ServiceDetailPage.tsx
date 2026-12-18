@@ -1,3 +1,4 @@
+import type { Service } from "@familydent/contracts/content-types";
 import { MediaImage } from "../components/shared/media";
 import {
   Button,
@@ -21,7 +22,7 @@ import "./service-detail-page.css";
 const MotionMediaImage = motion.create(MediaImage);
 
 interface ServiceDetailPageProps {
-  onOpenBooking: (serviceName: string) => void;
+  onOpenBooking: (service: Service) => void;
 }
 
 export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
@@ -45,8 +46,8 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
     return (
       <div className="grid min-h-[70svh] place-items-center bg-paper p-(--page-gutter) text-ink">
         {state === "ready" && <PageHead page={{
-          title: "Услуга не найдена — Family Dent",
-          description: "Вернитесь в каталог услуг Family Dent.",
+          title: "Услуга не найдена — FamilyDent",
+          description: "Вернитесь в каталог услуг FamilyDent.",
           noindex: true,
         }} />}
         <div className="max-w-176 text-center">
@@ -81,7 +82,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
         <MotionMediaImage
           className="absolute inset-0 size-full object-cover contrast-103 saturate-88 motion-reduce:[transform:none]! motion-reduce:opacity-100!"
           src={service.image}
-          alt={`${service.title} в клинике Family Dent`}
+          alt={`${service.title} в клинике FamilyDent`}
           loading="eager"
           fetchPriority="high"
           width="1440"
@@ -119,7 +120,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
               <Clock className="w-4" aria-hidden="true" />
               Длительность · {service.duration}
             </span>
-            <Button size="lg" onClick={() => onOpenBooking(service.title)}>
+            <Button size="lg" onClick={() => onOpenBooking(service)}>
               Записаться <ArrowRight aria-hidden="true" />
             </Button>
           </div>
@@ -161,7 +162,7 @@ export function ServiceDetailPage({ onOpenBooking }: ServiceDetailPageProps) {
               Составим индивидуальный план лечения
             </RevealHeading>
           </div>
-          <Button size="lg" onClick={() => onOpenBooking(service.title)}>
+          <Button size="lg" onClick={() => onOpenBooking(service)}>
             <Calendar aria-hidden="true" />
             Записаться
           </Button>

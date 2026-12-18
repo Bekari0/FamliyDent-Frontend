@@ -219,7 +219,7 @@
     U+2215, U+FEFF, U+FFFD;
 }
 
-/* Family Dent design tokens. Edit values here; components contain no local type scales. */
+/* FamilyDent design tokens. Edit values here; components contain no local type scales. */
 @theme static {
   /* Breakpoints: typography has three modes; sm/xl/2xl are layout refinements. */
   --breakpoint-*: initial;
@@ -232,7 +232,7 @@
   --text-*: initial;
   --color-*: initial;
 
-  /* Semantic roles retain the Family Dent palette. */
+  /* Semantic roles retain the FamilyDent palette. */
   --color-on-dark: var(--color-paper);
   --color-overlay: #000;
   --color-transparent: transparent;

@@ -1,7 +1,7 @@
 import type { EquipmentItem } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
-/* Mock data for Family Dent advanced equipment */
+/* Mock data for FamilyDent advanced equipment */
 const equipmentData: EquipmentItem[] = [
   {
     id: "eq-axiograph",
