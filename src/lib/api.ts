@@ -1,3 +1,4 @@
+import { isRetiredDoctorRecord } from "@familydent/contracts/retired-doctors";
 import {
   applicationAttemptStartedAt,
   isClocklessApplicationKey,
@@ -87,7 +88,10 @@ async function readContent<K extends ContentType>(type: K): Promise<PublicCollec
   if (!Array.isArray(result.data))
     throw new ApiError("Некорректный ответ сервера", 502);
   if (result.mediaFallbacks) registerMediaFallbacks(result.mediaFallbacks);
-  return result.data;
+  const data = result.data;
+  return (type === "doctors" || type === "team")
+    ? data.filter(row => !isRetiredDoctorRecord(type, row)) as PublicCollections[K]
+    : data;
 }
 
 export function reportContentUnavailable() {
@@ -117,7 +121,7 @@ const activeSubmissions = new Map<ApplicationKind, { body: string; submission: P
 const attemptListeners = new Set<() => void>();
 const preWriteErrors = new Set([
   "VALIDATION_ERROR", "JSON_REQUIRED", "INVALID_JSON", "PAYLOAD_TOO_LARGE",
-  "ORIGIN_FORBIDDEN", "RATE_LIMITED", "VISIT_DATE_IN_PAST", "IDEMPOTENCY_CLOCK",
+  "ORIGIN_FORBIDDEN", "RATE_LIMITED", "VISIT_DATE_IN_PAST", "IDEMPOTENCY_CLOCK", "DOCTOR_UNAVAILABLE",
 ]);
 
 export function subscribeToApplicationAttempts(listener: () => void) {

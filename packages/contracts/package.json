@@ -14,7 +14,8 @@
     "./media-fallback-manifest": "./media-fallback-manifest.ts",
     "./media-manifest": "./media-manifest.ts",
     "./media-policy": "./media-policy.ts",
-    "./published-record": "./published-record.ts"
+    "./published-record": "./published-record.ts",
+    "./retired-doctors": "./retired-doctors.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

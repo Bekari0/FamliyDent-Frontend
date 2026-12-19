@@ -813,6 +813,12 @@ describe(
     test("a lost bot ACK retries the same event with the persisted service and doctor", async () => {
       const service = servicesData[1].title;
       const doctor = "Fixture doctor";
+      await models.doctors.create({
+        id: "fixture-bot-doctor", slug: "fixture-bot-doctor",
+        name: doctor, specialty: "Fixture specialty",
+        bio: [], education: [], specialties: [], sortOrder: 0,
+        publicationStatus: "published",
+      });
       const app = createApp({ config, connection }).app;
       const receipt = await request(app).post("/api/bookings").set("Origin", origin)
         .send({ ...booking, service, doctor }).expect(201);
@@ -958,6 +964,39 @@ describe(
       await patch({ expectedRevision: 1, specialty: " " }).expect(400);
       const { body } = await request(app).get("/api/content/doctors").expect(200);
       assert.deepEqual(body.data, [{ ...fixture, slug: "fixture-doctor" }]);
+    });
+
+    test("retired doctors are not served or selectable; accepted retries still work", async () => {
+      const fixture = {
+        id: "fixture-active-doctor", slug: "fixture-active-doctor",
+        name: "Fixture active doctor", specialty: "Fixture specialty",
+        bio: [], education: [], specialties: [], sortOrder: 0,
+        publicationStatus: "published",
+      };
+      await models.doctors.create(fixture);
+      await models.doctors.create({
+        ...fixture, id: "doc-ismoilov", slug: "fixture-retired-doctor", name: "Fixture retired doctor",
+      });
+      await models.team_members.create({
+        id: "fixture-old-team", slug: "kosimi-husrav", name: "Fixture retired team member",
+        category: "doctors", position: "Dentist", shortBio: "", image: "/images/test.webp",
+        sortOrder: 0, publicationStatus: "published",
+      });
+      const { app } = createApp({ config, connection });
+      const get = (kind: string) => request(app).get("/api/content/" + kind).expect(200);
+      assert.deepEqual((await get("doctors")).body.data.map((row: { id: string }) => row.id), [fixture.id]);
+      assert.deepEqual((await get("team")).body.data, []);
+      const submit = (doctor: string, key: string) => request(app).post("/api/bookings")
+        .set("Origin", origin).set("Idempotency-Key", key).send({ ...booking, doctor });
+      await submit("Fixture retired doctor", browserKey(new Date())).expect(409);
+      const key = browserKey(new Date());
+      const accepted = await submit(fixture.name, key).expect(201);
+      await models.doctors.updateOne({ id: fixture.id }, { publicationStatus: "archived" });
+      const replay = await submit(fixture.name, key).expect(201);
+      assert.equal(replay.body.id, accepted.body.id);
+      await submit(fixture.name, browserKey(new Date())).expect(409);
+      assert.equal(await models.bookings.countDocuments(), 1);
+      assert.equal(await models.outbox_events.countDocuments(), 1);
     });
 
     test("editing migrated content preserves valid empty strings", async () => {
