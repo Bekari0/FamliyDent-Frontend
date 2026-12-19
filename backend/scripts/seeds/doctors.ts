@@ -1,3 +1,4 @@
+import { isRetiredDoctorRecord } from "@familydent/contracts/retired-doctors";
 import type { Doctor } from "@familydent/contracts/content-types";
 import { getContentOrFallback } from "./local.js";
 
@@ -32,17 +33,6 @@ const rawDoctorsData: Doctor[] = [
     training: ["2021 — имплантология и костная пластика, Санкт-Петербург.", "2022 — «Имплантация в эстетически значимой зоне», Nobel Biocare.", "2024 — тотальное протезирование на имплантатах, Москва."],
     highlights: ["Профильная ординатура", "Атравматичные хирургические методики"],
     commonQuestions: ["Имплантация зубов", "Удаление зубов мудрости", "Костная пластика", "Подготовка к протезированию"],
-  },
-  {
-    id: "doc-ismoilov",
-    slug: "ismoilov-muhammad",
-    name: "Исмоилов Мухаммад Сайдходжаевич",
-    specialty: "Врач-стоматолог, хирург",
-    bio: ["Мухаммад Исмоилов специализируется на хирургической стоматологии. В работе уделяет особое внимание безопасности, комфорту пациента и качественному проведению хирургических процедур.", "Проходил дополнительное обучение по хирургической стоматологии в Турции и Бразилии."],
-    education: ["2020 — Казанский государственный медицинский университет, специальность «Стоматология»."],
-    specialties: ["Хирургическая стоматология", "Удаление зубов различной сложности", "Хирургическая подготовка к лечению", "Комплексное планирование"],
-    highlights: ["Международное дополнительное обучение", "Бережный хирургический подход"],
-    commonQuestions: ["Удаление зуба", "Сложное удаление", "Удаление зубов мудрости", "Второе мнение по хирургическому лечению"],
   },
   {
     id: "doc-nurov-alisher",
@@ -181,18 +171,6 @@ const rawDoctorsData: Doctor[] = [
     highlights: ["Комплексное восстановление функции и эстетики"],
   },
   {
-    id: "doc-nazarov",
-    slug: "nazarov-somon",
-    name: "Назаров Сомон Муродалиевич",
-    specialty: "Врач-стоматолог, стоматолог-терапевт (сложная эндодонтия), стоматолог-ортопед",
-    bio: ["Сохранить собственный зуб даже в непростых клинических ситуациях — главный принцип работы Сомона Назарова. Доктор специализируется на лечении и перелечивании корневых каналов повышенной сложности, современной диагностике и ортопедическом восстановлении улыбки."],
-    image: "https://i.ibb.co/LTG7YNr/Nazarov-Somon.jpg",
-    education: ["2017–2022 — Хатлонский государственный медицинский университет, специальность «Врач-стоматолог».", "2022–2023 — интернатура по терапевтической стоматологии."],
-    specialties: ["Сложная эндодонтия", "Лечение и перелечивание каналов", "Диагностика", "Эстетическое восстановление", "Ортопедическое лечение"],
-    training: ["2023 — алгоритмы решения сложных эндодонтических задач.", "2024 — современные методы диагностики.", "2025 — безопасное извлечение сломанных инструментов из корневых каналов."],
-    highlights: ["Специализация на сложной эндодонтии", "Приоритет сохранения собственного зуба"],
-  },
-  {
     id: "doc-abdullozoda",
     slug: "abdullozoda-muhibullo",
     name: "Абдуллозода Мухибулло",
@@ -203,17 +181,6 @@ const rawDoctorsData: Doctor[] = [
     specialties: ["Лечение кариеса", "Эндодонтия", "Лечение зубов с несформированным корнем", "Эстетическая реставрация", "Композитные реставрации"],
     training: ["Курс «ProИзоляцию & Reставрацию».", "2024 — «Эндодонтия от А до Я», Душанбе.", "2025 — реставрация фронтальных зубов."],
     highlights: ["Лечение зубов с несформированным корнем", "Бережное сохранение тканей зуба"],
-  },
-  {
-    id: "doc-kosimi",
-    slug: "kosimi-husrav",
-    name: "Косими Хусрав Хадиятуллоевич",
-    specialty: "Врач-стоматолог, терапевт, ортопед",
-    bio: ["Хусрав Косими специализируется на терапевтическом лечении и художественной реставрации. Стремится сохранить естественную эстетику улыбки, восстанавливая форму, цвет и функцию зубов."],
-    image: "https://i.ibb.co/tpGBsMFm/Kosimov-Husrav.jpg",
-    education: ["2022 — Таджикский государственный медицинский университет имени Абуали ибн Сино."],
-    specialties: ["Лечение кариеса", "Художественная реставрация передних зубов", "Реставрация жевательных зубов", "Восстановление разрушенных зубов", "Профилактика"],
-    highlights: ["Художественная реставрация зубов", "Сохра��ение естественной эстетики"],
   },
   {
     id: "doc-shukurov",
@@ -254,10 +221,10 @@ const supplementalDoctors: Doctor[] = [
 
 const branchBySlug: Record<string, Doctor["branches"]> = {
   "ahmedova-ruhshona": ["Молодёжный"], "abdullozoda-muhibullo": ["Молодёжный"], "bashirov-amin": ["Айни"],
-  "ismoilov-muhammad": ["Айни"], "nurov-dilshod": ["Айни", "Молодёжный"], "nurullaev-timur": ["Айни"],
-  "nurov-alisher": ["Айни"], "nazarov-somon": ["Айни"], "murzaev-sandzhar": ["Молодёжный"],
+  "nurov-dilshod": ["Айни", "Молодёжный"], "nurullaev-timur": ["Айни"],
+  "nurov-alisher": ["Айни"], "murzaev-sandzhar": ["Молодёжный"],
   "razakov-parviz": ["Айни"], "umarova-nigina": ["Айни", "Молодёжный"], "shodmonov-sabur": ["Айни"],
-  "kosimi-husrav": ["Айни"], "khalifaev-romiz": ["Айни"], "shukurov-doniyor": ["Айни"],
+  "khalifaev-romiz": ["Айни"], "shukurov-doniyor": ["Айни"],
   "kurbonova-anusha": ["Айни"], "sharipova-nozanin": ["Айни"], "farahnush-farruhovna": ["Айни"], "rashidova-nodira": ["Айни"],
 };
 
@@ -271,15 +238,12 @@ const imageBySlug: Record<string, string> = {
   "bashirov-amin": "/images/doctors/bashirov-amin.webp",
   "farahnush-farruhovna": "/images/doctors/farahnush-farruhovna.webp",
   "holov-kamol": "/images/doctors/holov-kamol.webp",
-  "ismoilov-muhammad": "/images/doctors/ismoilov-muhammad.webp",
   "kahorzoda-nozanin": "/images/doctors/kahorzoda-nozanin.webp",
   "khalifaev-romiz": "/images/doctors/khalifaev-romiz.webp",
-  "kosimi-husrav": "/images/doctors/kosimi-husrav.webp",
   "latifzoda-mehrona": "/images/doctors/latifzoda-mehrona.webp",
   "lutfonov-behruz": "/images/doctors/lutfonov-behruz.webp",
   "masrur-mamadayozov": "/images/doctors/masrur-mamadayozov.webp",
   "murzaev-sandzhar": "/images/doctors/murzaev-sandzhar.webp",
-  "nazarov-somon": "/images/doctors/nazarov-somon.webp",
   "nurov-alisher": "/images/doctors/nurov-alisher.webp",
   "nurov-dilshod": "/images/doctors/nurov-dilshod.webp",
   "nurullaev-timur": "/images/doctors/nurullaev-timur.webp",
@@ -303,7 +267,8 @@ export const doctorsData: Doctor[] = [...rawDoctorsData.map((doctor) => ({ ...do
 });
 
 export async function getDoctors(): Promise<Doctor[]> {
-  return getContentOrFallback("doctors", doctorsData);
+  return (await getContentOrFallback("doctors", doctorsData))
+    .filter((doctor) => !isRetiredDoctorRecord("doctors", doctor));
 }
 
 export async function getDoctorBySlug(slug: string): Promise<Doctor | null> {

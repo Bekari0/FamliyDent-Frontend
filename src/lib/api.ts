@@ -1,3 +1,4 @@
+import { isRetiredDoctorRecord } from "@familydent/contracts/retired-doctors";
 import {
   applicationAttemptStartedAt,
   isClocklessApplicationKey,
@@ -87,7 +88,10 @@ async function readContent<K extends ContentType>(type: K): Promise<PublicCollec
   if (!Array.isArray(result.data))
     throw new ApiError("Некорректный ответ сервера", 502);
   if (result.mediaFallbacks) registerMediaFallbacks(result.mediaFallbacks);
-  return result.data;
+  const data = result.data;
+  return (type === "doctors" || type === "team")
+    ? data.filter(row => !isRetiredDoctorRecord(type, row)) as PublicCollections[K]
+    : data;
 }
 
 export function reportContentUnavailable() {

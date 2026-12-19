@@ -1,3 +1,4 @@
+import { isRetiredDoctorRecord } from "@familydent/contracts/retired-doctors";
 import { projectPublishedRecord } from "@familydent/contracts/published-record";
 import type { PublicCollections } from "@familydent/contracts/content-types";
 import type { PublishedContent } from "../src/lib/published-content";
@@ -41,7 +42,7 @@ export async function fetchPublishedContent(origin: string): Promise<PublishedCo
       throw new Error("Invalid, empty required, or potentially truncated SEO collection: " + key);
     const seenIds = new Set<unknown>();
     const seenSlugs = new Set<unknown>();
-    const projected = data.map(record => {
+    const projected = data.filter(record => !isRetiredDoctorRecord(key, record)).map(record => {
       const row = projectPublishedRecord(key, record);
       if (!row || seenIds.has(row.id) || (row.slug !== undefined && seenSlugs.has(row.slug)))
         throw new Error("Invalid published record in SEO collection: " + key);

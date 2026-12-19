@@ -1,3 +1,4 @@
+import { retiredDoctorIds, retiredDoctorSlugs } from "@familydent/contracts/retired-doctors";
 import type { Models } from "../../models/index.js";
 import { contentDefinitions, type ContentType } from "../../database/schema.js";
 import { isPublicMediaUrl } from "../../lib/media-url.js";
@@ -36,7 +37,13 @@ export async function readPublicContent(
     ["id", ...Object.keys(definition.fields)].map((key) => [key, 1]),
   );
   const documents = await models[definition.collection]
-    .find({ publicationStatus: "published" })
+    .find({
+      publicationStatus: "published",
+      ...(type === "doctors" || type === "team" ? {
+        id: { $nin: [...retiredDoctorIds] },
+        slug: { $nin: [...retiredDoctorSlugs] },
+      } : {}),
+    })
     .select({ ...projection, _id: 0 })
     .sort({ sortOrder: 1, _id: 1 })
     .limit(500)
