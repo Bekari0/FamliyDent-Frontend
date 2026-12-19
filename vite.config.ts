@@ -63,6 +63,10 @@ export default defineConfig(({ mode, command }) => {
     ],
     ...frontend,
     server: {
+      fs: {
+        // Preserve Vite's default exclusions when adding local documentation.
+        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.private-docs/**", "**/AGENTS.md"],
+      },
       port: Number(process.env.WEB_PORT || webEnv.WEB_PORT || 3000),
       proxy: {
         "/api": `http://127.0.0.1:${apiPort}`,

@@ -89,3 +89,45 @@ id_ed25519
 *.bson.gz
 *.dump.gz
 .netlify/
+
+# Local documentation and temporary agent output
+.private-docs/
+AGENTS.md
+REVIEW.md
+FIX_PLAN.md
+SUMMARY.md
+TASK.md
+REPORT.md
+*.report.md
+*.review.md
+.ai-reports/
+
+# Local tools, tests and sensitive exports
+logs/
+*.log.*
+*.tmp
+*.temp
+*~
+.nyc_output/
+playwright/.cache/
+playwright/.auth/
+blob-report/
+dumps/
+*.sql
+*.backup
+*.jks
+*.keystore
+*.pkcs12
+*.ppk
+*.kdbx
+
+# Internal material and local performance exports
+/docs/**/*.md
+/backend/docs/**/*.md
+/backend/README.md
+/src/ui-kit/README.md
+/src/ui-kit/motion/README.md
+/TECHNICAL_SPECIFICATION.md
+ROADMAP.md
+*.report.html
+lighthouse*.json
