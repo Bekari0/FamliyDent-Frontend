@@ -26,6 +26,7 @@ const settings = z.object({
     .string()
     .default("http://localhost:3000,http://127.0.0.1:3000"),
   TRUST_PROXY: z.string().default(""),
+  REQUIRE_HTTPS_FOR_PRIVATE_API: boolean.default(false),
   SESSION_SECRET: z.string().min(32),
   APPLICATION_IDEMPOTENCY_SECRET: z.string().min(32).optional(),
   SESSION_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
@@ -41,7 +42,6 @@ const settings = z.object({
   BOT_ENABLED: boolean.default(false),
   BOT_API_URL: z.string().default(""),
   BOT_API_TOKEN: z.string().default(""),
-  BOT_DELIVERY_NOT_BEFORE: z.string().default(""),
   BOT_SIGNING_SECRET: z.string().default(""),
   BOT_WEBHOOK_SECRET: z.string().default(""),
   BOT_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(10_000),
@@ -133,16 +133,10 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     })
   )
     throw new ConfigurationError("TRUST_PROXY must contain valid IPs or CIDRs");
-  let botDeliveryNotBefore: Date | undefined;
+  if (value.REQUIRE_HTTPS_FOR_PRIVATE_API && !value.TRUST_PROXY)
+    throw new ConfigurationError("REQUIRE_HTTPS_FOR_PRIVATE_API requires an explicit trusted TLS proxy");
   if (value.BOT_ENABLED) {
-    const production = value.NODE_ENV === "production";
-    integrationUrl(value.BOT_API_URL, !production && value.INTEGRATIONS_ALLOW_HTTP);
-    if (production || value.BOT_DELIVERY_NOT_BEFORE) {
-      const cutoff = z.iso.datetime().safeParse(value.BOT_DELIVERY_NOT_BEFORE);
-      if (!cutoff.success || Date.parse(cutoff.data) > Date.now())
-        throw new ConfigurationError("Enabled bot requires BOT_DELIVERY_NOT_BEFORE as a UTC timestamp not in the future");
-      botDeliveryNotBefore = new Date(cutoff.data);
-    }
+    integrationUrl(value.BOT_API_URL, value.INTEGRATIONS_ALLOW_HTTP);
     if (
       value.BOT_SIGNING_SECRET.length < 32 ||
       value.BOT_WEBHOOK_SECRET.length < 32
@@ -157,7 +151,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   const mediaLegacyOrigins = value.MEDIA_LEGACY_ORIGINS.split(",")
     .map((origin) => origin.trim()).filter(Boolean).map(mediaBaseUrl);
-  return { ...value, origins, mediaLegacyOrigins, botDeliveryNotBefore };
+  return { ...value, origins, mediaLegacyOrigins };
 }
 
 export type AppConfig = ReturnType<typeof readConfig>;

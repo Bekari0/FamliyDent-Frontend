@@ -95,6 +95,20 @@ export function createApp({
     );
     next();
   });
+  if (config.REQUIRE_HTTPS_FOR_PRIVATE_API) {
+    // Express derives secure from the direct connection or an explicitly trusted
+    // reverse proxy. Do not treat arbitrary forwarded headers as HTTPS.
+    app.use(
+      ["/api/auth", "/api/admin", "/api/bookings", "/api/tourism-consultations"],
+      (request, response, next) => {
+        if (!request.secure) {
+          response.set("Cache-Control", "no-store");
+          throw new HttpError(403, "HTTPS_REQUIRED", "Для этого запроса требуется HTTPS");
+        }
+        next();
+      },
+    );
+  }
   app.use("/api/content", (_request, response, next) => {
     // Shared caches must vary even when CORS declines an Origin or none is sent.
     response.vary("Origin");
@@ -173,7 +187,7 @@ export function createApp({
   const operatorCookies = cookieParser();
   app.use("/api/auth", operatorCookies, auth.optional, auth.csrf, authRoutes(models, config, auth));
   app.use("/api", applicationRoutes(connection, models, config, applicationClock));
-  app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth, config.botDeliveryNotBefore));
+  app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth));
   app.use("/api", (_request, _response) => {
     throw new HttpError(404, "NOT_FOUND", "API endpoint не найден");
   });

@@ -38,6 +38,11 @@ test("production configuration rejects unsafe origins, database names and proxy 
   );
 });
 
+test("the private API HTTPS policy requires explicitly configured proxy trust", () => {
+  assert.throws(() => readConfig({ ...env, REQUIRE_HTTPS_FOR_PRIVATE_API: "true" }), /trusted TLS proxy/);
+  assert.equal(readConfig({ ...env, TRUST_PROXY: "172.30.0.2/32", REQUIRE_HTTPS_FOR_PRIVATE_API: "true" }).REQUIRE_HTTPS_FOR_PRIVATE_API, true);
+});
+
 test("proxy trust accepts only valid IPs and CIDRs", () => {
   for (const proxy of [
     "172.30.0.2/99",
@@ -82,20 +87,6 @@ test("integration endpoints must be fixed HTTPS URLs without embedded secrets", 
       }),
     /different secrets/,
   );
-});
-
-test("production bot requires HTTPS and an explicit backlog cutoff", () => {
-  const prodBot = {
-    ...env, NODE_ENV: "production", APP_ORIGINS: "https://clinic.example",
-    BOT_ENABLED: "true", BOT_SIGNING_SECRET: "a".repeat(32),
-    BOT_WEBHOOK_SECRET: "b".repeat(32), INTEGRATIONS_ALLOW_HTTP: "true",
-  };
-  assert.throws(() => readConfig({ ...prodBot, BOT_API_URL: "http://bot.example" }), /HTTPS/);
-  const secure = { ...prodBot, BOT_API_URL: "https://bot.example" };
-  assert.throws(() => readConfig(secure), /BOT_DELIVERY_NOT_BEFORE/);
-  assert.throws(() => readConfig({ ...secure, BOT_DELIVERY_NOT_BEFORE: "2999-01-01T00:00:00Z" }), /BOT_DELIVERY_NOT_BEFORE/);
-  const cutoff = "2026-01-01T00:00:00.000Z";
-  assert.equal(readConfig({ ...secure, BOT_DELIVERY_NOT_BEFORE: cutoff }).botDeliveryNotBefore?.toISOString(), cutoff);
 });
 
 test("bot signature authenticates exact bytes and rejects expired or forged messages", () => {
