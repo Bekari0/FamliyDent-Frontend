@@ -26,6 +26,7 @@ const settings = z.object({
     .string()
     .default("http://localhost:3000,http://127.0.0.1:3000"),
   TRUST_PROXY: z.string().default(""),
+  REQUIRE_HTTPS_FOR_PRIVATE_API: boolean.default(false),
   SESSION_SECRET: z.string().min(32),
   APPLICATION_IDEMPOTENCY_SECRET: z.string().min(32).optional(),
   SESSION_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
@@ -132,6 +133,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     })
   )
     throw new ConfigurationError("TRUST_PROXY must contain valid IPs or CIDRs");
+  if (value.REQUIRE_HTTPS_FOR_PRIVATE_API && !value.TRUST_PROXY)
+    throw new ConfigurationError("REQUIRE_HTTPS_FOR_PRIVATE_API requires an explicit trusted TLS proxy");
   if (value.BOT_ENABLED) {
     integrationUrl(value.BOT_API_URL, value.INTEGRATIONS_ALLOW_HTTP);
     if (

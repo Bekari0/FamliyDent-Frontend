@@ -38,6 +38,11 @@ test("production configuration rejects unsafe origins, database names and proxy 
   );
 });
 
+test("the private API HTTPS policy requires explicitly configured proxy trust", () => {
+  assert.throws(() => readConfig({ ...env, REQUIRE_HTTPS_FOR_PRIVATE_API: "true" }), /trusted TLS proxy/);
+  assert.equal(readConfig({ ...env, TRUST_PROXY: "172.30.0.2/32", REQUIRE_HTTPS_FOR_PRIVATE_API: "true" }).REQUIRE_HTTPS_FOR_PRIVATE_API, true);
+});
+
 test("proxy trust accepts only valid IPs and CIDRs", () => {
   for (const proxy of [
     "172.30.0.2/99",

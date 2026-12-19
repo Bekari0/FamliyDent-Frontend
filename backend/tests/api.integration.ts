@@ -118,6 +118,31 @@ describe(
       };
     }
 
+    test("private API rejects plaintext before processing forms, but allows the TLS proxy and local health probe", async () => {
+      const configForProxy = (trusted: string) => ({
+        ...config, TRUST_PROXY: trusted, REQUIRE_HTTPS_FOR_PRIVATE_API: true,
+      });
+      const untrustedPeer = createApp({ config: configForProxy("192.0.2.10/32"), connection }).app;
+      const trustedPeer = createApp({ config: configForProxy("127.0.0.1/32,::1/128"), connection }).app;
+      const denied = await request(untrustedPeer).post("/api/bookings").set("Origin", origin).send(booking).expect(403);
+      assert.equal(denied.body.code, "HTTPS_REQUIRED");
+      assert.equal(denied.headers["cache-control"], "no-store");
+      await request(trustedPeer).get("/api/health/live").expect(200);
+      await request(trustedPeer).post("/api/bookings").set("Origin", origin).set("X-Forwarded-Proto", "https").send(booking).expect(201);
+    });
+
+    test("staff booking reads use a public-to-staff allowlist and audit the actor", async () => {
+      const created = await createApplicationRecord(connection, models, "booking", booking, config.SESSION_SECRET);
+      await models.bookings.updateOne({ _id: created.id }, { $set: { botLastOccurredAt: new Date() } });
+      const { agent, userId } = await login("staff");
+      const result = await agent.get("/api/admin/applications").expect(200);
+      assert.equal(result.body.data[0].phone, booking.phone);
+      assert.equal("botLastOccurredAt" in result.body.data[0], false);
+      const audit = await models.audit_logs.findOne({ action: "applications.list" }).lean();
+      assert.equal(String(audit?.actorId), userId);
+      assert.equal(audit?.entity, "bookings");
+    });
+
     test("media dry-run, atomic apply and rollback preserve IDs and reject concurrent edits", async () => {
       const db = connection.db!;
       const now = new Date();

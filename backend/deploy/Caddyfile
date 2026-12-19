@@ -1,4 +1,6 @@
 {$SITE_DOMAIN} {
+	# Set once at the HTTPS edge, including fallback files and errors.
+	header >Strict-Transport-Security "max-age=31536000"
 	encode zstd gzip
 	redir /fallback /fallback/ 308
 	handle_path /fallback/* {

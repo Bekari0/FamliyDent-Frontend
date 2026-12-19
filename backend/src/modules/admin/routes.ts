@@ -35,20 +35,28 @@ export function adminRoutes(
       })
       .strict()
       .parse(request.query);
-    const model = models[applicationCollection(input.kind)];
+    const collection = applicationCollection(input.kind);
+    const model = models[collection];
+    const fields = input.kind === "booking"
+      ? "name phone service doctor preferredDate status source createdAt updatedAt"
+      : "name phone email telegram country service message status source createdAt updatedAt";
     const query = input.status ? { status: input.status } : {};
     const data = await model
       .find(query)
-      .select("-requestIp")
+      .select(fields)
       .sort({ createdAt: -1 })
       .skip((input.page - 1) * input.limit)
       .limit(input.limit)
       .lean();
-    response.json({
-      data,
-      page: input.page,
-      total: await model.countDocuments(query),
+    const total = await model.countDocuments(query);
+    await models.audit_logs.create({
+      actorId: response.locals.auth.userId,
+      action: "applications.list",
+      entity: collection,
+      entityId: "list",
+      requestId: response.locals.requestId,
     });
+    response.json({ data, page: input.page, total });
   });
   router.get("/outbox", async (request, response) => {
     const input = pageInput

@@ -19,6 +19,7 @@ services:
       SERVE_FRONTEND: "true"
       FRONTEND_DIST: ../frontend
       TRUST_PROXY: 172.30.0.2/32
+      REQUIRE_HTTPS_FOR_PRIVATE_API: "true"
     expose: ["8787"]
     restart: unless-stopped
     init: true
