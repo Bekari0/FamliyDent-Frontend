@@ -730,7 +730,11 @@ describe(
             body,
           ),
         );
-        assert.equal(JSON.parse(body).type, "booking.created");
+        const event = JSON.parse(body);
+        assert.equal(event.type, "booking.created");
+        assert.equal(event.schemaVersion, 2);
+        assert.deepEqual(Object.keys(event.data), ["id"]);
+        assert.ok(!body.includes(booking.phone));
         assert.ok(!body.includes("requestIp"));
         assert.ok(!body.includes("userId"));
         return Response.json({ accepted: true });
@@ -785,7 +789,7 @@ describe(
       assert.equal(job.lockToken, undefined);
     });
 
-    test("a lost bot ACK retries the same event with the persisted service and doctor", async () => {
+    test("a lost bot ACK retries the same minimal event without leaking stored application data", async () => {
       const service = servicesData[1].title;
       const doctor = "Fixture doctor";
       const app = createApp({ config, connection }).app;
@@ -798,9 +802,7 @@ describe(
       const bot: typeof fetch = async (_url, init) => {
         const body = String(init!.body);
         const event = JSON.parse(body);
-        assert.equal(event.data.service, service);
-        assert.equal(event.data.doctor, doctor);
-        assert.equal(event.data.id, receipt.body.id);
+        assert.deepEqual(event.data, { id: receipt.body.id });
         assert.equal(new Headers(init!.headers).get("Idempotency-Key"), event.eventId);
         delivered.push(body);
         if (delivered.length === 1) throw new TypeError("receipt lost after bot accepted the event");
@@ -812,6 +814,25 @@ describe(
       assert.equal(delivered.length, 2);
       assert.equal(delivered[0], delivered[1]);
       assert.equal(await models.outbox_events.countDocuments({ status: "sent" }), 1);
+    });
+
+    test("the bot cutover leaves the pre-activation queue in the database without sending it", async () => {
+      const old = await createApplicationRecord(connection, models, "booking", booking, config.SESSION_SECRET);
+      const oldJob = await models.outbox_events.findOne({ resourceId: old.id }).lean();
+      assert.ok(oldJob);
+      await models.outbox_events.collection.updateOne({ _id: oldJob._id }, { $set: { createdAt: new Date(0) } });
+      const current = await createApplicationRecord(connection, models, "booking", booking, config.SESSION_SECRET);
+      let calls = 0;
+      const fake: typeof fetch = async (_url, init) => {
+        calls++;
+        assert.deepEqual(JSON.parse(String(init?.body)).data, { id: current.id });
+        return Response.json({ accepted: true });
+      };
+      const settings = { ...botConfig(), botDeliveryNotBefore: new Date(1) };
+      assert.equal(await deliverNext(models, settings, fake), true);
+      assert.equal(await deliverNext(models, settings, fake), false);
+      assert.equal(calls, 1);
+      assert.equal((await models.outbox_events.findOne({ resourceId: old.id }).lean())?.status, "pending");
     });
 
     test("an exhausted expired bot lease is atomically marked dead without another send", async () => {
@@ -959,7 +980,7 @@ describe(
       assert.equal(response.body.data.revision, 1);
     });
 
-    test("staff can retry failed delivery with audit but cannot edit content", async () => {
+    test("staff sees booking contact details with an audit trail; tourism and outbox require admin", async () => {
       await createApplicationRecord(
         connection,
         models,
@@ -972,10 +993,23 @@ describe(
         { _id: job!._id },
         { $set: { status: "dead", lastErrorCode: "HTTP_400" } },
       );
-      const { agent, csrf } = await login("staff");
-      await agent.get("/api/admin/applications").expect(200);
-      await agent.get("/api/admin/content/faq").expect(403);
-      await agent.get("/api/admin/audit").expect(403);
+      const staff = await login("staff");
+      const list = await staff.agent.get("/api/admin/applications").expect(200);
+      assert.equal(list.body.data[0].phone, booking.phone);
+      for (const field of ["requestIp", "userId", "botLastOccurredAt", "message"])
+        assert.equal(field in list.body.data[0], false);
+      await staff.agent.get("/api/admin/applications?kind=tourism_consultation").expect(403);
+      await staff.agent.get("/api/admin/content/faq").expect(403);
+      await staff.agent.get("/api/admin/audit").expect(403);
+      await staff.agent.get("/api/admin/outbox").expect(403);
+      await staff.agent.post(`/api/admin/outbox/${job!._id}/retry`)
+        .set("X-CSRF-Token", staff.csrf).send({}).expect(403);
+      const readAudit = await models.audit_logs.findOne({ action: "applications.list" }).lean();
+      assert.equal(String(readAudit?.actorId), staff.userId);
+      assert.equal(readAudit?.entity, "bookings");
+      const { agent, csrf } = await login("admin");
+      await agent.get("/api/admin/applications?kind=tourism_consultation").expect(200);
+      await agent.get("/api/admin/outbox").expect(200);
       await agent
         .post(`/api/admin/outbox/${job!._id}/retry`)
         .set("X-CSRF-Token", csrf)

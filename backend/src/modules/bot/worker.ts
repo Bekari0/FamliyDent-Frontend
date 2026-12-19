@@ -27,6 +27,7 @@ export async function deliverNext(
   const job = await models.outbox_events
     .findOneAndUpdate(
       {
+        ...(config.botDeliveryNotBefore ? { createdAt: { $gte: config.botDeliveryNotBefore } } : {}),
         $or: [
           { status: "pending", nextAttemptAt: { $lte: now } },
           { status: "delivering", lockedUntil: { $lte: now } },
@@ -50,19 +51,15 @@ export async function deliverNext(
     const collection = applicationCollection(
       job.kind === "booking.created" ? "booking" : "tourism_consultation",
     );
-    const application = await models[collection]
-      .findById(job.resourceId)
-      .select(
-        "name phone email telegram country service doctor preferredDate message createdAt",
-      )
-      .lean();
-    if (!application) throw new DeliveryFailure("APPLICATION_MISSING", true);
-    const { _id, ...data } = application;
+    if (!await models[collection].exists({ _id: job.resourceId }))
+      throw new DeliveryFailure("APPLICATION_MISSING", true);
+    // Notify only. The integration must not get patient or treatment details.
     const body = JSON.stringify({
+      schemaVersion: 2,
       eventId: job.eventId,
       type: job.kind,
       occurredAt: job.createdAt.toISOString(),
-      data: { id: String(_id), ...data },
+      data: { id: String(job.resourceId) },
     });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const result = await fetcher(config.BOT_API_URL, {

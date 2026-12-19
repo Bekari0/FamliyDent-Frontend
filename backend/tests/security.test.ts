@@ -84,6 +84,20 @@ test("integration endpoints must be fixed HTTPS URLs without embedded secrets", 
   );
 });
 
+test("production bot requires HTTPS and an explicit backlog cutoff", () => {
+  const prodBot = {
+    ...env, NODE_ENV: "production", APP_ORIGINS: "https://clinic.example",
+    BOT_ENABLED: "true", BOT_SIGNING_SECRET: "a".repeat(32),
+    BOT_WEBHOOK_SECRET: "b".repeat(32), INTEGRATIONS_ALLOW_HTTP: "true",
+  };
+  assert.throws(() => readConfig({ ...prodBot, BOT_API_URL: "http://bot.example" }), /HTTPS/);
+  const secure = { ...prodBot, BOT_API_URL: "https://bot.example" };
+  assert.throws(() => readConfig(secure), /BOT_DELIVERY_NOT_BEFORE/);
+  assert.throws(() => readConfig({ ...secure, BOT_DELIVERY_NOT_BEFORE: "2999-01-01T00:00:00Z" }), /BOT_DELIVERY_NOT_BEFORE/);
+  const cutoff = "2026-01-01T00:00:00.000Z";
+  assert.equal(readConfig({ ...secure, BOT_DELIVERY_NOT_BEFORE: cutoff }).botDeliveryNotBefore?.toISOString(), cutoff);
+});
+
 test("bot signature authenticates exact bytes and rejects expired or forged messages", () => {
   const secret = "s".repeat(32),
     body = Buffer.from('{"ok":true}'),

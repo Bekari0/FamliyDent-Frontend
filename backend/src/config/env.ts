@@ -41,6 +41,7 @@ const settings = z.object({
   BOT_ENABLED: boolean.default(false),
   BOT_API_URL: z.string().default(""),
   BOT_API_TOKEN: z.string().default(""),
+  BOT_DELIVERY_NOT_BEFORE: z.string().default(""),
   BOT_SIGNING_SECRET: z.string().default(""),
   BOT_WEBHOOK_SECRET: z.string().default(""),
   BOT_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(10_000),
@@ -132,8 +133,16 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     })
   )
     throw new ConfigurationError("TRUST_PROXY must contain valid IPs or CIDRs");
+  let botDeliveryNotBefore: Date | undefined;
   if (value.BOT_ENABLED) {
-    integrationUrl(value.BOT_API_URL, value.INTEGRATIONS_ALLOW_HTTP);
+    const production = value.NODE_ENV === "production";
+    integrationUrl(value.BOT_API_URL, !production && value.INTEGRATIONS_ALLOW_HTTP);
+    if (production || value.BOT_DELIVERY_NOT_BEFORE) {
+      const cutoff = z.iso.datetime().safeParse(value.BOT_DELIVERY_NOT_BEFORE);
+      if (!cutoff.success || Date.parse(cutoff.data) > Date.now())
+        throw new ConfigurationError("Enabled bot requires BOT_DELIVERY_NOT_BEFORE as a UTC timestamp not in the future");
+      botDeliveryNotBefore = new Date(cutoff.data);
+    }
     if (
       value.BOT_SIGNING_SECRET.length < 32 ||
       value.BOT_WEBHOOK_SECRET.length < 32
@@ -148,7 +157,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   const mediaLegacyOrigins = value.MEDIA_LEGACY_ORIGINS.split(",")
     .map((origin) => origin.trim()).filter(Boolean).map(mediaBaseUrl);
-  return { ...value, origins, mediaLegacyOrigins };
+  return { ...value, origins, mediaLegacyOrigins, botDeliveryNotBefore };
 }
 
 export type AppConfig = ReturnType<typeof readConfig>;

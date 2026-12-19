@@ -22,6 +22,7 @@ export function adminRoutes(
   connection: Connection,
   models: Models,
   auth: AuthService,
+  botDeliveryNotBefore?: Date,
 ) {
   const router = Router();
   router.use(auth.requireRole("staff", "admin"));
@@ -35,21 +36,33 @@ export function adminRoutes(
       })
       .strict()
       .parse(request.query);
-    const model = models[applicationCollection(input.kind)];
+    const actor = response.locals.auth;
+    if (input.kind === "tourism_consultation" && actor.role !== "admin")
+      throw new HttpError(403, "FORBIDDEN", "Недостаточно прав");
+    const collection = applicationCollection(input.kind);
+    const model = models[collection];
+    const fields = input.kind === "booking"
+      ? "name phone service doctor preferredDate status source createdAt updatedAt"
+      : "name phone email telegram country service message status source createdAt updatedAt";
     const query = input.status ? { status: input.status } : {};
     const data = await model
       .find(query)
-      .select("-requestIp")
+      .select(fields)
       .sort({ createdAt: -1 })
       .skip((input.page - 1) * input.limit)
       .limit(input.limit)
       .lean();
-    response.json({
-      data,
-      page: input.page,
-      total: await model.countDocuments(query),
+    const total = await model.countDocuments(query);
+    await models.audit_logs.create({
+      actorId: actor.userId,
+      action: "applications.list",
+      entity: collection,
+      entityId: "list",
+      requestId: response.locals.requestId,
     });
+    response.json({ data, page: input.page, total });
   });
+  router.use(auth.requireRole("admin"));
   router.get("/outbox", async (request, response) => {
     const input = pageInput
       .extend({
@@ -80,10 +93,10 @@ export function adminRoutes(
       connection, models,
       { userId: response.locals.auth.userId, requestId: response.locals.requestId },
       id,
+      botDeliveryNotBefore,
     );
     response.json({ ok: true });
   });
-  router.use(auth.requireRole("admin"));
   router.get("/audit", async (request, response) => {
     const { page, limit } = pageInput.strict().parse(request.query);
     response.json({

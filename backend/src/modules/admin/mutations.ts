@@ -17,10 +17,11 @@ export async function retryOutboxDelivery(
   models: Models,
   actor: AuditContext,
   id: string,
+  botDeliveryNotBefore?: Date,
 ) {
   await connection.transaction(async (session) => {
     const job = await models.outbox_events.findOneAndUpdate(
-      { _id: id, status: "dead" },
+      { _id: id, status: "dead", ...(botDeliveryNotBefore ? { createdAt: { $gte: botDeliveryNotBefore } } : {}) },
       {
         $set: { status: "pending", attempts: 0, nextAttemptAt: new Date() },
         $unset: { lockToken: 1, lockedUntil: 1, lastErrorCode: 1 },

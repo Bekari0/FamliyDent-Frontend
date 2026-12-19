@@ -173,7 +173,7 @@ export function createApp({
   const operatorCookies = cookieParser();
   app.use("/api/auth", operatorCookies, auth.optional, auth.csrf, authRoutes(models, config, auth));
   app.use("/api", applicationRoutes(connection, models, config, applicationClock));
-  app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth));
+  app.use("/api/admin", operatorCookies, auth.optional, auth.csrf, adminRoutes(connection, models, auth, config.botDeliveryNotBefore));
   app.use("/api", (_request, _response) => {
     throw new HttpError(404, "NOT_FOUND", "API endpoint не найден");
   });
