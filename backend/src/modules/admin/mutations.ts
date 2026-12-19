@@ -1,3 +1,4 @@
+import { isRetiredDoctorRecord } from "@familydent/contracts/retired-doctors";
 import { randomUUID } from "node:crypto";
 import type { Connection } from "mongoose";
 import { projectPublishedRecord } from "@familydent/contracts/published-record";
@@ -8,6 +9,8 @@ import type { Models } from "../../models/index.js";
 type AuditContext = { userId: string; requestId: string };
 
 function validatePublication(type: ContentType, record: Record<string, unknown>) {
+  if (record.publicationStatus === "published" && isRetiredDoctorRecord(type, record))
+    throw new HttpError(409, "DOCTOR_UNAVAILABLE", "Профиль больше не публикуется");
   if (record.publicationStatus === "published" && !projectPublishedRecord(type, record))
     throw new HttpError(400, "VALIDATION_ERROR", "Проверьте slug и поля публикуемого документа");
 }

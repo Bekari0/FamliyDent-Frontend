@@ -1,3 +1,4 @@
+import { retiredDoctorIds, retiredDoctorSlugs } from "@familydent/contracts/retired-doctors";
 import { randomUUID } from "node:crypto";
 import { Types, type Connection } from "mongoose";
 import type { Models } from "../../models/index.js";
@@ -92,6 +93,16 @@ export async function createApplicationRecord(
       if (kind === "booking" && applicationData.preferredDate instanceof Date) {
         const error = visitDateError(applicationData.preferredDate, now);
         if (error) throw new HttpError(400, "VISIT_DATE_IN_PAST", error);
+      }
+      if (kind === "booking" && typeof applicationData.doctor === "string") {
+        const exists = await models.doctors.exists({
+          name: applicationData.doctor,
+          publicationStatus: "published",
+          id: { $nin: [...retiredDoctorIds] },
+          slug: { $nin: [...retiredDoctorSlugs] },
+        }).session(session);
+        if (!exists)
+          throw new HttpError(409, "DOCTOR_UNAVAILABLE", "Этот врач больше недоступен. Выберите другого врача.");
       }
       await models[applicationCollection(kind)].create(
         [

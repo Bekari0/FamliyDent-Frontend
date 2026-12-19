@@ -1,3 +1,4 @@
+import { isRetiredDoctorRecord } from "@familydent/contracts/retired-doctors";
 import type { TeamMember } from "@familydent/contracts/content-types";
 import { getDoctors } from "./doctors.js";
 import { getContentOrFallback } from "./local.js";
@@ -109,5 +110,6 @@ export async function getTeamMembers(): Promise<TeamMember[]> {
     education: doc.education
   }));
 
-  return getContentOrFallback("team", [...doctorMembers, ...staffData]);
+  return (await getContentOrFallback("team", [...doctorMembers, ...staffData]))
+    .filter((member) => !isRetiredDoctorRecord("team", member));
 }
