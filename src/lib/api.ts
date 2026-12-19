@@ -121,7 +121,7 @@ const activeSubmissions = new Map<ApplicationKind, { body: string; submission: P
 const attemptListeners = new Set<() => void>();
 const preWriteErrors = new Set([
   "VALIDATION_ERROR", "JSON_REQUIRED", "INVALID_JSON", "PAYLOAD_TOO_LARGE",
-  "ORIGIN_FORBIDDEN", "RATE_LIMITED", "VISIT_DATE_IN_PAST", "IDEMPOTENCY_CLOCK",
+  "ORIGIN_FORBIDDEN", "RATE_LIMITED", "VISIT_DATE_IN_PAST", "IDEMPOTENCY_CLOCK", "DOCTOR_UNAVAILABLE",
 ]);
 
 export function subscribeToApplicationAttempts(listener: () => void) {

@@ -788,6 +788,12 @@ describe(
     test("a lost bot ACK retries the same event with the persisted service and doctor", async () => {
       const service = servicesData[1].title;
       const doctor = "Fixture doctor";
+      await models.doctors.create({
+        id: "fixture-bot-doctor", slug: "fixture-bot-doctor",
+        name: doctor, specialty: "Fixture specialty",
+        bio: [], education: [], specialties: [], sortOrder: 0,
+        publicationStatus: "published",
+      });
       const app = createApp({ config, connection }).app;
       const receipt = await request(app).post("/api/bookings").set("Origin", origin)
         .send({ ...booking, service, doctor }).expect(201);
